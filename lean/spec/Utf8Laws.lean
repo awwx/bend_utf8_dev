@@ -668,6 +668,25 @@ def decodes_matches_lean : Prop :=
     decodes bytes text ∧ (bytes.toByteArray.utf8Decode?).map Array.toList = some text
 
 
+-- ### From text to strings
+
+-- These conversions preserve the sequence of Unicode scalar values, including
+-- when two strings are joined.
+
+def text_string_interop : Prop :=
+  (∀ text : Text, (String.ofList text).toList = text) ∧
+  (∀ text : String, String.ofList text.toList = text) ∧
+  (∀ left right : String, (left ++ right).toList = left.toList ++ right.toList)
+
+-- The streaming laws use strings with the same byte-level decoding rules.
+
+def decodes_string (bytes : List UInt8) (text : String) : Prop :=
+  decodes bytes text.toList
+
+def decodes_string_prefix (bytes : List UInt8) (text : String) (remaining : List UInt8) : Prop :=
+  decodes_prefix bytes text.toList remaining
+
+
 -- ### Stream decoding
 
 -- `D.start` is the decoder state before any input.
@@ -683,8 +702,8 @@ def decodes_matches_lean : Prop :=
 structure Decoder where
   State : Type
   start : State
-  decode_buffer : State → List UInt8 → State × Text
-  decode_done : State → Text
+  decode_buffer : State → List UInt8 → State × String
+  decode_done : State → String
 
 -- We'll show that regardless of how the input is split into buffers,
 -- the result of the stream decoding (all of the text returned by
@@ -702,7 +721,7 @@ structure Decoder where
 
 -- We define a function `decoded`:
 --
--- `decoded D (buffers : List (List UInt8)) : Text`
+-- `decoded D (buffers : List (List UInt8)) : String`
 --
 -- It takes a list of buffers, where each buffer is a list of bytes.  It
 -- returns the output text, the concatenation of the text returned by
@@ -712,47 +731,47 @@ structure Decoder where
 -- decoder state that we need to pass to the decoder functions and the
 -- concatenated text returned so far.
 
-def feed.prepend (D : Decoder) (text : Text) (result : D.State × Text) :
-    D.State × Text :=
+def feed.prepend (D : Decoder) (text : String) (result : D.State × String) :
+    D.State × String :=
   match result with
   | (state, more) => (state, text ++ more)
 
-def feed.then (D : Decoder) (result : D.State × Text)
-    (rest : D.State → D.State × Text) :
-    D.State × Text :=
+def feed.then (D : Decoder) (result : D.State × String)
+    (rest : D.State → D.State × String) :
+    D.State × String :=
   match result with
   | (state, text) => feed.prepend D text (rest state)
 
 -- Give `buffers` to `D.decode_buffer` in order, starting from `state`,
 -- and join the text that the calls return.
 
-def feed (D : Decoder) : List (List UInt8) → D.State → D.State × Text
+def feed (D : Decoder) : List (List UInt8) → D.State → D.State × String
   | [], state =>
-    (state, [])
+    (state, "")
   | buffer :: rest, state =>
     feed.then D (D.decode_buffer state buffer)
       (fun s => feed D rest s)
 
 -- The text returned for `buffers`, without calling `D.decode_done`.
 
-def decoded_so_far.text (D : Decoder) (fed : D.State × Text) : Text :=
+def decoded_so_far.text (D : Decoder) (fed : D.State × String) : String :=
   match fed with
   | (_state, text) => text
 
-def decoded_so_far (D : Decoder) (buffers : List (List UInt8)) : Text :=
+def decoded_so_far (D : Decoder) (buffers : List (List UInt8)) : String :=
   decoded_so_far.text D (feed D buffers D.start)
 
 -- The text returned for `buffers`, including calling `D.decode_done`.
 
-def decoded.text (D : Decoder) (fed : D.State × Text) : Text :=
+def decoded.text (D : Decoder) (fed : D.State × String) : String :=
   match fed with
   | (state, text) => text ++ D.decode_done state
 
-def decoded (D : Decoder) (buffers : List (List UInt8)) : Text :=
+def decoded (D : Decoder) (buffers : List (List UInt8)) : String :=
   decoded.text D (feed D buffers D.start)
 
 
--- ## Running the decoder satisfies `decodes`
+-- ## Running the decoder satisfies `decodes_string`
 
 -- In whatever way the input is split into buffers, giving them in
 -- order to `D.decode_buffer` and then calling `D.decode_done`
@@ -760,12 +779,12 @@ def decoded (D : Decoder) (buffers : List (List UInt8)) : Text :=
 
 def utf8_decodes (D : Decoder) : Prop :=
   ∀ buffers : List (List UInt8),
-    decodes (List.flatten buffers) (decoded D buffers)
+    decodes_string (List.flatten buffers) (decoded D buffers)
 
 -- `pre` is a prefix of `text`.
 
-def is_text_prefix (pre : Text) (text : Text) : Prop :=
-  ∃ more : Text, pre ++ more = text
+def is_text_prefix (pre : String) (text : String) : Prop :=
+  ∃ more : String, pre ++ more = text
 
 -- After each buffer, the decoder has returned the longest text that
 -- every continuation of the input agrees on.  This has two halves.
@@ -775,8 +794,8 @@ def is_text_prefix (pre : Text) (text : Text) : Prop :=
 -- anything already returned.
 
 def utf8_decode_buffer_safe (D : Decoder) : Prop :=
-  ∀ (buffers : List (List UInt8)) (rest : List UInt8) (full : Text),
-    decodes (List.flatten buffers ++ rest) full →
+  ∀ (buffers : List (List UInt8)) (rest : List UInt8) (full : String),
+    decodes_string (List.flatten buffers ++ rest) full →
     is_text_prefix (decoded_so_far D buffers) full
 
 -- ## Strictly prompt
@@ -795,9 +814,9 @@ def utf8_decode_buffer_safe (D : Decoder) : Prop :=
 -- promptness law will quantify over all possible decodings.)
 
 def next_char_to_be_decoded_is (bytes rest : List UInt8)
-    (returned : Text) (c : Char) : Prop :=
-  ∀ (full : { text : Text // decodes (bytes ++ rest) text }),
-    is_text_prefix (returned ++ [c]) full.val
+    (returned : String) (c : Char) : Prop :=
+  ∀ (full : { text : String // decodes_string (bytes ++ rest) text }),
+    is_text_prefix (returned ++ String.singleton c) full.val
 
 -- Suppose every complete decoding of every possible continuation has
 -- `c` immediately after the text returned so far.  This means that the
@@ -855,7 +874,7 @@ def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
 
 def utf8_decode_buffer_prompt_for_next_valid_sequence (D : Decoder) : Prop :=
   ∀ (buffers : List (List UInt8)) (remaining : List UInt8),
-    decodes_prefix (List.flatten buffers) (decoded_so_far D buffers) remaining →
+    decodes_string_prefix (List.flatten buffers) (decoded_so_far D buffers) remaining →
     no_valid_sequence remaining
 
 

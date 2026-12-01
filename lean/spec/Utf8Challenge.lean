@@ -22,6 +22,8 @@ theorem decodes_first_nonempty_proved : decodes_first_nonempty := by sorry
 theorem decodes_first_unique_proved : decodes_first_unique := by sorry
 theorem decodes_unique_proved : decodes_unique := by sorry
 theorem decodes_matches_lean_proved : decodes_matches_lean := by sorry
+theorem text_string_interop_proved : text_string_interop := by sorry
+
 theorem decodes_examples_proved : decodes_examples := by sorry
 theorem utf8_decode_buffer_prompt_with_delay_zero_proved :
     utf8_decode_buffer_prompt_with_delay_zero := by sorry

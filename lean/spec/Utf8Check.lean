@@ -605,6 +605,10 @@ private theorem example_above_unicode_tail : decodes_first [144, 128, 128] (some
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 
+theorem text_string_interop_proved : text_string_interop :=
+  ⟨fun _ => String.toList_ofList, fun _ => String.ofList_toList,
+    fun _ _ => String.toList_append⟩
+
 theorem decodes_examples_proved : decodes_examples := by
   unfold decodes_examples
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
