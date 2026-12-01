@@ -28,9 +28,9 @@ private theorem prefixAfter_spec (input : Text) : prefix_lines input (prefixAfte
     simp [prefixPieces, prefix_needed, begins_line, has_more_input, inBounds, atIndex]
   | succ pos =>
     have priorInBounds : pos < input.length := by omega
-    have prior : input[pos]? = some input[pos] := List.getElem?_eq_getElem priorInBounds
     by_cases lf : input[pos] = '\n' <;>
-      simp [prefixPieces, prefix_needed, begins_line, has_more_input, prior, inBounds, atIndex, lf]
+      simp [prefixPieces, prefix_needed, begins_line, previous_char_newline, has_more_input,
+        priorInBounds, inBounds, atIndex, lf]
 
 /-- The per-position rules determine the entire output. -/
 theorem prefixLines_unique {input left right : Text}

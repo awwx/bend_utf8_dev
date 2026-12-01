@@ -2,10 +2,19 @@ import Utf8Laws
 
 namespace LinePrefixJS
 
+/-- The character immediately before this position exists and is LF. -/
+def previous_char_newline (input : Text) : Nat → Prop
+  | 0 => False
+  | previous + 1 =>
+    if inBounds : previous < input.length then
+      input[previous]'inBounds = '\n'
+    else
+      False
+
 /-- A position is the gap after `pos` input characters. A line begins
     at the start of input or immediately after LF. -/
 def begins_line (input : Text) (pos : Nat) : Prop :=
-  pos = 0 ∨ input[pos - 1]? = some '\n'
+  pos = 0 ∨ previous_char_newline input pos
 
 /-- There is a character immediately after this position. -/
 def has_more_input (input : Text) (pos : Nat) : Prop :=
