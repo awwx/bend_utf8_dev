@@ -5,9 +5,9 @@ defaultTargets = ["Utf8Spec", "Utf8"]
 [[lean_lib]]
 name = "Utf8Spec"
 srcDir = "spec"
-roots = ["Utf8Laws", "Utf8Challenge", "Utf8Check"]
+roots = ["Utf8Laws", "Utf8Challenge", "derived.Utf8Check"]
 
 [[lean_lib]]
 name = "Utf8"
-roots = ["Utf8Solution", "Utf8Bits", "Utf8Ref", "Utf8Table", "Utf8Proofs",
-  "Utf8StepFacts", "Utf8Eval"]
+roots = ["derived.Utf8Solution", "derived.Utf8Bits", "derived.Utf8Ref", "derived.Utf8Table", "derived.Utf8Proofs",
+  "derived.Utf8StepFacts", "derived.Utf8Eval"]

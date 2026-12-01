@@ -1,11 +1,11 @@
 -- Sanity test by evaluation: RefDecoder on the decodes_examples cases (and one more),
 -- each under several buffer splits. A mismatch is a build error.
-import Utf8Ref
+import derived.Utf8Ref
 open Utf8Pure
-def runSplit (bufs : List (List UInt8)) : Text := decoded RefDecoder bufs
+def runSplit (bufs : List (List UInt8)) : List Char := (decoded RefDecoder bufs).toList
 def splits (l : List UInt8) : List (List (List UInt8)) :=
   [[l], l.map (fun b => [b]), [[], l, []]] ++ (List.range (l.length+1)).map (fun k => [l.take k, l.drop k])
-def cases : List (List UInt8 × Text) :=
+def cases : List (List UInt8 × List Char) :=
   let r := '\uFFFD'
   [([], []), ([65, 66], ['A', 'B']), ([194, 169], ['©']), ([194, 65], [r, 'A']),
    ([192, 128], [r, r]), ([194], [r]), ([194, 194, 169], [r, '©']),

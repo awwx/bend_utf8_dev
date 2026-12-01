@@ -20,8 +20,8 @@ METHOD
   Structural facts are Bool reasoning (`simp_all`) plus class disjointness.
   Kernel-checked; no `bv_decide`.
 -/
-import Utf8Bits
-import Utf8Ref
+import derived.Utf8Bits
+import derived.Utf8Ref
 namespace Utf8Pure
 
 /-! ## Shift/mask values as arithmetic -/

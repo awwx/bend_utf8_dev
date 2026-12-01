@@ -12,7 +12,7 @@ EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
   cpOf  : List UInt8 -> UInt32  code point of a valid sequence, shift/mask form
   charOf : List UInt8 -> Char   character of a valid sequence
   State := List UInt8         pending bytes ([] or a VSP that is not a VS)
-  stepFresh, step : State -> UInt8 -> State x Text
+  stepFresh, step : State -> UInt8 -> State x List Char
   stepAcc, decodeBuffer (List.foldl stepAcc), decodeDone
   RefDecoder : Decoder
  (Utf8Proofs.lean)
@@ -61,8 +61,8 @@ Arithmetic bridges: Utf8Bits one/two/three/four_shape (tuple-of-bools shapes
 CHECK TIME: about 6 s per Lean version for the whole layer (was 57 s); see
 IMPROVEMENT.txt for what made the first version slow.
 -/
-import Utf8Check
-import Utf8Table
+import derived.Utf8Check
+import derived.Utf8Table
 
 namespace Utf8Pure
 
@@ -194,11 +194,11 @@ theorem df_pending_end (p : List UInt8) (hne : p ≠ [])
 
 /-- `run p bytes`: final state and output of stepping through `bytes`
 from pending state `p` (equal to `decodeBuffer`, see `decodeBuffer_eq`). -/
-def run : State → List UInt8 → State × Text
+def run : State → List UInt8 → State × List Char
   | p, [] => (p, [])
   | p, b :: bs => ((run (step p b).1 bs).1, (step p b).2 ++ (run (step p b).1 bs).2)
 
-theorem foldl_stepAcc (bs : List UInt8) : ∀ (p : State) (acc : Text),
+theorem foldl_stepAcc (bs : List UInt8) : ∀ (p : State) (acc : List Char),
     bs.foldl stepAcc (p, acc) = ((run p bs).1, acc ++ (run p bs).2) := by
   induction bs with
   | nil => intro p acc; simp [run]
@@ -213,17 +213,21 @@ theorem run_append (xs : List UInt8) : ∀ (p : State) (ys : List UInt8),
   | nil => intro p ys; simp [run]
   | cons b xs ih => intro p ys; simp [run, ih, List.append_assoc]
 
+private theorem ofList_append (left right : List Char) :
+    String.ofList (left ++ right) = String.ofList left ++ String.ofList right := by
+  apply String.toList_injective
+  simp [String.toList_append]
+
 theorem feed_eq (bufs : List (List UInt8)) : ∀ s : State,
-    feed RefDecoder bufs s = run s bufs.flatten := by
+    feed RefDecoder bufs s = ((run s bufs.flatten).1, String.ofList (run s bufs.flatten).2) := by
   induction bufs with
   | nil => intro s; rfl
   | cons buf rest ih =>
     intro s
-    simp only [feed, feed.then, feed.prepend, List.flatten_cons, run_append]
-    show feed.prepend RefDecoder _ _ = _
-    have e := ih (run s buf).1
-    simp only [RefDecoder] at e
-    simp only [RefDecoder, decodeBuffer_eq, feed.prepend, e]
+    simp only [feed, feed.then, RefDecoder, decodeBuffer_eq]
+    change feed.prepend RefDecoder _ (feed RefDecoder rest (run s buf).1) = _
+    rw [ih, List.flatten_cons, run_append, ofList_append]
+    rfl
 
 theorem step_nil (b : UInt8) : step [] b = stepFresh b := by
   simp [step, stepFresh]
@@ -258,7 +262,7 @@ theorem decodeDone_pending (p : State) (hne : p ≠ []) : decodeDone p = [replac
 
 /-! ## The decoder output satisfies `decodes` -/
 
-theorem decodes_cons (cp : Char) (t : Text) (bytes rest : List UInt8)
+theorem decodes_cons (cp : Char) (t : List Char) (bytes rest : List UInt8)
     (h1 : decodes_first bytes (some (cp, rest))) (h2 : decodes rest t) :
     decodes bytes (cp :: t) := ⟨rest, h1, h2⟩
 
@@ -309,26 +313,26 @@ theorem run_decodes (bytes : List UInt8) : ∀ p, Pending p →
 /-! ## Whole-buffer decoding laws -/
 
 /-- The pure whole-buffer decoder: run the streaming decoder on one buffer. -/
-def decodeAll (bytes : List UInt8) : Text :=
+def decodeAll (bytes : List UInt8) : List Char :=
   (run [] bytes).2 ++ decodeDone (run [] bytes).1
 
 theorem decodes_decodeAll (bytes : List UInt8) : decodes bytes (decodeAll bytes) := by
   have := run_decodes bytes [] (Or.inl rfl)
   simpa [decodeAll] using this
 
-theorem decodes_iff (bytes : List UInt8) (t : Text) : decodes bytes t ↔ t = decodeAll bytes :=
+theorem decodes_iff (bytes : List UInt8) (t : List Char) : decodes bytes t ↔ t = decodeAll bytes :=
   ⟨fun h => decodes_unique_proved _ _ _ h (decodes_decodeAll bytes),
    fun h => h ▸ decodes_decodeAll bytes⟩
 
 /-! ## The streaming laws for `RefDecoder` -/
 
 theorem decoded_eq (bufs : List (List UInt8)) :
-    decoded RefDecoder bufs = decodeAll bufs.flatten := by
+    decoded RefDecoder bufs = String.ofList (decodeAll bufs.flatten) := by
   show decoded.text RefDecoder (feed RefDecoder bufs []) = _
-  rw [feed_eq]; rfl
+  rw [feed_eq, decodeAll, ofList_append]; rfl
 
 theorem decoded_so_far_eq (bufs : List (List UInt8)) :
-    decoded_so_far RefDecoder bufs = (run [] bufs.flatten).2 := by
+    decoded_so_far RefDecoder bufs = String.ofList (run [] bufs.flatten).2 := by
   show decoded_so_far.text RefDecoder (feed RefDecoder bufs []) = _
   rw [feed_eq]; rfl
 
@@ -338,12 +342,14 @@ theorem decodeAll_append (xs ys : List UInt8) :
   simp [decodeAll, run_append, List.append_assoc]
 
 theorem utf8_decodes_RefDecoder : utf8_decodes RefDecoder := by
-  intro bufs; rw [decoded_eq]; exact decodes_decodeAll _
+  intro bufs
+  simpa [decoded_eq, decodes_string] using decodes_decodeAll bufs.flatten
 
 theorem utf8_decode_buffer_safe_RefDecoder : utf8_decode_buffer_safe RefDecoder := by
   intro bufs rest full h
+  change decodes _ full.toList at h
   rw [decodes_iff, decodeAll_append] at h
-  rw [decoded_so_far_eq, h]
+  rw [← String.ofList_toList (s := full), h, ofList_append, decoded_so_far_eq]
   exact ⟨_, rfl⟩
 
 /-- From a pending state, feeding the rest of a valid sequence emits
@@ -370,7 +376,7 @@ theorem run_complete (r : List UInt8) : ∀ p : State, r ≠ [] → isVS (p ++ r
       show ((run (step p b).1 (x :: e)).1, (step p b).2 ++ (run (step p b).1 (x :: e)).2) = _
       rw [hs, this]; simp
 
-theorem not_prefix_longer (o : Text) (c : Char) : ¬ is_text_prefix (o ++ [c]) o := by
+theorem not_prefix_longer (o : List Char) (c : Char) : ¬ ∃ more : List Char, (o ++ [c]) ++ more = o := by
   intro ⟨m, h⟩
   have := congrArg List.length h
   (simp at this) <;> omega
@@ -379,11 +385,18 @@ theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decode_buffer_prompt RefDeco
   intro bufs agreed
   obtain ⟨c, agreed⟩ := agreed
   suffices ∃ rest : List UInt8,
-      ¬ is_text_prefix (decoded_so_far RefDecoder bufs ++ [c])
-        (decodeAll (bufs.flatten ++ rest)) by
+      ¬ ∃ more : List Char,
+        ((decoded_so_far RefDecoder bufs).toList ++ [c]) ++ more =
+          decodeAll (bufs.flatten ++ rest) by
     obtain ⟨rest, notPrefix⟩ := this
-    exact notPrefix (agreed rest ⟨_, decodes_decodeAll _⟩)
-  rw [decoded_so_far_eq]
+    have decodedOutput : decodes_string (bufs.flatten ++ rest)
+        (String.ofList (decodeAll (bufs.flatten ++ rest))) := by
+      simpa [decodes_string] using decodes_decodeAll (bufs.flatten ++ rest)
+    obtain ⟨more, h⟩ := agreed rest ⟨_, decodedOutput⟩
+    apply notPrefix
+    refine ⟨more.toList, ?_⟩
+    simpa [String.toList_append] using congrArg String.toList h
+  simp only [decoded_so_far_eq, String.toList_ofList]
   have hP := run_pending bufs.flatten [] (Or.inl rfl)
   generalize hO : run [] bufs.flatten = R at hP
   obtain ⟨P, O⟩ := R
@@ -391,7 +404,7 @@ theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decode_buffer_prompt RefDeco
   · subst hP
     refine ⟨[], ?_⟩
     rw [decodeAll_append, hO]
-    simpa [run, decodeDone] using not_prefix_longer O c
+    simp [run, decodeDone]
   have hne : P ≠ [] := by rintro rfl; cases hP
   by_cases hc : c = replacement_char
   · subst hc
@@ -522,7 +535,7 @@ theorem decodeDone_out_scalar (s : State) :
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
 theorem decoded_scalar (bufs : List (List UInt8)) :
-    ∀ c ∈ decoded RefDecoder bufs, is_unicode_scalar c.val = true :=
+    ∀ c ∈ (decoded RefDecoder bufs).toList, is_unicode_scalar c.val = true :=
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
 end Utf8Pure

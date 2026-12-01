@@ -28,7 +28,7 @@ EXPORTS (namespace Utf8Pure)
                        capacity "2 per input byte" needs)
     decodeBuffer_bounds  |p| ≤ 3 → |state| ≤ 3 ∧ |text| ≤ 2 * |bytes|
 -/
-import Utf8Proofs
+import derived.Utf8Proofs
 
 namespace Utf8Pure
 

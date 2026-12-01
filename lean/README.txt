@@ -17,9 +17,9 @@ and the libraries imported by the specification are also trusted inputs.
 
 Unreviewed inputs
 -----------------
-spec/derived/Utf8Check.lean supplies the specification proofs. Utf8Ref.lean and the
-other implementation/proof modules supply RefDecoder and its correctness
-proof. Utf8Solution.lean collects the implementation proofs, downstream
+spec/derived/Utf8Check.lean supplies the specification proofs. The modules
+in impl/derived/ supply RefDecoder and its correctness proof.
+impl/derived/Utf8Solution.lean collects the implementation proofs, downstream
 facts, and the Utf8Eval.lean evaluation smoke test. The evaluation test
 uses #guard so a mismatch causes its sandboxed build to fail.
 
@@ -33,7 +33,7 @@ From this directory, run:
     ./impl/check [--paranoid]
 
 The build scripts run incremental Lake builds and accept Lake build
-targets, such as +Utf8Proofs for the implementation.
+targets, such as +derived.Utf8Proofs for the implementation.
 
 The specification project in spec/ contains Utf8Laws, Utf8Challenge, and
 derived.Utf8Check. Its comparator checks the properties listed in comparator.json. The challenge's decoder
@@ -47,7 +47,7 @@ impl/spec/ with copies of the Lean sources from spec/ before running Lake.
 The copy is git ignored and stays on disk after each run so diagnostic
 paths remain available. Edit the originals in spec/.
 
-The implementation comparator checks the 16 properties and
+The implementation comparator checks the specification proofs and
 RefDecoder_correct, with RefDecoder designated as a definition supplied
 by the solution. Each project keeps its own .lake build directory.
 
