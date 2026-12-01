@@ -1,4 +1,4 @@
 import Emitter
-import Proof
+import derived.Proof
 
 #emitJS "generated.mjs" LinePrefixJS.initial LinePrefixJS.handle

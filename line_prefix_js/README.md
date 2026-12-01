@@ -48,9 +48,9 @@ well. Use reviewed copies of `TextSpec.lean`, `PrefixModel.lean`,
 The challenge fixes the types of the handler and the two decision
 procedures. It checks the existence and uniqueness of the specified
 output, streaming correctness for the submitted handler, and correctness
-at the close request. The submission consists of `Handler.lean`,
-`PositionDecidable.lean`, and `Proof.lean`. Generate JavaScript from
-the same `Handler.lean` that passed the comparator.
+at the close request. The submission consists of `derived/Handler.lean`,
+`derived/PositionDecidable.lean`, and `derived/Proof.lean`. Generate
+JavaScript from the same `derived/Handler.lean` that passed the comparator.
 [Challenge](PrefixChallenge.lean), [Comparator configuration](comparator.json)
 
 Run the local build, emitter checks, and Node integration tests with
@@ -71,6 +71,6 @@ call. [Lean checks](Checks.lean), [Node tests](check.mjs)
 ## Specification and implementation
 
 - `prefix_lines` specifies the output piece for each input position and the concatenation of those pieces. [Text specification](TextSpec.lean)
-- `handle` folds over a decoded string and returns the next line state and the text to write. [Executable Lean handler](Handler.lean)
-- `correct_at_close` proves that the ordered writes at the output close request satisfy `prefix_lines` for the input bytes' specified decoding, including malformed UTF-8. It also proves that the encoded writes form a valid UTF-8 encoding of that result. The theorem assumes `node_characterization`, an ordered raw partition, and delivery of the decoded scalars in order. [Proof](Proof.lean), [Close model](PrefixModel.lean)
+- `handle` folds over a decoded string and returns the next line state and the text to write. [Executable Lean handler](derived/Handler.lean)
+- `correct_at_close` proves that the ordered writes at the output close request satisfy `prefix_lines` for the input bytes' specified decoding, including malformed UTF-8. It also proves that the encoded writes form a valid UTF-8 encoding of that result. The theorem assumes `node_characterization`, an ordered raw partition, and delivery of the decoded scalars in order. [Proof](derived/Proof.lean), [Close model](PrefixModel.lean)
 - The emitter checks resolved primitives, types, and reachable ordinary definitions before generating JavaScript. The representation, primitive mappings, and successful Node I/O remain trusted. [Emitter](Emitter.lean), [Lean subset and Node contracts](DESIGN.md#lean-subset-and-emitter)

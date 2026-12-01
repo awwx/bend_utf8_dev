@@ -11,7 +11,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 # Recompile the same handler with one supported source edit.
 {
   printf 'import Emitter\n\n'
-  sed 's/"> "/"» "/' Handler.lean
+  sed 's/"> "/"» "/' derived/Handler.lean
   printf '\n#emitJS "variant.mjs" LinePrefixJS.initial LinePrefixJS.handle\n'
 } > "$scratch/Variant.lean"
 lake env bash -c 'cd -- "$1" && lean Variant.lean && lean "$2"' bash "$scratch" "$PWD/Checks.lean"

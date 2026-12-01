@@ -1,6 +1,6 @@
 {
   "challenge_module": "PrefixChallenge",
-  "solution_module": "Proof",
+  "solution_module": "derived.Proof",
   "theorem_names": [
     "LinePrefixJS.prefixLines_exists_unique_proved",
     "LinePrefixJS.writes_correct",

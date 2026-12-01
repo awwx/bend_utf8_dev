@@ -1,5 +1,5 @@
 import Emitter
-import Proof
+import derived.Proof
 
 open Lean LinePrefixJS
 

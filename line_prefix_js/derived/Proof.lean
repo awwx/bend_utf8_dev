@@ -1,5 +1,5 @@
-import Handler
-import PositionDecidable
+import derived.Handler
+import derived.PositionDecidable
 import PrefixModel
 import Utf8Check
 
