@@ -21,16 +21,17 @@ private def prefixAfter (previous : Option Char) (input : Text) : Text :=
 private theorem prefixAfter_spec (input : Text) : prefix_lines input (prefixAfter none input) := by
   refine ⟨prefixPieces none input, ?_, rfl, ?_⟩
   · simp [prefixPieces, Nat.min_eq_right]
-  intro pos c atPos
+  intro position c atPos
+  obtain ⟨pos, valid⟩ := position
+  change input[pos]? = some c at atPos
   have ⟨inBounds, atIndex⟩ := List.getElem?_eq_some_iff.mp atPos
   cases pos with
   | zero =>
     simp [prefixPieces, prefix_needed, begins_line, has_more_input, inBounds, atIndex]
   | succ pos =>
-    have priorInBounds : pos < input.length := by omega
     by_cases lf : input[pos] = '\n' <;>
       simp [prefixPieces, prefix_needed, begins_line, previous_char_newline, has_more_input,
-        priorInBounds, inBounds, atIndex, lf]
+        inBounds, atIndex, lf]
 
 /-- The per-position rules determine the entire output. -/
 theorem prefixLines_unique {input left right : Text}
@@ -47,11 +48,13 @@ theorem prefixLines_unique {input left right : Text}
       have rightOutside : rightPieces.length ≤ pos := by simpa only [rightLength] using outside
       rw [List.getElem?_eq_none leftOutside, List.getElem?_eq_none rightOutside]
     | some c =>
-      have leftRule := leftAt pos c atPos
-      have rightRule := rightAt pos c atPos
-      by_cases needed : prefix_needed input pos
-      · rw [leftRule.1 needed, rightRule.1 needed]
-      · rw [leftRule.2 needed, rightRule.2 needed]
+      have ⟨inBounds, _⟩ := List.getElem?_eq_some_iff.mp atPos
+      let position : Position input.length := ⟨pos, Nat.le_of_lt inBounds⟩
+      have leftRule := leftAt position c atPos
+      have rightRule := rightAt position c atPos
+      by_cases needed : prefix_needed input position
+      · exact (leftRule.1 needed).trans (rightRule.1 needed).symm
+      · exact (leftRule.2 needed).trans (rightRule.2 needed).symm
   rw [leftOutput, rightOutput, same]
 
 theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by
