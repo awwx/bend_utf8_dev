@@ -67,7 +67,9 @@ maintainability by future coding-agent sessions.
 
 ### Verification
 
-Verify by running `bend PROOF.bend`; it must print "ALL PROOFS CHECK".
+When you edit a `.bend` file, verify by running `bend PROOF.bend`.
+It must print "ALL PROOFS CHECK". Skip Bend verification for changes
+limited to other file types.
 "N TODOs found" means some laws don't have proofs yet.
 
 `bend PROOF.bend --verdict` isn't needed. It currently fails because
