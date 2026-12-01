@@ -1,4 +1,4 @@
 # Sourced from the line_prefix_js project root.
 rm -rf -- ./spec
 mkdir -- ./spec
-command cp -- ../lean/spec/{Utf8Laws,Utf8Check}.lean ./spec/
+command cp -- ../lean/spec/Utf8Laws.lean ../lean/spec/derived/Utf8Check.lean ./spec/

@@ -17,7 +17,7 @@ and the libraries imported by the specification are also trusted inputs.
 
 Unreviewed inputs
 -----------------
-Utf8Check.lean supplies the specification proofs. Utf8Ref.lean and the
+spec/derived/Utf8Check.lean supplies the specification proofs. Utf8Ref.lean and the
 other implementation/proof modules supply RefDecoder and its correctness
 proof. Utf8Solution.lean collects the implementation proofs, downstream
 facts, and the Utf8Eval.lean evaluation smoke test. The evaluation test
@@ -36,7 +36,7 @@ The build scripts run incremental Lake builds and accept Lake build
 targets, such as +Utf8Proofs for the implementation.
 
 The specification project in spec/ contains Utf8Laws, Utf8Challenge, and
-Utf8Check. Its comparator checks all 16 properties. The challenge's decoder
+derived.Utf8Check. Its comparator checks the properties listed in comparator.json. The challenge's decoder
 hole is outside that run's targets. In a checkout under /home, /root,
 /run/user, or /tmp, comparator masks the containing directory and mounts
 the selected project back into the sandbox. This keeps implementation

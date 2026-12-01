@@ -156,7 +156,7 @@ arbitrary finite chunks.
    own lossy decoder is outside this argument. The repository's decoder
    laws document a difference in its handling of malformed input.
    [Decoder specification](../lean/spec/Utf8Laws.lean),
-   [Checked decoder lemmas](../lean/spec/Utf8Check.lean)
+   [Checked decoder lemmas](../lean/spec/derived/Utf8Check.lean)
 4. **Output close.** Model the wrapper by replaying the ordered `data`
    deliveries followed by input `close`. For each `data` event, record
    the submitted strings. At input `close`, record the call to

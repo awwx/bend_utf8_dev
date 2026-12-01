@@ -16,7 +16,7 @@ elan toolchain install leanprover/lean4:v4.35.0
 ```
 
 The checker refreshes its local copies of `Utf8Laws.lean` and
-`Utf8Check.lean` from `lean/spec` and runs Lean's sandboxed comparator.
+`derived/Utf8Check.lean` from `lean/spec` and runs Lean's sandboxed comparator.
 The comparator checks the statements against `CopierChallenge.lean`,
 checks the proofs in Lean's kernel, and permits only `propext`,
 `Classical.choice`, and `Quot.sound`. Pass `--paranoid` to also run the

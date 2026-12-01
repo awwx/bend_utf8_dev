@@ -13,5 +13,5 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 # Make the spec sources available inside comparator's project sandbox.
 mkdir -p -- ./spec
-command cp -- ../lean/spec/Utf8Laws.lean ../lean/spec/Utf8Check.lean ./spec/
+command cp -- ../lean/spec/Utf8Laws.lean ../lean/spec/derived/Utf8Check.lean ./spec/
 exec elan run "$(cat lean-toolchain)" lake comparator "$@"

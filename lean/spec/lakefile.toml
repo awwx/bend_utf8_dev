@@ -4,4 +4,4 @@ defaultTargets = ["Utf8Spec"]
 
 [[lean_lib]]
 name = "Utf8Spec"
-roots = ["Utf8Laws", "Utf8Challenge", "Utf8Check"]
+roots = ["Utf8Laws", "Utf8Challenge", "derived.Utf8Check"]

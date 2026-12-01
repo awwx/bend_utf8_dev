@@ -1,6 +1,6 @@
 {
   "challenge_module": "Utf8Challenge",
-  "solution_module": "Utf8Check",
+  "solution_module": "derived.Utf8Check",
   "theorem_names": [
     "Utf8Pure.bit8_value_sum_proved",
     "Utf8Pure.bit8_value_word_proved",
