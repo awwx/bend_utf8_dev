@@ -14,9 +14,9 @@ Define a Lean relation between a whole input text and its expected
 whole output. Text consists of Unicode scalar values. For each input
 scalar in order, emit `> ` before it if it is the first scalar or its
 predecessor is U+000A (LF). Emit the scalar itself unchanged. These rules
-determine all output. The relation can be defined as equality with a
-whole-text function that applies the predecessor rule independently of
-streaming state, JavaScript string representation, and chunk boundaries.
+determine all output. The relation specifies one piece per input scalar,
+in order, independently of streaming state, JavaScript string
+representation, and chunk boundaries.
 [Original transformation specification](../line_prefix_wasm/FRAMING.md#required-text-transformation)
 
 Empty input produces empty output. An LF at the start of input or

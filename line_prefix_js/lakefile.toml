@@ -1,0 +1,11 @@
+name = "line_prefix_js"
+version = "0.1.0"
+defaultTargets = ["LinePrefixJS"]
+
+[[require]]
+name = "utf8spec"
+path = "../lean/spec"
+
+[[lean_lib]]
+name = "LinePrefixJS"
+roots = ["Handler", "TextSpec", "Proof", "Emitter"]

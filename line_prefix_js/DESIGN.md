@@ -131,12 +131,12 @@ arbitrary finite chunks.
 
 ## Proof design
 
-1. **Whole text.** Define `PrefixLines input output` on `List Char` by
-   pairing every input position with its actual predecessor, using
-   `none` for the first position. Specify the output by concatenating
-   the required prefix and original scalar for those positions. The
-   Wasm specification uses this construction with a different scalar
-   representation. [Wasm text specification](../line_prefix_wasm/TextSpec.lean)
+1. **Whole text.** Define `prefix_lines input output` on `List Char`.
+   A position needs a prefix if it begins a line and has a following
+   scalar. The output consists of one piece per input scalar, in order.
+   Each piece contains its scalar and exactly the required prefix.
+   Prove that these rules determine a unique output.
+   [Text specification](TextSpec.lean)
 2. **Chunks.** Rewrite the handler's string fold with
    `String.foldl_eq_foldl_toList`. Prove the fold invariant by list
    induction using `String.toList_append` and `String.toList_push`.
@@ -144,6 +144,8 @@ arbitrary finite chunks.
    the last processed position and the Boolean to the actual predecessor
    of the next scalar. Derive the result for an arbitrary sequence of
    delivered chunks from the initial state, including empty chunks.
+   Pairing each scalar with its predecessor constructs the pieces
+   that witness `prefix_lines`.
 3. **Decoded input.** Replay `decode_buffer` over an arbitrary ordered
    partition, then append `decode_done`. Show that flattening these
    emissions agrees with `decoded D buffers`, and use the `utf8_decodes`
@@ -159,7 +161,7 @@ arbitrary finite chunks.
    deliveries followed by input `close`. For each `data` event, record
    the submitted strings. At input `close`, record the call to
    `output.close()` with no added output. The main theorem states that
-   at this call, the concatenated writes satisfy `PrefixLines` for the
+   at this call, the concatenated writes satisfy `prefix_lines` for the
    specified decoding of the input bytes. Relate each write to its
    scalar sequence and use UTF-8 encoding composition to show the same
    result for the concatenated encoded bytes. Use the existing encoding
