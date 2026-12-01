@@ -117,18 +117,16 @@ def is_unicode_scalar (cp : UInt32) : Bool :=
   decide (cp ≤ 0x10FFFF) &&
   !(is_surrogate_code_point cp)
 
+
+-- ## Lean's Char equivalence with our Unicode scalar
+
 -- The scalar test accepts exactly the values that can inhabit Lean's
 -- `Char`.
 
 def is_unicode_scalar_matches_char : Prop :=
   ∀ cp : UInt32, is_unicode_scalar cp = true ↔ cp.isValidChar
 
--- We'll use `Char` now.
-
--- Lean strings are UTF-8, which kind of defeats the purpose of having
--- our own independent spec, so we'll use a list of Char values.
-
-abbrev Text : Type := List Char
+-- We'll use `Char` now that we've demonstrated that Lean agrees with us.
 
 
 -- ## Byte shapes
@@ -455,7 +453,7 @@ def replacement_char : Char :=
 
 -- U+FFFD REPLACEMENT CHARACTER, as a one-character text.
 
-def replacement_char_string : Text :=
+def replacement_char_string : List Char :=
   [replacement_char]
 
 
@@ -556,7 +554,7 @@ def decodes_first_nonempty : Prop :=
 --
 -- The recursion is on `text`, which shrinks at each step.
 
-def decodes (bytes : List UInt8) : Text → Prop
+def decodes (bytes : List UInt8) : List Char → Prop
   | [] =>
     decodes_first bytes none
   | c :: more =>
@@ -567,7 +565,7 @@ def decodes (bytes : List UInt8) : Text → Prop
 -- `remaining` bytes. Decode each character with the following bytes
 -- still present, so they can determine where a maximal subpart ends.
 
-def decodes_prefix (bytes : List UInt8) : Text → List UInt8 → Prop
+def decodes_prefix (bytes : List UInt8) : List Char → List UInt8 → Prop
   | [], remaining => bytes = remaining
   | c :: more, remaining =>
     ∃ rest : List UInt8,
@@ -577,12 +575,12 @@ def decodes_prefix (bytes : List UInt8) : Text → List UInt8 → Prop
 
 def decodes_exists : Prop :=
   ∀ bytes : List UInt8,
-    ∃ text : Text, decodes bytes text
+    ∃ text : List Char, decodes bytes text
 
 -- A buffer decodes to only one text.
 
 def decodes_unique : Prop :=
-  ∀ (bytes : List UInt8) (t1 t2 : Text),
+  ∀ (bytes : List UInt8) (t1 t2 : List Char),
     decodes bytes t1 →
     decodes bytes t2 →
     t1 = t2
@@ -654,7 +652,7 @@ def decodes_examples : Prop :=
 -- A complete, valid encoding consists of one valid byte sequence per
 -- character, in order, with no bytes left over.
 
-def encodes_text (bytes : List UInt8) : Text → Prop
+def encodes_text (bytes : List UInt8) : List Char → Prop
   | [] => bytes = []
   | c :: more =>
     ∃ seq rest : List UInt8,
@@ -663,7 +661,7 @@ def encodes_text (bytes : List UInt8) : Text → Prop
 -- Lean's decoder and our specification agree on complete, valid buffers.
 
 def decodes_matches_lean : Prop :=
-  ∀ (bytes : List UInt8) (text : Text),
+  ∀ (bytes : List UInt8) (text : List Char),
     encodes_text bytes text →
     decodes bytes text ∧ (bytes.toByteArray.utf8Decode?).map Array.toList = some text
 
@@ -674,7 +672,7 @@ def decodes_matches_lean : Prop :=
 -- when two strings are joined.
 
 def text_string_interop : Prop :=
-  (∀ text : Text, (String.ofList text).toList = text) ∧
+  (∀ text : List Char, (String.ofList text).toList = text) ∧
   (∀ text : String, String.ofList text.toList = text) ∧
   (∀ left right : String, (left ++ right).toList = left.toList ++ right.toList)
 
