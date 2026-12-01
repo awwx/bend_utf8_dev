@@ -49,7 +49,7 @@ theorem prefixLines_unique {input left right : Text}
       rw [List.getElem?_eq_none leftOutside, List.getElem?_eq_none rightOutside]
     | some c =>
       have ⟨inBounds, _⟩ := List.getElem?_eq_some_iff.mp atPos
-      let position : Position input.length := ⟨pos, Nat.le_of_lt inBounds⟩
+      let position : Position input := ⟨pos, Nat.le_of_lt inBounds⟩
       have leftRule := leftAt position c atPos
       have rightRule := rightAt position c atPos
       by_cases needed : prefix_needed input position
