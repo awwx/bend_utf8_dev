@@ -11,7 +11,7 @@ contracts. [Framing](FRAMING.md)
 
 ## Text representation
 
-The specification uses `Text` from `Utf8Laws.lean`, which is `List Char`.
+The line-prefix and streaming decoder specifications use Lean `String`.
 A Lean `Char` is a Unicode scalar and `String.toList` exposes a Lean
 string as a list of those scalars. JavaScript stores strings as UTF-16
 code units. On a well-formed JavaScript string, `for...of` yields one
@@ -131,7 +131,8 @@ arbitrary finite chunks.
 
 ## Proof design
 
-1. **Whole text.** Define `prefix_lines input output` on `List Char`.
+1. **Whole text.** Define `prefix_lines input output` on `String` and
+   apply the positional rules to the underlying lists of Unicode scalars.
    A position needs a prefix if it begins a line and has a following
    scalar. The output consists of one piece per input scalar, in order.
    Each piece contains its scalar and exactly the required prefix.
@@ -147,9 +148,9 @@ arbitrary finite chunks.
    Pairing each scalar with its predecessor constructs the pieces
    that witness `prefix_lines`.
 3. **Decoded input.** Replay `decode_buffer` over an arbitrary ordered
-   partition, then append `decode_done`. Show that flattening these
+   partition, then append `decode_done`. Show that joining these
    emissions agrees with `decoded D buffers`, and use the `utf8_decodes`
-   conjunct of `node_characterization` to obtain `decodes bytes text`.
+   conjunct of `node_characterization` to obtain `decodes_string bytes text`.
    Use `decodes_unique_proved` to identify the input text with any text
    satisfying the independent decoding law. The delivery contract
    preserves that concatenation and complete scalar boundaries. Lean's

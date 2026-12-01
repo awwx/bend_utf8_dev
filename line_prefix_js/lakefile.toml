@@ -5,7 +5,7 @@ defaultTargets = ["LinePrefixJS"]
 [[lean_lib]]
 name = "Utf8Spec"
 srcDir = "spec"
-roots = ["Utf8Laws", "Utf8Check"]
+roots = ["Utf8Laws", "derived.Utf8Check"]
 
 [[lean_lib]]
 name = "LinePrefixJS"
