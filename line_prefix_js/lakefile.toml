@@ -2,10 +2,14 @@ name = "line_prefix_js"
 version = "0.1.0"
 defaultTargets = ["LinePrefixJS"]
 
-[[require]]
-name = "utf8spec"
-path = "../lean/spec"
+[[lean_lib]]
+name = "Utf8Spec"
+srcDir = "spec"
+roots = ["Utf8Laws", "Utf8Check"]
 
 [[lean_lib]]
 name = "LinePrefixJS"
-roots = ["Handler", "TextSpec", "Proof", "Emitter"]
+roots = ["Handler", "TextSpec", "PositionDecidable", "PrefixModel", "Proof", "Emitter"]
+
+[[lean_lib]]
+name = "PrefixChallenge"

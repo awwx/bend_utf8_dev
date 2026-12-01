@@ -26,6 +26,19 @@ def has_more_input (input : Text) (pos : Position input) : Prop :=
 def prefix_needed (input : Text) (pos : Position input) : Prop :=
   begins_line input pos ∧ has_more_input input pos
 
+section
+
+variable
+  [∀ (input : Text) (pos : Position input), Decidable (has_more_input input pos)]
+  [∀ (input : Text) (pos : Position input), Decidable (prefix_needed input pos)]
+
+def transform_at_position (input : Text) (pos : Position input) : Text :=
+  if more : has_more_input input pos then
+    let c := input[pos.index]
+    if prefix_needed input pos then ['>', ' ', c] else [c]
+  else
+    []
+
 /-- The output consists of one piece per input character, in input order.
     Each piece contains its character and exactly the prefix required at
     that position. -/
@@ -33,14 +46,15 @@ def prefix_lines (input output : Text) : Prop :=
   ∃ pieces : List Text,
     pieces.length = input.length ∧
     output = pieces.flatten ∧
-    ∀ (pos : Position input) (c : Char), input[pos.index]? = some c →
-      (prefix_needed input pos → pieces[pos.index]? = some ['>', ' ', c]) ∧
-      (¬ prefix_needed input pos → pieces[pos.index]? = some [c])
+    ∀ pos : Position input, has_more_input input pos →
+      pieces[pos.index]? = some (transform_at_position input pos)
 
 /-- Every input has exactly one output satisfying the line prefix rules. -/
 def prefixLines_exists_unique : Prop :=
   ∀ input : Text, ∃ output : Text,
     prefix_lines input output ∧
     ∀ other : Text, prefix_lines input other → other = output
+
+end
 
 end LinePrefixJS

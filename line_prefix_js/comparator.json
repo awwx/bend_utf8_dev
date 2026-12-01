@@ -1,0 +1,20 @@
+{
+  "challenge_module": "PrefixChallenge",
+  "solution_module": "Proof",
+  "theorem_names": [
+    "LinePrefixJS.prefixLines_exists_unique_proved",
+    "LinePrefixJS.writes_correct",
+    "LinePrefixJS.correct_at_close"
+  ],
+  "definition_names": [
+    "LinePrefixJS.decide_has_more_input",
+    "LinePrefixJS.decide_prefix_needed",
+    "LinePrefixJS.initial",
+    "LinePrefixJS.handle"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

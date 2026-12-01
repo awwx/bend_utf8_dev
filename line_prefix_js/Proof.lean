@@ -1,5 +1,6 @@
 import Handler
-import TextSpec
+import PositionDecidable
+import PrefixModel
 import Utf8Check
 
 namespace LinePrefixJS
@@ -21,17 +22,17 @@ private def prefixAfter (previous : Option Char) (input : Text) : Text :=
 private theorem prefixAfter_spec (input : Text) : prefix_lines input (prefixAfter none input) := by
   refine ⟨prefixPieces none input, ?_, rfl, ?_⟩
   · simp [prefixPieces, Nat.min_eq_right]
-  intro position c atPos
+  intro position more
   obtain ⟨pos, valid⟩ := position
-  change input[pos]? = some c at atPos
-  have ⟨inBounds, atIndex⟩ := List.getElem?_eq_some_iff.mp atPos
+  change pos < input.length at more
   cases pos with
   | zero =>
-    simp [prefixPieces, prefix_needed, begins_line, has_more_input, inBounds, atIndex]
+    simp [prefixPieces, transform_at_position, prefix_needed, begins_line, has_more_input, more]
+    rfl
   | succ pos =>
     by_cases lf : input[pos] = '\n' <;>
-      simp [prefixPieces, prefix_needed, begins_line, previous_char_newline, has_more_input,
-        inBounds, atIndex, lf]
+      simp [prefixPieces, transform_at_position, prefix_needed, begins_line,
+        previous_char_newline, has_more_input, more, lf] <;> rfl
 
 /-- The per-position rules determine the entire output. -/
 theorem prefixLines_unique {input left right : Text}
@@ -41,20 +42,12 @@ theorem prefixLines_unique {input left right : Text}
   have same : leftPieces = rightPieces := by
     apply List.ext_getElem?
     intro pos
-    cases atPos : input[pos]? with
-    | none =>
-      have outside := List.getElem?_eq_none_iff.mp atPos
-      have leftOutside : leftPieces.length ≤ pos := by simpa only [leftLength] using outside
-      have rightOutside : rightPieces.length ≤ pos := by simpa only [rightLength] using outside
+    by_cases inBounds : pos < input.length
+    · let position : Position input := ⟨pos, Nat.le_of_lt inBounds⟩
+      exact (leftAt position inBounds).trans (rightAt position inBounds).symm
+    · have leftOutside : leftPieces.length ≤ pos := leftLength ▸ Nat.le_of_not_gt inBounds
+      have rightOutside : rightPieces.length ≤ pos := rightLength ▸ Nat.le_of_not_gt inBounds
       rw [List.getElem?_eq_none leftOutside, List.getElem?_eq_none rightOutside]
-    | some c =>
-      have ⟨inBounds, _⟩ := List.getElem?_eq_some_iff.mp atPos
-      let position : Position input := ⟨pos, Nat.le_of_lt inBounds⟩
-      have leftRule := leftAt position c atPos
-      have rightRule := rightAt position c atPos
-      by_cases needed : prefix_needed input position
-      · exact (leftRule.1 needed).trans (rightRule.1 needed).symm
-      · exact (leftRule.2 needed).trans (rightRule.2 needed).symm
   rw [leftOutput, rightOutput, same]
 
 theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by
@@ -103,9 +96,6 @@ private theorem prefixAfter_append (p : Option Char) (a b : Text) :
   | cons c more ih =>
     simp [prefixAfter_cons, lastAfter, ih, List.append_assoc]
 
-private def submitted (text : String) : List Text :=
-  if text.isEmpty then [] else [text.toList]
-
 private theorem submitted_flatten (text : String) : (submitted text).flatten = text.toList := by
   simp only [submitted]
   split
@@ -114,15 +104,8 @@ private theorem submitted_flatten (text : String) : (submitted text).flatten = t
     simp [empty]
   · simp
 
-/-- Writes submitted while processing data deliveries, in callback order. -/
-def writes (atStart : Bool) : List String → List Text
-  | [] => []
-  | chunk :: more =>
-    let (next, out) := handle atStart chunk
-    submitted out ++ writes next more
-
 private theorem writes_correct_from (p : Option Char) (chunks : List String) :
-    (writes (atLineStart p) chunks).flatten =
+    (writes handle (atLineStart p) chunks).flatten =
       prefixAfter p (chunks.map String.toList).flatten := by
   induction chunks generalizing p with
   | nil => simp [writes, prefixAfter, prefixPieces]
@@ -133,16 +116,9 @@ private theorem writes_correct_from (p : Option Char) (chunks : List String) :
     rw [state, text, ih]
 
 theorem writes_correct (chunks : List String) :
-    prefix_lines (chunks.map String.toList).flatten (writes initial chunks).flatten := by
+    prefix_lines (chunks.map String.toList).flatten (writes handle initial chunks).flatten := by
   rw [show initial = atLineStart none from rfl, writes_correct_from]
   exact prefixAfter_spec _
-
-/-- Replay the raw decoder calls, including its final emission. -/
-def emissions (D : Decoder) (state : D.State) : List (List UInt8) → List Text
-  | [] => [D.decode_done state]
-  | buffer :: more =>
-    let (next, text) := D.decode_buffer state buffer
-    text :: emissions D next more
 
 private theorem emissions_flatten (D : Decoder) (state : D.State)
     (buffers : List (List UInt8)) :
@@ -155,10 +131,6 @@ private theorem emissions_flatten (D : Decoder) (state : D.State)
       simp only [emissions, h, List.flatten_cons, ih, feed, feed.then]
       cases feed D more next
       simp [decoded.text, feed.prepend, List.append_assoc]
-
-/-- Encode a sequence of complete scalars per the UTF-8 writer contract. -/
-def encodeText (text : Text) : List UInt8 :=
-  text.flatMap fun c => (encoding c.val).getD []
 
 private theorem encodes_char (c : Char) : encodes ((encoding c.val).getD []) c.val := by
   refine ⟨(Utf8Pure.is_unicode_scalar_matches_char_proved c.val).2 c.valid, ?_⟩
@@ -191,14 +163,6 @@ private theorem encodeText_chunks (chunks : List Text) :
     simp only [List.map_cons, List.flatten_cons, encodeText, List.flatMap_append] at ih ⊢
     rw [ih]
 
-inductive OutputEvent where
-  | write (text : Text)
-  | close
-
-/-- The input close event requests output close after all data deliveries. -/
-def outputTrace (chunks : List String) : List OutputEvent :=
-  (writes initial chunks).map OutputEvent.write ++ [.close]
-
 /-- At the output close request, the submitted text obeys the whole-text
     rule and the bytes of the submitted writes form its valid UTF-8 encoding. -/
 theorem correct_at_close (D : Decoder) (node : node_characterization D)
@@ -206,7 +170,7 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
     (partition : buffers.flatten = bytes)
     (delivery : (chunks.map String.toList).flatten = (emissions D D.start buffers).flatten) :
     ∃ submittedWrites : List Text,
-      outputTrace chunks = submittedWrites.map OutputEvent.write ++ [.close] ∧
+      outputTrace handle initial chunks = submittedWrites.map OutputEvent.write ++ [.close] ∧
       (∃ decodedText : Text, decodes bytes decodedText) ∧
       ∀ decodedText : Text, decodes bytes decodedText →
         prefix_lines decodedText submittedWrites.flatten ∧
@@ -215,13 +179,13 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
   have decodedByNode : decodes bytes (emissions D D.start buffers).flatten := by
     rw [emissions_flatten, ← partition]
     exact node.1 buffers
-  refine ⟨writes initial chunks, rfl, ⟨_, decodedByNode⟩, ?_⟩
+  refine ⟨writes handle initial chunks, rfl, ⟨_, decodedByNode⟩, ?_⟩
   intro decodedText inputDecodes
   have inputText : (chunks.map String.toList).flatten = decodedText :=
     delivery.trans (Utf8Pure.decodes_unique_proved _ _ _ decodedByNode inputDecodes)
   have correct := writes_correct chunks
   rw [inputText] at correct
-  have outputBytes := encodeText_chunks (writes initial chunks)
+  have outputBytes := encodeText_chunks (writes handle initial chunks)
   exact ⟨correct, outputBytes, outputBytes ▸ encodeText_valid _⟩
 
 end LinePrefixJS

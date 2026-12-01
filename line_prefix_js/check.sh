@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-lake build
+./build
 lake env lean Generate.lean
 
 scratch=$(mktemp -d)
