@@ -106,7 +106,7 @@ the unsupported construct. Proof modules can use ordinary Lean.
 Use the same stream setup as the reference program. Open `in.txt` and
 `out.txt` with UTF-8 encoding and pass each `data` string directly to
 the generated handler. The wrapper threads the returned Boolean and
-submits each nonempty output for writing in order. On normal input
+submits each handler result for writing in order. On normal input
 `close`, it calls `output.close()` once. A write returning `false` still
 submits the text. Under the successful I/O contract, the output stream
 flushes accepted writes in order. In Node 26.13.1, `WriteStream.close()`
@@ -160,7 +160,8 @@ arbitrary finite chunks.
    [Checked decoder lemmas](../lean/spec/derived/Utf8Check.lean)
 4. **Output close.** Model the wrapper by replaying the ordered `data`
    deliveries followed by input `close`. For each `data` event, record
-   the submitted strings. At input `close`, record the call to
+   the submitted string, including an empty result. At input `close`,
+   record the call to
    `output.close()` with no added output. The main theorem states that
    at this call, the concatenated writes satisfy `prefix_lines` for the
    specified decoding of the input bytes. Relate each write to its

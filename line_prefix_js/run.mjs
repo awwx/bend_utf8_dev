@@ -9,7 +9,7 @@ let atLineStart = initial;
 input.on('data', (chunk) => {
   const [next, text] = handle(atLineStart)(chunk);
   atLineStart = next;
-  if (text !== '') output.write(text);
+  output.write(text);
 });
 
 input.on('close', () => {

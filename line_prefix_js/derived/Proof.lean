@@ -101,9 +101,6 @@ private theorem prefixAfter_append (p : Option Char) (a b : List Char) :
   | cons c more ih =>
     simp [prefixAfter_cons, lastAfter, ih, List.append_assoc]
 
-private theorem submitted_join (text : String) : String.join (submitted text) = text := by
-  by_cases empty : text = "" <;> simp [submitted, empty]
-
 private theorem writes_correct_from (p : Option Char) (chunks : List String) :
     (String.join (writes handle (atLineStart p) chunks)).toList =
       prefixAfter p (String.join chunks).toList := by
@@ -111,7 +108,7 @@ private theorem writes_correct_from (p : Option Char) (chunks : List String) :
   | nil => simp [writes, prefixAfter, prefixPieces]
   | cons chunk more ih =>
     have ⟨state, text⟩ := handle_correct p chunk
-    simp only [writes, String.join_append, submitted_join, String.join_cons,
+    simp only [writes, String.join_cons,
       String.toList_append, prefixAfter_append]
     rw [state, text, ih]
 

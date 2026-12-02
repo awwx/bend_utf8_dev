@@ -2,16 +2,12 @@ import Utf8Laws
 
 namespace LinePrefixJS
 
-/-- An empty result submits no write. -/
-def submitted (text : String) : List String :=
-  if text.isEmpty then [] else [text]
-
 /-- Replay the supplied handler over the deliveries and record the writes in order. -/
 def writes (handle : Bool → String → Bool × String) (atStart : Bool) : List String → List String
   | [] => []
   | chunk :: more =>
     let (next, out) := handle atStart chunk
-    submitted out ++ writes handle next more
+    out :: writes handle next more
 
 /-- Replay the raw decoder calls, including its final emission. -/
 def emissions (D : Decoder) (state : D.State) : List (List UInt8) → List String
