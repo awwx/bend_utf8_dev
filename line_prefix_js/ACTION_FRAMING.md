@@ -22,14 +22,15 @@ registers a data handler and an input-close handler. The handlers return
 actions. The runtime delivers events serially and starts delivering input
 after setup completes.
 
-The data handler carries a line-start flag between invocations. It
+Opening the input initializes its shared line-start flag. Both handlers
+receive the current flag and return an updated flag. The data handler
 submits one write per delivered chunk, including an empty resulting
 string. For each character it emits `> ` before that character if it is
 the first character of the input or follows LF. A chunk boundary has no
 effect on this rule. A trailing LF adds no prefix on its own. The input
 close handler requests output close after the last data delivery,
-including any decoder finalization text. The model uses the same
-successful path as `line_prefix_js/run.mjs:5`.
+including any decoder finalization text, and returns the flag it received.
+The model uses the same successful path as `line_prefix_js/run.mjs:5`.
 
 ## Execution and outstanding work
 
