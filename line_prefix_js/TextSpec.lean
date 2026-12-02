@@ -24,8 +24,6 @@ def begins_line (input : List Char) (pos : Position input) : Prop :=
 def prefix_needed (input : List Char) (pos : Position input) : Prop :=
   begins_line input pos ∧ has_more_input input pos
 
-section
-
 variable
   [∀ (input : List Char) (pos : Position input), Decidable (has_more_input input pos)]
   [∀ (input : List Char) (pos : Position input), Decidable (prefix_needed input pos)]
@@ -56,7 +54,5 @@ def prefixLines_exists_unique : Prop :=
   ∀ input : String, ∃ output : String,
     prefix_lines input output ∧
     ∀ other : String, prefix_lines input other → other = output
-
-end
 
 end LinePrefixJS
