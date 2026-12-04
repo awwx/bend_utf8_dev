@@ -18,19 +18,20 @@ result.
 Define a monad `Action α` for sequencing modeled operations and returning
 a value of type `α`. Write `main : Action Unit` in ordinary Lean `do`
 notation. It opens the UTF-8 input `in.txt` and output `out.txt`, then
-registers a data handler and an input-close handler. The handlers return
-actions. The runtime delivers events serially and starts delivering input
-after setup completes.
+registers the initial program state and a transition function of type
+`State → ProgramEvent → Action State`. The runtime starts delivering
+events after setup completes. For each event it runs the action and saves
+the returned program state before delivering another event.
 
-Opening the input initializes its shared line-start flag. Both handlers
-receive the current flag and return an updated flag. The data handler
+The program state is a line-start flag. On a data event, the program
 submits one write per delivered chunk, including an empty resulting
 string. For each character it emits `> ` before that character if it is
 the first character of the input or follows LF. A chunk boundary has no
-effect on this rule. A trailing LF adds no prefix on its own. The input
-close handler requests output close after the last data delivery,
-including any decoder finalization text, and returns the flag it received.
-The model uses the same successful path as `line_prefix_js/run.mjs:5`.
+effect on this rule. A trailing LF adds no prefix on its own. On the
+input-close event, the program requests output close and returns the flag
+it received. The runtime delivers this event after the last data event,
+including any decoder finalization text. The model uses the same
+successful path as `line_prefix_js/run.mjs:5`.
 
 ## Execution and outstanding work
 
@@ -38,9 +39,8 @@ Start with `main` ready to run as the initial outstanding work. Running
 `main` completes that piece of work and leaves stream operations for the
 runtime to drive. Keep enough state to tell what can run now and what is
 waiting for delivery or completion. A state with nothing ready can still
-have outstanding work. Registering a callback associates it with an
-event. The stream operations that can deliver the event account for the
-outstanding work.
+have outstanding work. The stream operations that can deliver events
+account for outstanding work.
 
 Model the output stream as a queue of operations in submission order.
 In the model each operation waits for the preceding operation to

@@ -1,22 +1,28 @@
 namespace LinePrefixJS.ActionModel
 
+/-- Whether the next input character is at the start of a line. -/
+abbrev State := Bool
+
+inductive ProgramEvent where
+  | data (chunk : String)
+  | inputClosed
+
 /-- Instructions for a program with one simulated input and one simulated output. -/
 inductive Action : Type → Type 1 where
   | pure (value : α) : Action α
-  | openInput (path : String) (initial_state : Bool) (next : Action α) : Action α
+  | openInput (path : String) (next : Action α) : Action α
   | openOutput (path : String) (next : Action α) : Action α
-  | onData (handler : Bool → String → Action Bool) (next : Action α) : Action α
-  | onClose (handler : Bool → Action Bool) (next : Action α) : Action α
+  | onEvent (initial_state : State) (handler : State → ProgramEvent → Action State)
+      (next : Action α) : Action α
   | write (text : String) (next : Action α) : Action α
   | closeOutput (next : Action α) : Action α
 
 def Action.bind (action : Action α) (continueWith : α → Action β) : Action β :=
   match action with
   | .pure value => continueWith value
-  | .openInput path initial_state next => .openInput path initial_state (next.bind continueWith)
+  | .openInput path next => .openInput path (next.bind continueWith)
   | .openOutput path next => .openOutput path (next.bind continueWith)
-  | .onData handler next => .onData handler (next.bind continueWith)
-  | .onClose handler next => .onClose handler (next.bind continueWith)
+  | .onEvent initial_state handler next => .onEvent initial_state handler (next.bind continueWith)
   | .write text next => .write text (next.bind continueWith)
   | .closeOutput next => .closeOutput (next.bind continueWith)
 
@@ -24,12 +30,10 @@ instance : Monad Action where
   pure := Action.pure
   bind := Action.bind
 
-def openUtf8Input (path : String) (initial_state : Bool) : Action Unit :=
-  .openInput path initial_state (pure ())
+def openUtf8Input (path : String) : Action Unit := .openInput path (pure ())
 def openUtf8Output (path : String) : Action Unit := .openOutput path (pure ())
-def onData (handler : Bool → String → Action Bool) : Action Unit :=
-  .onData handler (pure ())
-def onClose (handler : Bool → Action Bool) : Action Unit := .onClose handler (pure ())
+def onEvent (initial_state : State) (handler : State → ProgramEvent → Action State) : Action Unit :=
+  .onEvent initial_state handler (pure ())
 def write (text : String) : Action Unit := .write text (pure ())
 def closeOutput : Action Unit := .closeOutput (pure ())
 
@@ -38,16 +42,19 @@ def prefixChunk (atLineStart : Bool) (chunk : String) : Bool × String :=
     let output := if startsLine then output ++ "> " else output
     (c == '\n', output.push c)
 
-def main : Action Unit := do
-  openUtf8Input "in.txt" true
-  openUtf8Output "out.txt"
-  onData fun atLineStart chunk => do
+def transition (atLineStart : State) : ProgramEvent → Action State
+  | .data chunk => do
     let (at_line_start', text) := prefixChunk atLineStart chunk
     write text
     pure at_line_start'
-  onClose fun atLineStart => do
+  | .inputClosed => do
     closeOutput
     pure atLineStart
+
+def main : Action Unit := do
+  openUtf8Input "in.txt"
+  openUtf8Output "out.txt"
+  onEvent true transition
 
 inductive OutputOperation where
   | write (text : String)
@@ -81,9 +88,8 @@ structure Runtime where
   mainReady : Bool := true
   remainingInput : List String
   inputPhase : InputPhase := .unopened
-  inputState : Bool := false
-  dataHandler : Option (Bool → String → Action Bool) := none
-  closeHandler : Option (Bool → Action Bool) := none
+  programState : State := false
+  eventHandler : Option (State → ProgramEvent → Action State) := none
   outputPhase : OutputPhase := .unopened
   outputQueue : List OutputOperation := []
   completedWrites : List String := []
@@ -102,22 +108,18 @@ private def Runtime.record (runtime : Runtime) (event : Event) : Runtime :=
 def execute (action : Action α) (runtime : Runtime) : Except String (α × Runtime) := do
   match action with
   | .pure value => return (value, runtime)
-  | .openInput path initial_state next =>
+  | .openInput path next =>
     unless path == "in.txt" && runtime.inputPhase == .unopened do
       throw "expected to open in.txt once"
-    execute next { runtime with inputPhase := .reading, inputState := initial_state }
+    execute next { runtime with inputPhase := .reading }
   | .openOutput path next =>
     unless path == "out.txt" && runtime.outputPhase == .unopened do
       throw "expected to open out.txt once"
     execute next { runtime with outputPhase := .accepting }
-  | .onData handler next =>
-    unless runtime.inputPhase == .reading && runtime.dataHandler.isNone do
-      throw "expected one data handler on an open input"
-    execute next { runtime with dataHandler := some handler }
-  | .onClose handler next =>
-    unless runtime.inputPhase == .reading && runtime.closeHandler.isNone do
-      throw "expected one close handler on an open input"
-    execute next { runtime with closeHandler := some handler }
+  | .onEvent initial_state handler next =>
+    unless runtime.eventHandler.isNone do
+      throw "expected one program event handler"
+    execute next { runtime with programState := initial_state, eventHandler := some handler }
   | .write text next =>
     unless runtime.outputPhase == .accepting do
       throw "output stream is not accepting writes"
@@ -130,6 +132,13 @@ def execute (action : Action α) (runtime : Runtime) : Except String (α × Runt
       outputPhase := .closing
       outputQueue := runtime.outputQueue ++ [OutputOperation.close] }
     execute next (queued.record .outputCloseRequested)
+
+private def Runtime.dispatch (runtime : Runtime) (event : ProgramEvent) :
+    Except String Runtime := do
+  let some handler := runtime.eventHandler
+    | throw "no program event handler is registered"
+  let (program_state, runtime_state) ← execute (handler runtime.programState event) runtime
+  return { runtime_state with programState := program_state }
 
 /-- The environment chooses when to deliver the next chunk or complete the head of the queue. -/
 inductive Step where
@@ -151,21 +160,13 @@ def step (runtime : Runtime) (event : Step) : Except String Runtime := do
       throw "input stream is not reading"
     let chunk :: remaining := runtime.remainingInput
       | throw "no input chunk remains"
-    let some handler := runtime.dataHandler
-      | throw "no data handler is registered"
     let delivering := { runtime with remainingInput := remaining }
-    let (at_line_start', runtime_state) ← execute (handler runtime.inputState chunk)
-      (delivering.record (.dataDelivered chunk))
-    return { runtime_state with inputState := at_line_start' }
+    (delivering.record (.dataDelivered chunk)).dispatch (.data chunk)
   | .closeInput =>
     unless runtime.inputPhase == .reading && runtime.remainingInput.isEmpty do
       throw "input closes after the last chunk"
-    let some handler := runtime.closeHandler
-      | throw "no input close handler is registered"
     let closing := { runtime with inputPhase := .closed }
-    let (at_line_start', runtime_state) ← execute (handler runtime.inputState)
-      (closing.record .inputClosed)
-    return { runtime_state with inputState := at_line_start' }
+    (closing.record .inputClosed).dispatch .inputClosed
   | .completeOutput =>
     match runtime.outputQueue with
     | [] => throw "no output operation is pending"
@@ -209,18 +210,17 @@ private def splitRun :=
 private def requestClose := [Step.runMain, .deliverChunk, .closeInput]
 
 #guard (run ["a"] requestClose).toOption.map
-  (fun s => (s.output, s.outputQueue, s.hasOutstandingWork, s.inputState)) ==
+  (fun s => (s.output, s.outputQueue, s.hasOutstandingWork, s.programState)) ==
   some ("", [.write "> a", .close], true, false)
 
 private def closeUpdatesState : Except String Runtime := do
   let setup : Action Unit := do
-    openUtf8Input "in.txt" true
-    onData fun atLineStart _ => pure (!atLineStart)
-    onClose fun atLineStart => pure (!atLineStart)
+    openUtf8Input "in.txt"
+    onEvent true fun atLineStart _ => pure (!atLineStart)
   let (_, runtime_state) ← execute setup { mainReady := false, remainingInput := ["a"] }
   [.deliverChunk, .closeInput].foldlM step runtime_state
 
-#guard closeUpdatesState.toOption.map Runtime.inputState == some true
+#guard closeUpdatesState.toOption.map Runtime.programState == some true
 #guard (run ["a"] (requestClose ++ [.completeOutput])).toOption.map
   (fun s => (s.output, s.outputQueue, s.hasOutstandingWork)) ==
   some ("> a", [.close], true)
