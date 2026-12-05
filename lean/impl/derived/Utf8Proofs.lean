@@ -218,15 +218,60 @@ private theorem ofList_append (left right : List Char) :
   apply String.toList_injective
   simp [String.toList_append]
 
-theorem feed_eq (bufs : List (List UInt8)) : ∀ s : State,
-    feed RefDecoder bufs s = ((run s bufs.flatten).1, String.ofList (run s bufs.flatten).2) := by
-  induction bufs with
-  | nil => intro s; rfl
+private theorem toList_loop_acc (buf : ByteArray) (i : Nat) (acc : List UInt8) :
+    ByteArray.toList.loop buf i acc = acc.reverse ++ ByteArray.toList.loop buf i [] := by
+  rw [ByteArray.toList.loop.eq_def (bs := buf) i acc,
+    ByteArray.toList.loop.eq_def (bs := buf) i []]
+  split
+  · rw [toList_loop_acc buf (i + 1) (buf.get! i :: acc),
+      toList_loop_acc buf (i + 1) [buf.get! i]]
+    simp [List.reverse_cons, List.append_assoc]
+  · simp
+termination_by buf.size - i
+
+private theorem toList_loop_cons (buf : ByteArray) (i : Nat) (h : i < buf.size) :
+    ByteArray.toList.loop buf i [] = buf[i] :: ByteArray.toList.loop buf (i + 1) [] := by
+  rw [ByteArray.toList.loop.eq_def buf i []]
+  simp only [h, ↓reduceIte, toList_loop_acc buf (i + 1) [buf.get! i]]
+  simp [getElem!_pos, h, ByteArray.get!]
+  rfl
+
+private theorem foldl_push (chars : List Char) (text : String) :
+    chars.foldl String.push text = text ++ String.ofList chars := by
+  apply String.toList_injective
+  induction chars generalizing text with
+  | nil => simp
+  | cons c rest ih =>
+    simpa [String.toList_append, String.toList_push, List.append_assoc] using ih (text.push c)
+
+private theorem decodeByteArray_eq (buf : ByteArray) (i : Nat) (s : State) (text : String) :
+    decodeByteArray buf i s text =
+      ((run s (ByteArray.toList.loop buf i [])).1,
+        text ++ String.ofList (run s (ByteArray.toList.loop buf i [])).2) := by
+  rw [decodeByteArray.eq_def]
+  split
+  · next h =>
+    rw [toList_loop_cons buf i h]
+    simp only [run, decodeByteArray_eq buf (i + 1), foldl_push, ofList_append, String.append_assoc]
+  · next h =>
+    simp [ByteArray.toList.loop.eq_def buf i [], h, run]
+termination_by buf.size - i
+
+private theorem decodeByteArray_start (buf : ByteArray) (s : State) :
+    decodeByteArray buf 0 s "" =
+      ((run s buf.toList).1, String.ofList (run s buf.toList).2) := by
+  simp [decodeByteArray_eq, ByteArray.toList]
+
+theorem feed_eq (bufs : List ByteArray) (s : State) :
+    feed RefDecoder bufs s =
+      let (next, chars) := run s (bufs.map ByteArray.toList).flatten
+      (next, String.ofList chars) := by
+  induction bufs generalizing s with
+  | nil => rfl
   | cons buf rest ih =>
-    intro s
-    simp only [feed, feed.then, RefDecoder, decodeBuffer_eq]
-    change feed.prepend RefDecoder _ (feed RefDecoder rest (run s buf).1) = _
-    rw [ih, List.flatten_cons, run_append, ofList_append]
+    simp only [feed, feed.then, RefDecoder, decodeByteArray_start]
+    change feed.prepend RefDecoder _ (feed RefDecoder rest (run s buf.toList).1) = _
+    rw [ih, List.map_cons, List.flatten_cons, run_append, ofList_append]
     rfl
 
 theorem step_nil (b : UInt8) : step [] b = stepFresh b := by
@@ -326,13 +371,13 @@ theorem decodes_iff (bytes : List UInt8) (t : List Char) : decodes bytes t ↔ t
 
 /-! ## The streaming laws for `RefDecoder` -/
 
-theorem decoded_eq (bufs : List (List UInt8)) :
-    decoded RefDecoder bufs = String.ofList (decodeAll bufs.flatten) := by
+theorem decoded_eq (bufs : List ByteArray) :
+    decoded RefDecoder bufs = String.ofList (decodeAll (bufs.map ByteArray.toList).flatten) := by
   show decoded.text RefDecoder (feed RefDecoder bufs []) = _
   rw [feed_eq, decodeAll, ofList_append]; rfl
 
-theorem decoded_so_far_eq (bufs : List (List UInt8)) :
-    decoded_so_far RefDecoder bufs = String.ofList (run [] bufs.flatten).2 := by
+theorem decoded_so_far_eq (bufs : List ByteArray) :
+    decoded_so_far RefDecoder bufs = String.ofList (run [] (bufs.map ByteArray.toList).flatten).2 := by
   show decoded_so_far.text RefDecoder (feed RefDecoder bufs []) = _
   rw [feed_eq]; rfl
 
@@ -343,7 +388,7 @@ theorem decodeAll_append (xs ys : List UInt8) :
 
 theorem utf8_decodes_RefDecoder : utf8_decodes RefDecoder := by
   intro bufs
-  simpa [decoded_eq, decodes_string] using decodes_decodeAll bufs.flatten
+  simpa [decoded_eq, decodes_string] using decodes_decodeAll (bufs.map ByteArray.toList).flatten
 
 theorem utf8_decode_buffer_safe_RefDecoder : utf8_decode_buffer_safe RefDecoder := by
   intro bufs rest full h
@@ -387,18 +432,18 @@ theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decode_buffer_prompt RefDeco
   suffices ∃ rest : List UInt8,
       ¬ ∃ more : List Char,
         ((decoded_so_far RefDecoder bufs).toList ++ [c]) ++ more =
-          decodeAll (bufs.flatten ++ rest) by
+          decodeAll ((bufs.map ByteArray.toList).flatten ++ rest) by
     obtain ⟨rest, notPrefix⟩ := this
-    have decodedOutput : decodes_string (bufs.flatten ++ rest)
-        (String.ofList (decodeAll (bufs.flatten ++ rest))) := by
-      simpa [decodes_string] using decodes_decodeAll (bufs.flatten ++ rest)
+    have decodedOutput : decodes_string ((bufs.map ByteArray.toList).flatten ++ rest)
+        (String.ofList (decodeAll ((bufs.map ByteArray.toList).flatten ++ rest))) := by
+      simpa [decodes_string] using decodes_decodeAll ((bufs.map ByteArray.toList).flatten ++ rest)
     obtain ⟨more, h⟩ := agreed rest ⟨_, decodedOutput⟩
     apply notPrefix
     refine ⟨more.toList, ?_⟩
     simpa [String.toList_append] using congrArg String.toList h
   simp only [decoded_so_far_eq, String.toList_ofList]
-  have hP := run_pending bufs.flatten [] (Or.inl rfl)
-  generalize hO : run [] bufs.flatten = R at hP
+  have hP := run_pending (bufs.map ByteArray.toList).flatten [] (Or.inl rfl)
+  generalize hO : run [] (bufs.map ByteArray.toList).flatten = R at hP
   obtain ⟨P, O⟩ := R
   rcases hP with hP | ⟨hP, hPv⟩
   · subst hP
@@ -534,7 +579,7 @@ theorem decodeDone_out_scalar (s : State) :
     ∀ c ∈ decodeDone s, is_unicode_scalar c.val = true :=
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
-theorem decoded_scalar (bufs : List (List UInt8)) :
+theorem decoded_scalar (bufs : List ByteArray) :
     ∀ c ∈ (decoded RefDecoder bufs).toList, is_unicode_scalar c.val = true :=
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 

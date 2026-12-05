@@ -6,6 +6,15 @@ name = "leanio"
 git = "https://github.com/scidonia/leanio"
 rev = "leanin-native"
 
+[[lean_lib]]
+name = "Utf8Laws"
+srcDir = "../lean/spec"
+
+[[lean_lib]]
+name = "Utf8Decoder"
+srcDir = "../lean/impl"
+roots = ["derived.Utf8Ref"]
+
 [[lean_exe]]
 name = "line_prefix"
 root = "Main"

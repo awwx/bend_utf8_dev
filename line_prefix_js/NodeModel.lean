@@ -190,7 +190,7 @@ def submissions (trace : List Event) : List OutputOperation :=
     | _ => none
 
 /-- Replay the raw decoder calls, including its final emission. -/
-def emissions (D : Decoder) (state : D.State) : List (List UInt8) → List String
+def emissions (D : Decoder) (state : D.State) : List ByteArray → List String
   | [] => [D.decode_done state]
   | buffer :: more =>
     let (next, text) := D.decode_buffer state buffer

@@ -700,7 +700,7 @@ def decodes_string_prefix (bytes : List UInt8) (text : String) (remaining : List
 structure Decoder where
   State : Type
   start : State
-  decode_buffer : State → List UInt8 → State × String
+  decode_buffer : State → ByteArray → State × String
   decode_done : State → String
 
 -- We'll show that regardless of how the input is split into buffers,
@@ -719,10 +719,9 @@ structure Decoder where
 
 -- We define a function `decoded`:
 --
--- `decoded D (buffers : List (List UInt8)) : String`
+-- `decoded D (buffers : List ByteArray) : String`
 --
--- It takes a list of buffers, where each buffer is a list of bytes.  It
--- returns the output text, the concatenation of the text returned by
+-- It takes a list of byte arrays and returns the concatenation of the text returned by
 -- the calls to `decode_buffer` and the final call to `decode_done`.
 
 -- To keep track of our state running the decoder, we use a pair of the
@@ -743,7 +742,7 @@ def feed.then (D : Decoder) (result : D.State × String)
 -- Give `buffers` to `D.decode_buffer` in order, starting from `state`,
 -- and join the text that the calls return.
 
-def feed (D : Decoder) : List (List UInt8) → D.State → D.State × String
+def feed (D : Decoder) : List ByteArray → D.State → D.State × String
   | [], state =>
     (state, "")
   | buffer :: rest, state =>
@@ -756,7 +755,7 @@ def decoded_so_far.text (D : Decoder) (fed : D.State × String) : String :=
   match fed with
   | (_state, text) => text
 
-def decoded_so_far (D : Decoder) (buffers : List (List UInt8)) : String :=
+def decoded_so_far (D : Decoder) (buffers : List ByteArray) : String :=
   decoded_so_far.text D (feed D buffers D.start)
 
 -- The text returned for `buffers`, including calling `D.decode_done`.
@@ -765,7 +764,7 @@ def decoded.text (D : Decoder) (fed : D.State × String) : String :=
   match fed with
   | (state, text) => text ++ D.decode_done state
 
-def decoded (D : Decoder) (buffers : List (List UInt8)) : String :=
+def decoded (D : Decoder) (buffers : List ByteArray) : String :=
   decoded.text D (feed D buffers D.start)
 
 
@@ -776,8 +775,8 @@ def decoded (D : Decoder) (buffers : List (List UInt8)) : String :=
 -- gives what their concatenation decodes to.
 
 def utf8_decodes (D : Decoder) : Prop :=
-  ∀ buffers : List (List UInt8),
-    decodes_string (List.flatten buffers) (decoded D buffers)
+  ∀ buffers : List ByteArray,
+    decodes_string ((buffers.map ByteArray.toList).flatten) (decoded D buffers)
 
 -- `pre` is a prefix of `text`.
 
@@ -792,8 +791,8 @@ def is_text_prefix (pre : String) (text : String) : Prop :=
 -- anything already returned.
 
 def utf8_decode_buffer_safe (D : Decoder) : Prop :=
-  ∀ (buffers : List (List UInt8)) (rest : List UInt8) (full : String),
-    decodes_string (List.flatten buffers ++ rest) full →
+  ∀ (buffers : List ByteArray) (rest : List UInt8) (full : String),
+    decodes_string ((buffers.map ByteArray.toList).flatten ++ rest) full →
     is_text_prefix (decoded_so_far D buffers) full
 
 -- ## Strictly prompt
@@ -824,10 +823,10 @@ def next_char_to_be_decoded_is (bytes rest : List UInt8)
 -- can't change them.
 
 def utf8_decode_buffer_prompt (D : Decoder) : Prop :=
-  ∀ buffers : List (List UInt8),
+  ∀ buffers : List ByteArray,
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
-        next_char_to_be_decoded_is (List.flatten buffers) rest (decoded_so_far D buffers) c)
+        next_char_to_be_decoded_is ((buffers.map ByteArray.toList).flatten) rest (decoded_so_far D buffers) c)
 
 
 -- ## Promptness with a bounded delay
@@ -840,8 +839,8 @@ def utf8_decode_buffer_prompt (D : Decoder) : Prop :=
 -- states that there is a maximum delay.
 
 def utf8_decode_buffer_prompt_with_delay (D : Decoder) (delay : Nat) : Prop :=
-  ∀ buffers : List (List UInt8),
-    let bytes := List.flatten buffers
+  ∀ buffers : List ByteArray,
+    let bytes := (buffers.map ByteArray.toList).flatten
     let earlier := bytes.take (bytes.length - delay)
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
@@ -871,8 +870,8 @@ def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
 -- must also return 'A'.
 
 def utf8_decode_buffer_prompt_for_next_valid_sequence (D : Decoder) : Prop :=
-  ∀ (buffers : List (List UInt8)) (remaining : List UInt8),
-    decodes_string_prefix (List.flatten buffers) (decoded_so_far D buffers) remaining →
+  ∀ (buffers : List ByteArray) (remaining : List UInt8),
+    decodes_string_prefix ((buffers.map ByteArray.toList).flatten) (decoded_so_far D buffers) remaining →
     no_valid_sequence remaining
 
 

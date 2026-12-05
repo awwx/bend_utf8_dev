@@ -6,7 +6,7 @@ stable: downstream refinement proofs target them.
 Design: the state is the list of pending bytes, which is always either
 empty or a valid sequence prefix that is not yet a whole valid sequence
 (so at most three bytes).  `step` consumes one byte; `decode_buffer` is
-a left fold of `step` over the buffer.
+a loop over the byte array that appends the output of each step.
 -/
 import Utf8Laws
 
@@ -91,12 +91,20 @@ def decodeBuffer (s : State) (buf : List UInt8) : State × List Char :=
 def decodeDone (s : State) : List Char :=
   if s.isEmpty then [] else [replacement_char]
 
+/-- Decode a packed buffer directly, appending the resolved characters to a string. -/
+def decodeByteArray (buf : ByteArray) (i : Nat) (state : State) (text : String) :
+    State × String :=
+  if h : i < buf.size then
+    let (next, chars) := step state buf[i]
+    decodeByteArray buf (i + 1) next (chars.foldl String.push text)
+  else
+    (state, text)
+termination_by buf.size - i
+
 def RefDecoder : Decoder where
   State := State
   start := []
-  decode_buffer s buf :=
-    let (next, chars) := decodeBuffer s buf
-    (next, String.ofList chars)
+  decode_buffer s buf := decodeByteArray buf 0 s ""
   decode_done s := String.ofList (decodeDone s)
 
 end Utf8Pure

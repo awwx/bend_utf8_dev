@@ -306,7 +306,7 @@ private theorem valid_run {chunks : List String} {script : List Step} {runtime :
   valid_runFrom script .start run
 
 private theorem emissions_join (D : Decoder) (state : D.State)
-    (buffers : List (List UInt8)) :
+    (buffers : List ByteArray) :
     String.join (emissions D state buffers) = decoded.text D (feed D buffers state) := by
   induction buffers generalizing state with
   | nil => simp [emissions, decoded.text, feed]
@@ -352,8 +352,8 @@ private theorem encodeText_chunks (chunks : List String) :
 
 
 private theorem output_correct (D : Decoder) (node : node_characterization D)
-    (bytes : List UInt8) (buffers : List (List UInt8)) (chunks writes : List String)
-    (partition : buffers.flatten = bytes)
+    (bytes : List UInt8) (buffers : List ByteArray) (chunks writes : List String)
+    (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start buffers))
     (correct : prefix_lines (String.join chunks) (String.join writes)) :
     (∃ decodedText : String, decodes_string bytes decodedText) ∧
@@ -375,8 +375,8 @@ private theorem output_correct (D : Decoder) (node : node_characterization D)
 /-- Once the run has requested close, all input was delivered and the ordered
     submissions through that request are the required output. -/
 theorem correct_at_close (D : Decoder) (node : node_characterization D)
-    (bytes : List UInt8) (buffers : List (List UInt8)) (chunks : List String)
-    (partition : buffers.flatten = bytes)
+    (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
+    (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start buffers))
     (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
     (requested : .close ∈ submissions runtime.trace) :
@@ -403,8 +403,8 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
 
 /-- At exit the output has closed and all submitted writes have completed in order. -/
 theorem correct_at_exit (D : Decoder) (node : node_characterization D)
-    (bytes : List UInt8) (buffers : List (List UInt8)) (chunks : List String)
-    (partition : buffers.flatten = bytes)
+    (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
+    (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start buffers))
     (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
     (idle : runtime.hasOutstandingWork = false) :

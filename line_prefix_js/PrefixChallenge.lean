@@ -19,8 +19,8 @@ theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by sorry
 /-- Once the run has requested close, all input was delivered and the ordered
     submissions through that request are the required output. -/
 theorem correct_at_close (D : Decoder) (node : node_characterization D)
-    (bytes : List UInt8) (buffers : List (List UInt8)) (chunks : List String)
-    (partition : buffers.flatten = bytes)
+    (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
+    (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start buffers))
     (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
     (requested : .close ∈ submissions runtime.trace) :
@@ -35,8 +35,8 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
 
 /-- At exit the output has closed and all submitted writes have completed in order. -/
 theorem correct_at_exit (D : Decoder) (node : node_characterization D)
-    (bytes : List UInt8) (buffers : List (List UInt8)) (chunks : List String)
-    (partition : buffers.flatten = bytes)
+    (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
+    (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start buffers))
     (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
     (idle : runtime.hasOutstandingWork = false) :
