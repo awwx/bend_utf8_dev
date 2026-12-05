@@ -4,9 +4,13 @@ Define a small subset of Lean that can express a streaming line prefix
 transform and be translated mechanically into JavaScript. Prove the
 transform correct in Lean, then run the translated code in Node. The
 resulting program reads UTF-8 from `in.txt` and writes UTF-8 to `out.txt`,
-with the same file contents as the hand-written reference under the
+with the file contents specified by the line-prefix laws under the
 demo's successful I/O assumptions. The generated handler can use a
-different algorithm and write different chunk sizes. [Reference program](line_prefix.mjs)
+different algorithm and write different chunk sizes.
+The hand-written `line_prefix.mjs` is an example implementation.
+
+The proposed integration of the action model is framed separately in
+`line_prefix_js/ACTION_FRAMING.md`.
 
 ## Required text transformation
 
