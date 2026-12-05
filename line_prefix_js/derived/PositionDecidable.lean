@@ -1,4 +1,4 @@
-import TextSpec
+import PrefixLaws
 
 namespace LinePrefixJS
 

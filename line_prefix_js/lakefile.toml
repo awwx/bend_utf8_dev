@@ -10,7 +10,7 @@ roots = ["Utf8Laws", "derived.Utf8Check"]
 [[lean_lib]]
 name = "LinePrefixJS"
 roots = [
-  "TextSpec", "PrefixModel", "Emitter",
+  "PrefixLaws", "PrefixModel", "Emitter",
   "derived.Handler", "derived.PositionDecidable", "derived.Proof"
 ]
 

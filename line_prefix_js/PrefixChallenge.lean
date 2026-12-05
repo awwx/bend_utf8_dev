@@ -1,6 +1,6 @@
 /- Reviewed statements and definition types. The submission supplies the holes. -/
 import PrefixModel
-import TextSpec
+import PrefixLaws
 
 namespace LinePrefixJS
 

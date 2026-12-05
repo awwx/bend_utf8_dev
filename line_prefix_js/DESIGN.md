@@ -137,7 +137,7 @@ arbitrary finite chunks.
    scalar. The output consists of one piece per input scalar, in order.
    Each piece contains its scalar and exactly the required prefix.
    Prove that these rules determine a unique output.
-   [Text specification](TextSpec.lean)
+   [Text specification](PrefixLaws.lean)
 2. **Chunks.** Rewrite the handler's string fold with
    `String.foldl_eq_foldl_toList`. Prove the fold invariant by list
    induction using `String.toList_append` and `String.toList_push`.

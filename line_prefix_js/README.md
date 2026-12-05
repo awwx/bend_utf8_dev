@@ -40,7 +40,7 @@ Both `build` and `check` refresh the ignored `spec/` directory from
 `../lean/spec`. Lake builds those copies as a library in the same
 package. `check` runs `lake comparator` directly in the project
 directory. Pass `--paranoid` to run the bundled external kernels as
-well. Use reviewed copies of `TextSpec.lean`, `PrefixModel.lean`,
+well. Use reviewed copies of `PrefixLaws.lean`, `PrefixModel.lean`,
 `PrefixChallenge.lean`, `comparator.json`, `lakefile.toml`,
 `lake-manifest.json`, `check`, and `refresh-spec`, along with
 `../lean/spec/Utf8Laws.lean`, when judging a submission.
@@ -70,7 +70,7 @@ call. [Lean checks](Checks.lean), [Node tests](check.mjs)
 
 ## Specification and implementation
 
-- `prefix_lines` specifies the output piece for each input position and the concatenation of those pieces. [Text specification](TextSpec.lean)
+- `prefix_lines` specifies the output piece for each input position and the concatenation of those pieces. [Text specification](PrefixLaws.lean)
 - `handle` folds over a decoded string and returns the next line state and the text to write. [Executable Lean handler](derived/Handler.lean)
 - `correct_at_close` proves that the ordered writes at the output close request satisfy `prefix_lines` for the input bytes' specified decoding, including malformed UTF-8. It also proves that the encoded writes form a valid UTF-8 encoding of that result. The theorem assumes `node_characterization`, an ordered raw partition, and delivery of the decoded scalars in order. [Proof](derived/Proof.lean), [Close model](PrefixModel.lean)
 - The emitter checks resolved primitives, types, and reachable ordinary definitions before generating JavaScript. The representation, primitive mappings, and successful Node I/O remain trusted. [Emitter](Emitter.lean), [Lean subset and Node contracts](DESIGN.md#lean-subset-and-emitter)
