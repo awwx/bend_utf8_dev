@@ -20,7 +20,7 @@ Unreviewed inputs
 spec/derived/Utf8Check.lean supplies the specification proofs. The modules
 in impl/derived/ supply RefDecoder and its correctness proof.
 impl/derived/Utf8Solution.lean collects the implementation proofs, downstream
-facts, and the Utf8Eval.lean evaluation smoke test. The evaluation test
+facts, and the Utf8Tests.lean evaluation smoke test. The evaluation test
 uses #guard so a mismatch causes its sandboxed build to fail.
 
 Verification
