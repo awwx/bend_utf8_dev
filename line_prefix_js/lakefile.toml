@@ -16,3 +16,7 @@ roots = [
 
 [[lean_lib]]
 name = "PrefixChallenge"
+
+[[lean_lib]]
+name = "ActionPrototype"
+roots = ["ActionModel", "PrefixProgram", "PrefixExamples"]

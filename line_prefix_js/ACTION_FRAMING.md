@@ -1,11 +1,10 @@
 # A pure Lean model of the line-prefix program
 
-Write a self-contained prototype in `line_prefix_js/ActionModel.lean`.
 Use Lean values to represent the program, its inputs, and its execution.
-The prototype has no dependency on the translator, generated JavaScript,
-or existing handler. Include the line-prefix algorithm directly in the
-model. The deliverable is an executable model and example runs. Formal
-proofs can follow once we agree on the shape.
+`ActionModel.lean` defines the runtime, `PrefixProgram.lean` defines the
+line-prefix algorithm and program, and `PrefixExamples.lean` exercises
+both. From `line_prefix_js`, run `lake build ActionPrototype` to check
+the model and examples. Formal proofs can follow once we agree on the shape.
 
 The model performs no real I/O. Each run receives the contents of the
 simulated `in.txt` as Lean values. Opening the files, delivering input,
@@ -15,11 +14,12 @@ result.
 
 ## Program and actions
 
-Define a monad `Action α` for sequencing modeled operations and returning
-a value of type `α`. Write `main : Action Unit` in ordinary Lean `do`
+For each program state type `State`, the monad `Action State α` sequences
+modeled operations and returns a value of type `α`. The prefix program
+uses `Bool` for `State`. Write `main : Action State Unit` in ordinary Lean `do`
 notation. It opens the UTF-8 input `in.txt` and output `out.txt`, then
 registers the initial program state and a transition function of type
-`State → ProgramEvent → Action State`. The runtime starts delivering
+`State → ProgramEvent → Action State State`. The runtime starts delivering
 events after setup completes. For each event it runs the action and saves
 the returned program state before delivering another event.
 
