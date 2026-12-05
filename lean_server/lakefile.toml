@@ -1,0 +1,11 @@
+name = "lean_server"
+defaultTargets = ["line_prefix"]
+
+[[require]]
+name = "leanio"
+git = "https://github.com/scidonia/leanio"
+rev = "0bb212d57f3dba2d76cf601f76a7c431a51c902e"
+
+[[lean_exe]]
+name = "line_prefix"
+root = "Main"

@@ -1,0 +1,12 @@
+name = "leanin_server"
+defaultTargets = ["line_prefix"]
+
+[[require]]
+name = "leanio"
+git = "https://github.com/scidonia/leanio"
+rev = "leanin-native"
+
+[[lean_exe]]
+name = "line_prefix"
+root = "Main"
+moreLinkArgs = ["-luv"]
