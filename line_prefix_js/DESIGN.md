@@ -1,13 +1,11 @@
-# Design for translating the Lean line prefix handler to JavaScript
+# Design for translating the Lean line-prefix program to JavaScript
 
-Use Lean `String` and `Char` in the executable handler and native strings
-in the generated JavaScript. The handler folds over Unicode scalar values
-and carries one Boolean between chunks. Translate its elaborated Lean
-definitions with a small, typed set of lowering rules. A Node wrapper owns
-the streams and calls the generated handler. The Lean theorem checks the
-ordered output at the call to `output.close()` for all finite input byte
-sequences, including malformed UTF-8, under the decoder and stream
-contracts. [Framing](FRAMING.md)
+The submitted Lean program uses `NodeModel.Action` to open the streams,
+register its event transition, and submit writes and closure. The same
+`main` is checked against the reviewed model and translated from its
+elaborated Lean definitions. A handwritten JavaScript runtime bridges
+the translated actions to Node streams. `PrefixLaws.lean` gives the
+independent text specification.
 
 ## Text representation
 
@@ -38,30 +36,21 @@ three JavaScript code units. The JavaScript iterator yields `😀` and LF.
 [Lean 4.35 string iteration lemmas](https://github.com/leanprover/lean4/blob/v4.35.0/src/Init/Data/String/Lemmas/Iterate.lean),
 [Wasm UTF-16 model](../line_prefix_wasm/Utf16.lean)
 
-## Executable handler
+## Executable program
 
-The state says whether the next scalar begins a line. Initialize it to
-`true`. Each chunk starts a fresh output accumulator. For each scalar,
-conditionally append the prefix, append the scalar, and set the state
-according to whether that scalar was LF. The state survives empty chunks,
-and end of input adds no text. This executable shape compiled and ran in
-the design experiments.
+The state says whether the next scalar begins a line. `main` opens
+the UTF-8 streams and registers `transition` with state `true`. On
+`data`, the transition folds over the chunk, submits the transformed
+text, and returns the new flag. On input close, it requests output
+close and returns its current state. A chunk boundary leaves the flag
+intact. Each write contains complete scalars. The model and correctness
+statements allow any number of writes per data event.
 
-```lean
-def initial : Bool := true
-
-def step (acc : Bool × String) (c : Char) : Bool × String :=
-  (c == '\n', (cond acc.1 (String.append acc.2 "> ") acc.2).push c)
-
-def handle (atLineStart : Bool) (chunk : String) : Bool × String :=
-  chunk.foldl step (atLineStart, "")
-```
-
-Lower the fold to a JavaScript `for...of` loop with a local accumulator.
-This avoids recursive JavaScript calls across a chunk. Represent the
-product as a two-element array used as a value. String concatenation uses
-`+`. The scalar fold needs no JavaScript libraries or translated integer
-arithmetic.
+The fold uses a fresh output accumulator for each chunk. Each step
+conditionally appends the prefix, appends the scalar, and sets the state
+according to whether that scalar was LF. The emitter lowers the fold to
+a JavaScript `for...of` loop with a local accumulator. This avoids
+recursion over a delivery on the JavaScript stack.
 
 ## Lean subset and emitter
 
@@ -72,12 +61,13 @@ as a call the translator can lower to a loop.
 
 Pin Lean 4.35.0 to match `lean/spec`. Implement the translator as a Lean
 command in a build module that imports the executable declarations.
-Resolve the two exports by name, obtain their bodies with
-`getConstInfoDefn`, and visit reachable handler definitions. Validate the
+Resolve `main : Action Bool Unit` by name, obtain its body with
+`getConstInfoDefn`, and visit reachable definitions. Validate the
 types and application shapes as the visitor lowers each body. Stop at
 the supported primitives. Assign JavaScript identifiers deterministically
 from resolved Lean declarations and local binders. Emit an ESM module
-with the two entry points and the fold implementation.
+exporting a function from the runtime operations to the translated
+program action.
 [Lean elaborator reference](https://lean-lang.org/doc/reference/latest/Notations-and-Macros/Elaborators/),
 [Lean 4.35 environment API](https://github.com/leanprover/lean4/blob/v4.35.0/src/Lean/MonadEnv.lean)
 
@@ -87,7 +77,11 @@ with the two entry points and the fold implementation.
 | `String` literals and `Char.ofNat` applied to a Unicode scalar literal | Quoted string literals with escapes serialized from the Lean values |
 | The standard `BEq Char` instance | `===` on single-scalar strings |
 | `Prod Bool String`, constructor and projections | Two-element array and fixed field access |
-| Function parameters and calls to checked nonrecursive definitions | Curried JavaScript functions, local references, and calls |
+| Function parameters, value lets, and calls to checked nonrecursive definitions | Curried JavaScript functions, local bindings, and calls |
+| `Unit` | `undefined` |
+| `Bind.bind` and `Pure.pure` with the `Action Bool` instance and the supported result types | Runtime action sequencing and value return |
+| `NodeModel` operations to open, register, write, and close | Calls to the corresponding JavaScript runtime operations |
+| A match on `ProgramEvent` returning `Action Bool Bool` | Unfold the elaborated matcher to the event recursor and dispatch on the runtime event tag |
 | `String.append` and `String.push` | String concatenation |
 | `String.foldl` instantiated at `Bool × String`, with a named, checked step function | A loop calling the translated step on each scalar in order |
 
@@ -101,16 +95,18 @@ Its numeral stays at translation time. Reject other constants, type
 instantiations, and shapes with a diagnostic naming the definition and
 the unsupported construct. Proof modules can use ordinary Lean.
 
-## Node wrapper and size bounds
+## Node runtime and size bounds
 
-Use the same stream setup as the reference program. Open `in.txt` and
-`out.txt` with UTF-8 encoding and pass each `data` string directly to
-the generated handler. The wrapper threads the returned Boolean and
-submits each handler result for writing in order. On normal input
-`close`, it calls `output.close()` once. A write returning `false` still
-submits the text. Under the successful I/O contract, the output stream
-flushes accepted writes in order. In Node 26.13.1, `WriteStream.close()`
-initiates this by calling `end()`.
+`runtime.mjs` represents an action as a function of the stream context.
+`bind` runs the first action and passes its result to the continuation.
+The generated program determines the paths, action order, transition,
+and initial state. The runtime opens the streams with UTF-8 encoding,
+registers the Node callbacks, passes the current state and event to the
+transition, then saves the resulting state. Node drives delivery and
+exit. On the generated close action the runtime calls `output.close()`.
+A write returning `false` still submits its text. Under the successful
+I/O contract, the output stream flushes accepted writes in order. In
+Node 26.13.1, `WriteStream.close()` initiates this by calling `end()`.
 [Encoded reads](https://nodejs.org/download/release/v26.13.1/docs/api/stream.html#readablesetencodingencoding),
 [Decoder finalization](https://nodejs.org/download/release/v26.13.1/docs/api/string_decoder.html),
 [Write stream implementation](https://github.com/nodejs/node/blob/v26.13.1/lib/internal/fs/streams.js)
@@ -158,55 +154,33 @@ arbitrary finite chunks.
    laws document a difference in its handling of malformed input.
    [Decoder specification](../lean/spec/Utf8Laws.lean),
    [Checked decoder lemmas](../lean/spec/derived/Utf8Check.lean)
-4. **Output close.** Model the wrapper by replaying the ordered `data`
-   deliveries followed by input `close`. For each `data` event, record
-   the submitted string, including an empty result. At input `close`,
-   record the call to
-   `output.close()` with no added output. The main theorem states that
-   at this call, the concatenated writes satisfy `prefix_lines` for the
-   specified decoding of the input bytes. Relate each write to its
-   scalar sequence and use UTF-8 encoding composition to show the same
-   result for the concatenated encoded bytes. Use the existing encoding
-   specification to establish valid UTF-8 output. The theorem accounts
-   for submitted writes whether already flushed or pending.
+4. **Runtime invariant.** For every successful script, track the prefix
+   of deliveries consumed, the corresponding program state, and the
+   submitted writes. In the model the completed writes and queued
+   writes form that sequence in order. The trace records when close
+   was requested. Input close can precede completion of any queued
+   writes. Output close completes after all of them.
+5. **Close and exit.** At the close request, combine the runtime
+   invariant and chunk theorem with the decoder law to identify the
+   required text, then use UTF-8 encoding composition for the writes.
+   At exit the runtime has no outstanding work and its completed
+   output satisfies the same byte-level conditions.
+6. **Progress.** From any reachable snapshot, run setup if still
+   pending, deliver the remaining chunks, close input, and drain the
+   output queue. This builds a finite continuation ending with no
+   outstanding work.
 
-Prove the string and chunk facts in Lean. The running program relies on
-the stated representation and primitive mappings, the trusted emitter,
-and the Node contracts for decoding, event order, acceptance and
-flushing. Assume a fixed input, a separate output, and successful I/O.
-The model records a close event and its preceding writes. The Node I/O
-contract accounts for physical flushing and closure.
+The proof applies to the JavaScript executable through the trusted
+emitter, the runtime adapter, the representations, and the Node
+contracts for decoding and successful stream operations. Assume a
+fixed input, a separate output, and sufficient resources.
 
-## Experiments and implementation checks
+## Implementation checks
 
-The experiments used Lean 4.35.0 and Node 26.13.1 in a temporary
-directory. Lean checked the scalar fold, the theorem for arbitrary text
-chunks, and its composition with `node_characterization` for the
-concatenated write text. Those checks used only Lean's standard axioms.
-A prototype command read the elaborated declarations and emitted
-runnable JavaScript. Editing the Lean prefix changed the generated
-behavior, and a variant using `String.toList` and list reversal failed
-translation. The generated handler passed 2,091 raw partitions of
-encoded stream fixtures with explicit expected output, a test covering
-every Unicode scalar, and real-file runs. Passing Node's deliveries
-directly matched the reference on four files, including a malformed
-sequence at a read boundary that produced a 65,537-unit delivery. The
-real-file tests checked the accumulated writes at `output.close()` and
-read the file after closure.
-A separate check of 173,816 raw partitions agreed with Node's one-shot
-UTF-8 conversion and found complete scalars in every emitted string.
-This comparison tests partition behavior within Node. The Lean decoder
-characterization remains a premise.
-
-Ship the executable Lean definitions, the proof and close model, the
-emitter, and the Node wrapper. Use the hand-written program as a
-reference for differential testing. [Reference program](line_prefix.mjs)
-
-Provide a repeatable command that checks the proof, regenerates the
-module from the checked declarations, and tests the result. Test a
-supported source edit that changes the generated behavior and an
-unsupported operation that fails translation.
-Keep explicit expected-output cases for EOF truncation, malformed input
-before LF, CRLF, supplementary characters, and consecutive or trailing
-LFs. Use an LF-heavy chunk to exercise the expansion bound. Audit the
-target theorem for proof holes and unexpected axioms.
+`check` runs the comparator. `check.sh` builds the Lean modules,
+audits proof axioms, regenerates the JavaScript, and exercises its
+behavior. Expected bytes are derived from the text and decoding laws.
+Tests cover raw partitions of short fixtures, empty deliveries,
+malformed UTF-8 near LF, EOF truncation, CRLF, supplementary scalars,
+and LF-heavy chunks. Real-file tests check the accumulated submissions
+at `output.close()` and read the file after Node exits.

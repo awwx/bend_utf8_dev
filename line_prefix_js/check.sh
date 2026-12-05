@@ -8,11 +8,11 @@ lake env lean Generate.lean
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 
-# Recompile the same handler with one supported source edit.
+# Regenerate the program with a supported change to the prefix.
 {
   printf 'import Emitter\n\n'
-  sed 's/"> "/"» "/' derived/Handler.lean
-  printf '\n#emitJS "variant.mjs" LinePrefixJS.initial LinePrefixJS.handle\n'
+  sed 's/"> "/"» "/' derived/Program.lean
+  printf '\n#emitJS "variant.mjs" LinePrefixJS.main\n'
 } > "$scratch/Variant.lean"
 lake env bash -c 'cd -- "$1" && lean Variant.lean && lean "$2"' bash "$scratch" "$PWD/Checks.lean"
 test ! -e "$scratch/unsupported.mjs"

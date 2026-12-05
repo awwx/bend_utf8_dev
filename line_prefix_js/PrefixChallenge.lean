@@ -1,8 +1,10 @@
 /- Reviewed statements and definition types. The submission supplies the holes. -/
-import PrefixModel
+import NodeModel
 import PrefixLaws
 
 namespace LinePrefixJS
+
+open NodeModel
 
 instance decide_has_more_input (input : List Char) (pos : Position input) :
     Decidable (has_more_input input pos) := by sorry
@@ -10,29 +12,45 @@ instance decide_has_more_input (input : List Char) (pos : Position input) :
 instance decide_prefix_needed (input : List Char) (pos : Position input) :
     Decidable (prefix_needed input pos) := by sorry
 
-def initial : Bool := by sorry
-
-def handle (atLineStart : Bool) (chunk : String) : Bool × String := by sorry
+def main : Action Bool Unit := by sorry
 
 theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by sorry
 
-theorem writes_correct (chunks : List String) :
-    prefix_lines (String.join chunks) (String.join (writes handle initial chunks)) := by
-  sorry
-
-/-- At the output close request, the submitted text obeys the whole-text
-    rule and the bytes of the submitted writes form its valid UTF-8 encoding. -/
+/-- Once the run has requested close, all input was delivered and the ordered
+    submissions through that request are the required output. -/
 theorem correct_at_close (D : Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List (List UInt8)) (chunks : List String)
     (partition : buffers.flatten = bytes)
-    (delivery : String.join chunks = String.join (emissions D D.start buffers)) :
-    ∃ submittedWrites : List String,
-      outputTrace handle initial chunks = submittedWrites.map OutputEvent.write ++ [.close] ∧
+    (delivery : String.join chunks = String.join (emissions D D.start buffers))
+    (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
+    (requested : .close ∈ submissions runtime.trace) :
+    runtime.inputPhase = .closed ∧ runtime.remainingInput = [] ∧
+    ∃ writes : List String,
+      submissions runtime.trace = writes.map OutputOperation.write ++ [.close] ∧
       (∃ decodedText : String, decodes_string bytes decodedText) ∧
       ∀ decodedText : String, decodes_string bytes decodedText →
-        prefix_lines decodedText (String.join submittedWrites) ∧
-        (submittedWrites.map encodeText).flatten = encodeText (String.join submittedWrites) ∧
-        encodes_text (submittedWrites.map encodeText).flatten (String.join submittedWrites).toList := by
-  sorry
+        prefix_lines decodedText (String.join writes) ∧
+        (writes.map encodeText).flatten = encodeText (String.join writes) ∧
+        encodes_text (writes.map encodeText).flatten (String.join writes).toList := by sorry
+
+/-- At exit the output has closed and all submitted writes have completed in order. -/
+theorem correct_at_exit (D : Decoder) (node : node_characterization D)
+    (bytes : List UInt8) (buffers : List (List UInt8)) (chunks : List String)
+    (partition : buffers.flatten = bytes)
+    (delivery : String.join chunks = String.join (emissions D D.start buffers))
+    (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
+    (idle : runtime.hasOutstandingWork = false) :
+    runtime.outputPhase = .closed ∧
+    submissions runtime.trace = runtime.completedWrites.map OutputOperation.write ++ [.close] ∧
+    (∃ decodedText : String, decodes_string bytes decodedText) ∧
+    ∀ decodedText : String, decodes_string bytes decodedText →
+      prefix_lines decodedText runtime.output ∧
+      (runtime.completedWrites.map encodeText).flatten = encodeText runtime.output ∧
+      encodes_text (runtime.completedWrites.map encodeText).flatten runtime.output.toList := by sorry
+
+/-- Every valid finite execution prefix can be extended to a finished run. -/
+theorem can_finish (chunks : List String) (script : List Step) (runtime : Runtime Bool)
+    (run : NodeModel.run main chunks script = .ok runtime) :
+    ∃ suffix final, runFrom runtime suffix = .ok final ∧ final.hasOutstandingWork = false := by sorry
 
 end LinePrefixJS

@@ -10,13 +10,9 @@ roots = ["Utf8Laws", "derived.Utf8Check"]
 [[lean_lib]]
 name = "LinePrefixJS"
 roots = [
-  "PrefixLaws", "PrefixModel", "Emitter",
-  "derived.Handler", "derived.PositionDecidable", "derived.Proof"
+  "PrefixLaws", "NodeModel", "Emitter",
+  "derived.Program", "derived.PositionDecidable", "derived.Proof"
 ]
 
 [[lean_lib]]
 name = "PrefixChallenge"
-
-[[lean_lib]]
-name = "ActionPrototype"
-roots = ["ActionModel", "PrefixProgram", "PrefixExamples"]

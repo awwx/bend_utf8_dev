@@ -9,7 +9,7 @@ demo's successful I/O assumptions. The generated handler can use a
 different algorithm and write different chunk sizes.
 The hand-written `line_prefix.mjs` is an example implementation.
 
-The proposed integration of the action model is framed separately in
+The action model and the end-to-end proof are framed in
 `line_prefix_js/ACTION_FRAMING.md`.
 
 ## Required text transformation
@@ -29,25 +29,21 @@ no additional prefix at end of input. CR is ordinary text, including in
 CRLF. Preserve all input scalars, including supplementary characters,
 with no normalization.
 
-## Lean handler and Node wrapper
+## Lean program and Node runtime
 
-Express the transform as a Lean function from the current state and a
-decoded text chunk to the next state and the text to emit. Apply it in
-delivery order from a fixed initial state. Empty deliveries leave the
-state unchanged and emit no text. The handler emits the transformed
-portion of the stream as it receives each chunk, carrying the information
-needed to continue a line across callbacks.
+Express the stream program as a Lean `Action`. The entry point opens the
+UTF-8 streams and registers an initial state and a transition. The
+transition receives an event and the current state, submits writes or an
+output close request, and returns the state to use for the next event.
+The program preserves the information needed to continue a line across
+callbacks. A data event may produce any number of writes.
 
-Translate the handler and its initial state into code that a thin Node
-wrapper can call. The wrapper creates the UTF-8 streams, passes each
-`data` string to the translated handler, carries the returned state to
-the next callback, and submits the returned text for writing in order.
-It requests output closure when input closes, after decoder finalization.
-Any representation conversions in the wrapper have explicit contracts.
-The line prefix logic comes from the translated Lean definition. Lean
-models the handler, ordered deliveries and writes, and the request to
-close the output. File I/O and callback scheduling belong to the Node
-wrapper.
+Translate the entry point and its dependencies. The JavaScript runtime
+implements the stream operations using Node, passes decoded chunks and
+input closure to the translated transition, and saves the returned state.
+Lean models execution, delivery, queued writes, and closure without real
+I/O. The model receives decoded strings and an explicit script to
+determine the order of allowed environment steps.
 
 ## Decoding and correctness
 
@@ -92,12 +88,15 @@ input file. Under the UTF-8 writer contract, the bytes for those writes
 in order equal the UTF-8 encoding of the specified output. The theorem
 covers all writes submitted by the time of the call, whether they have
 already flushed or are still queued. Actual flushing and file closure
-follow from the Node I/O contract. The wrapper ignores backpressure as
-the reference does, assuming accepted writes can finish.
+follow from the Node I/O contract. The runtime ignores backpressure and assumes
+accepted writes can finish. In the pure model, prove that a reachable
+state with no outstanding work has closed the output and completed the
+correct writes in order. Prove that every valid finite execution can
+be extended to such a state.
 
 ## Lean subset and translation
 
-Limit the subset to the constructs needed to express the handler and its
+Limit the subset to the constructs needed to express the program and its
 dependencies. Document which forms the translator accepts, how each
 maps to JavaScript, and which reachable definitions or primitives have
 explicit mappings. The translator may inspect elaborated declarations
@@ -130,8 +129,8 @@ and any size limits relevant to producing and writing complete strings.
 
 ## Trusted boundary and deliverables
 
-The Lean proofs establish the correctness of the Lean handler and its
-output at the close request under the decoder and stream assumptions.
+The Lean proofs establish the correctness of the submitted program
+at the close request and at exit under the decoder and stream assumptions.
 Applying those results to the runnable program trusts the
 Lean-to-JavaScript translator, the stated JavaScript semantics, any
 JavaScript libraries used, and the Node wrapper and APIs for delivery,
@@ -139,12 +138,12 @@ encoding, and successful I/O. A formatter applied to the runnable output
 must preserve its behavior. The demo assumes a fixed input, a separate
 output, and sufficient resources for successful I/O.
 
-Provide the reviewable whole-text relation, the Lean handler and checked
+Provide the reviewable whole-text relation, the Lean program and checked
 proofs, the documented subset and translator, and a runnable Node program
 built from the same Lean definition used in the proof. Include commands
 to check the proofs, regenerate the JavaScript, and run the program.
-Exercise the generated program against the reference with byte-for-byte
-comparisons for empty input, consecutive and trailing LFs, CRLF,
+Exercise the generated program against explicit expected bytes
+for empty input, consecutive and trailing LFs, CRLF,
 supplementary characters, and malformed input. Include malformed
 sequences near LF and a truncated sequence at end of input to exercise
 replacement text emitted at finalization. Exercise raw byte splits inside

@@ -1,4 +1,6 @@
-namespace LinePrefixJS.ActionModel
+import Utf8Laws
+
+namespace LinePrefixJS.NodeModel
 
 inductive ProgramEvent where
   | data (chunk : String)
@@ -164,9 +166,38 @@ def step (runtime : Runtime State) (event : Step) : Except String (Runtime State
       let runtime_state := { runtime with outputQueue := remaining, outputPhase := .closed }
       return runtime_state.record .outputClosed
 
+/-- The initial snapshot has only the program entry point ready to run. -/
+def start (main : Action State Unit) (input : List String) : Runtime State :=
+  { pendingMain := some main, remainingInput := input }
+
+def runFrom (runtime : Runtime State) : List Step → Except String (Runtime State)
+  | [] => .ok runtime
+  | event :: more =>
+    match step runtime event with
+    | .ok next => runFrom next more
+    | .error message => .error message
+
 /-- A script may stop at any snapshot. Check `hasOutstandingWork` to tell whether it finished. -/
 def run (main : Action State Unit) (input : List String) (script : List Step) :
     Except String (Runtime State) :=
-  script.foldlM step { pendingMain := some main, remainingInput := input }
+  runFrom (start main input) script
 
-end LinePrefixJS.ActionModel
+/-- Output submissions, including the request to close, in trace order. -/
+def submissions (trace : List Event) : List OutputOperation :=
+  trace.filterMap fun
+    | .writeSubmitted text => some (.write text)
+    | .outputCloseRequested => some .close
+    | _ => none
+
+/-- Replay the raw decoder calls, including its final emission. -/
+def emissions (D : Decoder) (state : D.State) : List (List UInt8) → List String
+  | [] => [D.decode_done state]
+  | buffer :: more =>
+    let (next, text) := D.decode_buffer state buffer
+    text :: emissions D next more
+
+/-- Encode a sequence of complete scalars per the UTF-8 writer contract. -/
+def encodeText (text : String) : List UInt8 :=
+  text.toList.flatMap fun c => (encoding c.val).getD []
+
+end LinePrefixJS.NodeModel

@@ -11,26 +11,19 @@ transformed text, and requests output close. The generated program reads
 
 ## Module layout and review boundary
 
-- Rename `ActionModel.lean` to `NodeModel.lean` and use it in place of
-  `PrefixModel.lean`. Keep it independent of line prefixing. It defines
-  the actions, event dispatch, and pure runtime for one input and one
-  output stream. Keep the decoder replay and UTF-8 encoding definitions
-  needed to state the byte-level guarantees on the reviewed side.
-- Move the prefix program to `derived/Program.lean` in place of
-  `derived/Handler.lean`. Its `main : Action State Unit` uses `Bool` as
-  its program state. Its transition consumes the current state and an
-  event and returns an `Action State State`. The runtime saves that
+- `NodeModel.lean` defines actions, event dispatch, and the pure runtime
+  for one input and one output stream. It also contains the decoder
+  replay and UTF-8 encoding definitions used in the byte-level guarantees.
+- `derived/Program.lean` supplies `main : Action State Unit` with `Bool`
+  as its program state. Its transition consumes the current state and
+  an event and returns an `Action State State`. The runtime saves that
   returned state before delivering another event.
-- Keep `PrefixLaws.lean` as the independent whole-text specification.
+- `PrefixLaws.lean` is the independent whole-text specification.
   `PrefixChallenge.lean` declares the program entry point and theorem
   statements. The comparator checks `derived/Proof.lean` against those
-  statements using the submitted program. Keep the decidability
-  instances on the submission side. `Generate.lean` translates the
-  same `main` the comparator checks.
-- Remove `PrefixExamples.lean` and the `ActionPrototype` Lake target.
-  The whole-text laws and the theorems about running `main` cover the
-  example outcomes. Update the primary build, check, and generation
-  paths and retire the old handler and replay model.
+  statements using the submitted program. The decidability instances
+  are part of the submission. `Generate.lean` translates the same
+  `main` the comparator checks.
 
 ## Pure execution model
 
@@ -116,10 +109,9 @@ string sizes and available resources.
 
 ## Verification
 
-Update `build` and `check` for the new module layout and comparator
-obligations. Preserve support for `check --paranoid`. Update `check.sh`
-to generate and run JavaScript from `main`, check output bytes against
-the expected results from the laws, and retain the checks that a
-supported source edit changes the generated behavior and an
-unsupported definition is rejected. Exercise process exit through the
-generated executable.
+`build` compiles the proof and emitter. `check` checks the comparator
+obligations and supports `--paranoid`. `check.sh` generates and runs
+JavaScript from `main`, checks the output bytes against the expected
+results from the laws, and exercises process exit. It also checks that
+a supported source edit changes the generated behavior and an
+unsupported definition is rejected.

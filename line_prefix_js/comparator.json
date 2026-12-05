@@ -3,14 +3,14 @@
   "solution_module": "derived.Proof",
   "theorem_names": [
     "LinePrefixJS.prefixLines_exists_unique_proved",
-    "LinePrefixJS.writes_correct",
-    "LinePrefixJS.correct_at_close"
+    "LinePrefixJS.correct_at_close",
+    "LinePrefixJS.correct_at_exit",
+    "LinePrefixJS.can_finish"
   ],
   "definition_names": [
     "LinePrefixJS.decide_has_more_input",
     "LinePrefixJS.decide_prefix_needed",
-    "LinePrefixJS.initial",
-    "LinePrefixJS.handle"
+    "LinePrefixJS.main"
   ],
   "permitted_axioms": [
     "propext",

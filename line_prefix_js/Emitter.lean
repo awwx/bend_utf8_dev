@@ -1,26 +1,38 @@
 import Lean
+import NodeModel
 
 namespace LinePrefixJS
-open Lean Elab Command
+open Lean Elab Command NodeModel
 
 private def pairType : Expr :=
   mkApp2 (mkConst ``Prod [.zero, .zero]) (mkConst ``Bool) (mkConst ``String)
 
+private def actionFamily : Expr := mkApp (mkConst ``Action) (mkConst ``Bool)
+
+private def isActionResult (type : Expr) : Bool :=
+  type.isConstOf ``Bool || type.isConstOf ``Unit
+
 private def isValueType (type : Expr) : Bool :=
-  type.isConstOf ``Bool || type.isConstOf ``Char || type.isConstOf ``String || type == pairType
+  type.isConstOf ``Char || type.isConstOf ``String || type == pairType ||
+    type.isConstOf ``ProgramEvent || isActionResult type
 
 private def isDefinitionType : Expr → Bool
   | .forallE _ domain body .default => isValueType domain && isDefinitionType body
-  | type => isValueType type
-
-private def isHandlerType : Expr → Bool
-  | .forallE _ state (.forallE _ chunk result .default) .default =>
-    state.isConstOf ``Bool && chunk.isConstOf ``String && result == pairType
-  | _ => false
+  | type => isValueType type || (type.isApp && type.appFn! == actionFamily &&
+      isActionResult type.appArg!)
 
 private def charEqualityInstance : Expr :=
   mkApp2 (mkConst ``instBEqOfDecidableEq [.zero]) (mkConst ``Char)
     (mkConst ``instDecidableEqChar)
+
+private def actionMonad : Expr := mkApp (mkConst ``instMonadAction) (mkConst ``Bool)
+
+private def actionBindInstance : Expr :=
+  mkApp2 (mkConst ``Monad.toBind [.zero, 1]) actionFamily actionMonad
+
+private def actionPureInstance : Expr :=
+  let applicative := mkApp2 (mkConst ``Monad.toApplicative [.zero, 1]) actionFamily actionMonad
+  mkApp2 (mkConst ``Applicative.toPure [.zero, 1]) actionFamily applicative
 
 private structure Binding where
   leanName : Name
@@ -62,12 +74,18 @@ private partial def emitDefinition (name : Name) : EmitM String := do
   return jsName
 
 private partial def emitExpr (locals : List String) (expr : Expr) : EmitM String := do
+  let expr := expr.headBeta
   match expr with
   | .mdata _ body => emitExpr locals body
   | .bvar index =>
     let some name := locals[index]? | reject "unbound variable"
     return name
   | .lit (.strVal s) => return jsString s
+  | .letE _ type value body _ =>
+    unless isValueType type do
+      reject m!"unsupported let type {type}"
+    let arg := s!"arg{locals.length}"
+    return s!"(({arg}) => {← emitExpr (arg :: locals) body})({← emitExpr locals value})"
   | .lam _ domain body .default =>
     unless isValueType domain do
       reject m!"unsupported parameter type {domain}"
@@ -84,6 +102,31 @@ private partial def emitApplication (locals : List String) (name : Name) (levels
   match name with
   | ``Bool.true => if args.isEmpty then return "true" else badShape
   | ``Bool.false => if args.isEmpty then return "false" else badShape
+  | ``Unit.unit => if args.isEmpty then return "undefined" else badShape
+  | ``Bind.bind =>
+    let [family, instanceExpr, a, b, action, next] := args | badShape
+    unless family == actionFamily && instanceExpr == actionBindInstance &&
+        isActionResult a && isActionResult b do
+      reject m!"unsupported Bind instance or action types"
+    return s!"runtime.bind({← emit action}, {← emit next})"
+  | ``Pure.pure =>
+    let [family, instanceExpr, type, value] := args | badShape
+    unless family == actionFamily && instanceExpr == actionPureInstance && isActionResult type do
+      reject m!"unsupported Pure instance or action type"
+    return s!"runtime.pure({← emit value})"
+  | ``openUtf8Input | ``openUtf8Output | ``write =>
+    let [.const ``Bool [], argument] := args | badShape
+    return s!"runtime.{name.getString!}({← emit argument})"
+  | ``closeOutput =>
+    let [.const ``Bool []] := args | badShape
+    return "runtime.closeOutput"
+  | ``onEvent =>
+    let [.const ``Bool [], initial, transition] := args | badShape
+    return s!"runtime.onEvent({← emit initial}, {← emit transition})"
+  | ``ProgramEvent.casesOn =>
+    let [.lam _ (.const ``ProgramEvent []) result _, event, data, closed] := args | badShape
+    unless result.headBeta == mkApp actionFamily (mkConst ``Bool) do badShape
+    return s!"runtime.matchEvent({← emit event}, {← emit data}, () => {← emit closed})"
   | ``Char.ofNat =>
     let [.lit (.natVal n)] := args | badShape
     unless n ≤ 0x10FFFF && (n < 0xD800 || 0xDFFF < n) do
@@ -117,6 +160,12 @@ private partial def emitApplication (locals : List String) (name : Name) (levels
     modify fun s => { s with usesFold := true }
     return s!"foldScalars({fn}, {← emit initial}, {← emit chunk})"
   | _ =>
+    if ← Meta.isMatcher name then
+      let info ← getConstInfo name
+      let reduced := (mkAppN (info.instantiateValueLevelParams! levels) args.toArray).headBeta
+      unless reduced.getAppFn.isConstOf ``ProgramEvent.casesOn do
+        reject m!"unsupported match: {name}"
+      return ← emit reduced
     unless levels.isEmpty do
       reject m!"unsupported constant `{name}` with universe arguments"
     let fn ← emitDefinition name
@@ -134,25 +183,22 @@ private def foldSource : String := String.intercalate "\n" [
   ""
 ]
 
-private def emitModule (initial handle : Name) : EmitM String := do
-  unless (← getConstInfo initial).type.isConstOf ``Bool do
-    reject m!"expected `{initial}` to have type Bool"
-  unless isHandlerType (← getConstInfo handle).type do
-    reject m!"expected `{handle}` to have type Bool → String → Bool × String"
-  let initialJS ← emitDefinition initial
-  let handleJS ← emitDefinition handle
+private def emitModule (main : Name) : EmitM String := do
+  unless (← getConstInfo main).type == mkApp actionFamily (mkConst ``Unit) do
+    reject m!"expected `{main}` to have type Action Bool Unit"
+  let mainJS ← emitDefinition main
   let state ← get
   let header := ["// Generated from elaborated Lean definitions by #emitJS."]
   let prelude := if state.usesFold then [foldSource] else []
-  let definitions := state.bindings.toList.map fun b => s!"const {b.jsName} = {b.value};"
-  let exports := s!"export \{ {initialJS} as initial, {handleJS} as handle };"
-  return String.intercalate "\n" (header ++ prelude ++ definitions ++ [exports, ""])
+  let definitions := state.bindings.toList.map fun b => s!"  const {b.jsName} = {b.value};"
+  let program := ["export function program(runtime) {"] ++ definitions ++
+    [s!"  return {mainJS};", "}", ""]
+  return String.intercalate "\n" (header ++ prelude ++ program)
 
-/-- Resolve the two Lean entry points and emit a JavaScript module with fixed export names. -/
-elab "#emitJS " path:str initial:ident handle:ident : command => do
-  let initialName ← liftCoreM <| realizeGlobalConstNoOverload initial
-  let handleName ← liftCoreM <| realizeGlobalConstNoOverload handle
-  let (source, _) ← (emitModule initialName handleName).run {}
+/-- Emit the specified action program as a function of its JavaScript runtime. -/
+elab "#emitJS " path:str main:ident : command => do
+  let mainName ← liftCoreM <| realizeGlobalConstNoOverload main
+  let (source, _) ← (emitModule mainName).run {}
   liftIO <| IO.FS.writeFile path.getString source
 
 end LinePrefixJS
