@@ -88,8 +88,12 @@ def decodeDone (s : State) : List Char :=
 def decodeByteArray (buf : ByteArray) (i : Nat) (state : State) (text : String) :
     State × String :=
   if h : i < buf.size then
-    let (next, chars) := step state buf[i]
-    decodeByteArray buf (i + 1) next (chars.foldl String.push text)
+    let b := buf[i]
+    if state.isEmpty && isLead1 b then
+      decodeByteArray buf (i + 1) state (text.push (Char.ofNat b.toNat))
+    else
+      let (next, chars) := step state b
+      decodeByteArray buf (i + 1) next (chars.foldl String.push text)
   else
     (state, text)
 termination_by buf.size - i

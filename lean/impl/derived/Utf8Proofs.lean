@@ -233,6 +233,10 @@ private theorem foldl_push (chars : List Char) (text : String) :
   | cons c rest ih =>
     simpa [String.toList_append, String.toList_push, List.append_assoc] using ih (text.push c)
 
+private theorem step_ascii (b : UInt8) (h : isLead1 b = true) :
+    step [] b = ([], [Char.ofNat b.toNat]) := by
+  simp [step, isVS, h, charOf, cpOf]
+
 private theorem decodeByteArray_eq (buf : ByteArray) (i : Nat) (s : State) (text : String) :
     decodeByteArray buf i s text =
       ((run s (ByteArray.toList.loop buf i [])).1,
@@ -241,7 +245,17 @@ private theorem decodeByteArray_eq (buf : ByteArray) (i : Nat) (s : State) (text
   split
   · next h =>
     rw [toList_loop_cons buf i h]
-    simp only [run, decodeByteArray_eq buf (i + 1), foldl_push, ofList_append, String.append_assoc]
+    dsimp only
+    split
+    · next fast =>
+      simp only [Bool.and_eq_true, List.isEmpty_iff] at fast
+      obtain ⟨rfl, ascii⟩ := fast
+      have push_eq : text.push (Char.ofNat (buf[i]).toNat) =
+          text ++ String.ofList [Char.ofNat (buf[i]).toNat] :=
+        foldl_push [_] text
+      simp only [run, step_ascii _ ascii, decodeByteArray_eq buf (i + 1), push_eq,
+        ofList_append, String.append_assoc]
+    · simp only [run, decodeByteArray_eq buf (i + 1), foldl_push, ofList_append, String.append_assoc]
   · next h =>
     simp [ByteArray.toList.loop.eq_def buf i [], h, run]
 termination_by buf.size - i
