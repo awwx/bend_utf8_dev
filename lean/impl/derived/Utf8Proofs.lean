@@ -13,10 +13,10 @@ EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
   charOf : List UInt8 -> Char   character of a valid sequence
   State := List UInt8         pending bytes ([] or a VSP that is not a VS)
   stepFresh, step : State -> UInt8 -> State x List Char
-  stepAcc, decodeBuffer (List.foldl stepAcc), decodeDone
+  decodeByteArray, decodeDone
   RefDecoder : Decoder
  (Utf8Proofs.lean)
-  run       right-recursive form of decodeBuffer (decodeBuffer_eq)
+  run       list-based model of decodeByteArray
   decodeAll pure whole-buffer decoder (decodes_iff)
   Pending   state invariant
  (Utf8Bits.lean) enc32, encoding_eq : encoding cp = if cp.toNat < 0x200000 then some (enc32 cp) else none
@@ -44,10 +44,9 @@ SUPPORTING LEMMAS
            secondOk_iff, isCont_iff, isLead1..4_iff, lead1_not..lead3_not, isVS_isVSP, isVSP_prefix, isVS_not_proper,
            isVSP_of_isVS_append, isVSP_extends, completion_spec, isVS_length
   step:    step_nil, step_complete, step_extend, step_bad_fresh,
-           step_bad_pending, decodeBuffer_nil, decodeBuffer_cons,
-           decodeBuffer_eq, run_append, feed_eq, decoded_eq, decoded_so_far_eq
-  state:   step_pending, run_pending, decodeBuffer_pending, pending_length (≤ 3)
-  output:  step_out_scalar, run_out_scalar, decodeBuffer_out_scalar,
+           step_bad_pending, run_append, feed_eq, decoded_eq, decoded_so_far_eq
+  state:   step_pending, run_pending, pending_length (≤ 3)
+  output:  step_out_scalar, run_out_scalar,
            decodeDone_out_scalar, decoded_scalar (every output code point is a
            Unicode scalar; U+FFFD is one: replacement_char_scalar)
   decoding: decodes_decodeAll, decodes_iff, run_decodes, run_complete,
@@ -192,20 +191,10 @@ theorem df_pending_end (p : List UInt8) (hne : p ≠ [])
 
 /-! ## The decoder as a right-recursive run, and its equations -/
 
-/-- `run p bytes`: final state and output of stepping through `bytes`
-from pending state `p` (equal to `decodeBuffer`, see `decodeBuffer_eq`). -/
+/-- Final state and output of stepping through a list of bytes from pending state `p`. -/
 def run : State → List UInt8 → State × List Char
   | p, [] => (p, [])
   | p, b :: bs => ((run (step p b).1 bs).1, (step p b).2 ++ (run (step p b).1 bs).2)
-
-theorem foldl_stepAcc (bs : List UInt8) : ∀ (p : State) (acc : List Char),
-    bs.foldl stepAcc (p, acc) = ((run p bs).1, acc ++ (run p bs).2) := by
-  induction bs with
-  | nil => intro p acc; simp [run]
-  | cons b bs ih => intro p acc; simp [List.foldl, stepAcc, ih, run, List.append_assoc]
-
-theorem decodeBuffer_eq (s : State) (buf : List UInt8) : decodeBuffer s buf = run s buf := by
-  simp [decodeBuffer, foldl_stepAcc]
 
 theorem run_append (xs : List UInt8) : ∀ (p : State) (ys : List UInt8),
     run p (xs ++ ys) = ((run (run p xs).1 ys).1, (run p xs).2 ++ (run (run p xs).1 ys).2) := by
@@ -498,19 +487,6 @@ theorem step_bad_pending (p : State) (b : UInt8) (hne : p ≠ []) (h : isVSP (p 
   have h3 : p.isEmpty = false := by cases p <;> simp_all
   simp [step, h, h1, h3]
 
-theorem decodeBuffer_nil (s : State) : decodeBuffer s [] = (s, []) := rfl
-
-theorem decodeBuffer_cons (s : State) (b : UInt8) (bs : List UInt8) :
-    decodeBuffer s (b :: bs) =
-      ((decodeBuffer (step s b).1 bs).1, (step s b).2 ++ (decodeBuffer (step s b).1 bs).2) := by
-  simp only [decodeBuffer_eq]; rfl
-
-/-- The state is always empty or a valid sequence prefix that is not a
-whole valid sequence (hence 1..3 bytes). -/
-theorem decodeBuffer_pending (s : State) (buf : List UInt8) (h : Pending s) :
-    Pending (decodeBuffer s buf).1 := by
-  rw [decodeBuffer_eq]; exact run_pending buf s h
-
 theorem pending_length (p : State) (h : Pending p) : p.length ≤ 3 := by
   rcases h with rfl | ⟨h1, h2⟩
   · simp
@@ -569,10 +545,6 @@ theorem step_out_scalar (p : State) (b : UInt8) :
 
 theorem run_out_scalar (bs : List UInt8) (p : State) :
     ∀ c ∈ (run p bs).2, is_unicode_scalar c.val = true :=
-  fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
-
-theorem decodeBuffer_out_scalar (s : State) (buf : List UInt8) :
-    ∀ c ∈ (decodeBuffer s buf).2, is_unicode_scalar c.val = true :=
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
 theorem decodeDone_out_scalar (s : State) :

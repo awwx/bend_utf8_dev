@@ -81,13 +81,6 @@ def step (p : State) (b : UInt8) : State × List Char :=
   else if p.isEmpty then ([], [replacement_char])
   else ((stepFresh b).1, replacement_char :: (stepFresh b).2)
 
-/-- One loop iteration: state and accumulated output. -/
-def stepAcc (acc : State × List Char) (b : UInt8) : State × List Char :=
-  ((step acc.1 b).1, acc.2 ++ (step acc.1 b).2)
-
-def decodeBuffer (s : State) (buf : List UInt8) : State × List Char :=
-  buf.foldl stepAcc (s, [])
-
 def decodeDone (s : State) : List Char :=
   if s.isEmpty then [] else [replacement_char]
 

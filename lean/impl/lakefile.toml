@@ -10,4 +10,4 @@ roots = ["Utf8Laws", "Utf8Challenge", "derived.Utf8Check"]
 [[lean_lib]]
 name = "Utf8"
 roots = ["derived.Utf8Solution", "derived.Utf8Bits", "derived.Utf8Ref", "derived.Utf8Table", "derived.Utf8Proofs",
-  "derived.Utf8StepFacts", "derived.Utf8Tests"]
+  "derived.Utf8Tests"]
