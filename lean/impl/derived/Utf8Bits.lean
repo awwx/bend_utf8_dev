@@ -16,20 +16,20 @@ def enc32 (cp : UInt32) : List UInt8 :=
 
 theorem encoding_eq (cp : UInt32) :
     encoding cp = if cp.toNat < 0x200000 then some (enc32 cp) else none := by
-  unfold encoding encoding.two encoding.three encoding.four
+  unfold encoding
   rw [Utf8SpecCheck.one_shape, Utf8SpecCheck.two_shape,
     Utf8SpecCheck.three_shape, Utf8SpecCheck.four_shape]
   by_cases h1 : cp.toNat < 0x80
   · have : cp.toNat < 0x200000 := by omega
-    simp [h1, this, enc32]
+    simp [h1, this, enc32, Option.orElse]
   by_cases h2 : cp.toNat < 0x800
   · have : cp.toNat < 0x200000 := by omega
-    simp [h1, h2, this, enc32]
+    simp [h1, h2, this, enc32, Option.orElse]
   by_cases h3 : cp.toNat < 0x10000
   · have : cp.toNat < 0x200000 := by omega
-    simp [h1, h2, h3, this, enc32]
+    simp [h1, h2, h3, this, enc32, Option.orElse]
   by_cases h4 : cp.toNat < 0x200000
-  · simp [h1, h2, h3, h4, enc32]
-  · simp [h1, h2, h3, h4]
+  · simp [h1, h2, h3, h4, enc32, Option.orElse]
+  · simp [h1, h2, h3, h4, Option.orElse]
 
 end Utf8Pure

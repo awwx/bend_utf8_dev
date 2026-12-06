@@ -325,14 +325,14 @@ private theorem encodes_char (c : Char) : encodes ((encoding c.val).getD []) c.v
     change c.val.toNat < _
     omega
   by_cases one : c.toNat < 0x80
-  · simp [encoding, Utf8SpecCheck.one_shape, one]
+  · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one]
   by_cases two : c.toNat < 0x800
-  · simp [encoding, Utf8SpecCheck.one_shape, one, encoding.two, Utf8SpecCheck.two_shape, two]
+  · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one, Utf8SpecCheck.two_shape, two]
   by_cases three : c.toNat < 0x10000
-  · simp [encoding, Utf8SpecCheck.one_shape, one, encoding.two, Utf8SpecCheck.two_shape, two,
-      encoding.three, Utf8SpecCheck.three_shape, three]
-  · simp [encoding, Utf8SpecCheck.one_shape, one, encoding.two, Utf8SpecCheck.two_shape, two,
-      encoding.three, Utf8SpecCheck.three_shape, three, encoding.four, Utf8SpecCheck.four_shape, h]
+  · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one, Utf8SpecCheck.two_shape, two,
+      Utf8SpecCheck.three_shape, three]
+  · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one, Utf8SpecCheck.two_shape, two,
+      Utf8SpecCheck.three_shape, three, Utf8SpecCheck.four_shape, h]
 
 theorem encodeText_valid (text : String) : encodes_text (encodeText text) text.toList := by
   unfold encodeText

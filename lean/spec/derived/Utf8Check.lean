@@ -71,7 +71,7 @@ macro "expand_input_bits" : tactic => `(tactic| (
     decide_true, Bool.true_and]))
 
 theorem one_shape (cp : UInt32) :
-    one_byte_shape cp = if cp.toNat < 0x80 then some (UInt8.ofNat cp.toNat) else none := by
+    one_byte_shape cp = if cp.toNat < 0x80 then some [UInt8.ofNat cp.toNat] else none := by
   unfold one_byte_shape
   expand_input_bits
   split
@@ -80,7 +80,7 @@ theorem one_shape (cp : UInt32) :
     obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
       h15,h14,h13,h12,h11,h10,h9,h8,h7,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
     have h : cp.toNat < 0x80 := lt_of_testBit 7 cp.toNat_lt (by high_bits_clear)
-    simp only [h, ↓reduceIte, Option.some.injEq]
+    simp only [h, ↓reduceIte, Option.some.injEq, List.cons.injEq, and_true]
     byte_value cp 0 7
   · rename_i hne
     have h : ¬ cp.toNat < 0x80 := fun h => hne _ _ _ _ _ _ _ (by
@@ -88,7 +88,7 @@ theorem one_shape (cp : UInt32) :
     simp only [h, ↓reduceIte]
 
 theorem two_shape (cp : UInt32) :
-    two_byte_shape cp = if cp.toNat < 0x800 then some (UInt8.ofNat (0xC0 + cp.toNat / 64), UInt8.ofNat (0x80 + cp.toNat % 64)) else none := by
+    two_byte_shape cp = if cp.toNat < 0x800 then some [UInt8.ofNat (0xC0 + cp.toNat / 64), UInt8.ofNat (0x80 + cp.toNat % 64)] else none := by
   unfold two_byte_shape
   expand_input_bits
   split
@@ -97,7 +97,7 @@ theorem two_shape (cp : UInt32) :
     obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
       h15,h14,h13,h12,h11,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
     have h : cp.toNat < 0x800 := lt_of_testBit 11 cp.toNat_lt (by high_bits_clear)
-    simp only [h, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
+    simp only [h, ↓reduceIte, Option.some.injEq, List.cons.injEq, and_true]
     exact ⟨by byte_value cp 6 5, by byte_value cp 0 6⟩
   · rename_i hne
     have h : ¬ cp.toNat < 0x800 := fun h => hne _ _ _ _ _ _ _ _ _ _ _ (by
@@ -105,8 +105,8 @@ theorem two_shape (cp : UInt32) :
     simp only [h, ↓reduceIte]
 
 theorem three_shape (cp : UInt32) :
-    three_byte_shape cp = if cp.toNat < 0x10000 then some (UInt8.ofNat (0xE0 + cp.toNat / 4096), UInt8.ofNat (0x80 + cp.toNat / 64 % 64),
-      UInt8.ofNat (0x80 + cp.toNat % 64)) else none := by
+    three_byte_shape cp = if cp.toNat < 0x10000 then some [UInt8.ofNat (0xE0 + cp.toNat / 4096), UInt8.ofNat (0x80 + cp.toNat / 64 % 64),
+      UInt8.ofNat (0x80 + cp.toNat % 64)] else none := by
   unfold three_byte_shape
   expand_input_bits
   split
@@ -115,7 +115,7 @@ theorem three_shape (cp : UInt32) :
     obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
       rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
     have h : cp.toNat < 0x10000 := lt_of_testBit 16 cp.toNat_lt (by high_bits_clear)
-    simp only [h, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
+    simp only [h, ↓reduceIte, Option.some.injEq, List.cons.injEq, and_true]
     exact ⟨by byte_value cp 12 4, by byte_value cp 6 6, by byte_value cp 0 6⟩
   · rename_i hne
     have h : ¬ cp.toNat < 0x10000 := fun h => hne _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by
@@ -123,8 +123,8 @@ theorem three_shape (cp : UInt32) :
     simp only [h, ↓reduceIte]
 
 theorem four_shape (cp : UInt32) :
-    four_byte_shape cp = if cp.toNat < 0x200000 then some (UInt8.ofNat (0xF0 + cp.toNat / 262144), UInt8.ofNat (0x80 + cp.toNat / 4096 % 64),
-      UInt8.ofNat (0x80 + cp.toNat / 64 % 64), UInt8.ofNat (0x80 + cp.toNat % 64)) else none := by
+    four_byte_shape cp = if cp.toNat < 0x200000 then some [UInt8.ofNat (0xF0 + cp.toNat / 262144), UInt8.ofNat (0x80 + cp.toNat / 4096 % 64),
+      UInt8.ofNat (0x80 + cp.toNat / 64 % 64), UInt8.ofNat (0x80 + cp.toNat % 64)] else none := by
   unfold four_byte_shape
   expand_input_bits
   split
@@ -132,7 +132,7 @@ theorem four_shape (cp : UInt32) :
     simp only [List.cons.injEq, and_true] at heq
     obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
     have h : cp.toNat < 0x200000 := lt_of_testBit 21 cp.toNat_lt (by high_bits_clear)
-    simp only [h, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
+    simp only [h, ↓reduceIte, Option.some.injEq, List.cons.injEq, and_true]
     exact ⟨by byte_value cp 18 3, by byte_value cp 12 6, by byte_value cp 6 6, by byte_value cp 0 6⟩
   · rename_i hne
     have h : ¬ cp.toNat < 0x200000 := fun h => hne _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by
@@ -146,9 +146,9 @@ theorem encoding_cases (cp : UInt32) (seq : List UInt8) (h : encoding cp = some 
     (128 ≤ cp.toNat ∧ cp.toNat < 2048 ∧ seq = [UInt8.ofNat (192 + cp.toNat / 64), UInt8.ofNat (128 + cp.toNat % 64)]) ∨
     (2048 ≤ cp.toNat ∧ cp.toNat < 65536 ∧ seq = [UInt8.ofNat (224 + cp.toNat / 4096), UInt8.ofNat (128 + cp.toNat / 64 % 64), UInt8.ofNat (128 + cp.toNat % 64)]) ∨
     (65536 ≤ cp.toNat ∧ cp.toNat < 2097152 ∧ seq = [UInt8.ofNat (240 + cp.toNat / 262144), UInt8.ofNat (128 + cp.toNat / 4096 % 64), UInt8.ofNat (128 + cp.toNat / 64 % 64), UInt8.ofNat (128 + cp.toNat % 64)]) := by
-  unfold encoding encoding.two encoding.three encoding.four at h
+  unfold encoding at h
   rw [one_shape, two_shape, three_shape, four_shape] at h
-  split at h <;> simp_all
+  simp only [Option.orElse_eq_orElse, Option.orElse] at h
   split at h <;> simp_all
   split at h <;> simp_all
   split at h <;> simp_all

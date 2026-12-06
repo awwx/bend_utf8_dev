@@ -66,16 +66,15 @@ local instance boolOfNatOne : OfNat Bool 1 := ⟨true⟩
 --
 -- 00000000 00000000 00000000 0yyyzzzz -> 0yyyzzzz
 --
--- Returns some byte if the shape matches, or none if the shape doesn't
--- match.
+-- Returns a one-byte list if the shape matches, or none otherwise.
 
-def one_byte_shape (cp : UInt32) : Option UInt8 :=
+def one_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
   | [ 0,  0,  0,  0,  0,  0,  0,  0,
       0,  0,  0,  0,  0,  0,  0,  0,
       0,  0,  0,  0,  0,  0,  0,  0,
       0, y1, y2, y3, z1, z2, z3, z4] =>
-    some (UInt8.ofBitVec (BitVec.ofBoolListBE [0, y1, y2, y3, z1, z2, z3, z4]))
+    some [UInt8.ofBitVec (BitVec.ofBoolListBE [0, y1, y2, y3, z1, z2, z3, z4])]
   | _ =>
     none
 
@@ -83,20 +82,19 @@ def one_byte_shape (cp : UInt32) : Option UInt8 :=
 --
 -- 00000000 00000000 00000xxx yyyyzzzz -> 110xxxyy 10yyzzzz
 --
--- Returns the two bytes if the shape matches, or none if the shape
--- doesn't match.
+-- Returns the two-byte list if the shape matches, or none otherwise.
 --
 -- Capacity includes overlong encodings of 0..127; shortest-form
 -- validity is separate.
 
-def two_byte_shape (cp : UInt32) : Option (UInt8 × UInt8) :=
+def two_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
   | [ 0,  0,  0,  0,  0,  0,  0,  0,
       0,  0,  0,  0,  0,  0,  0,  0,
       0,  0,  0,  0,  0, x1, x2, x3,
      y1, y2, y3, y4, z1, z2, z3, z4] =>
-    some (UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  0, x1, x2, x3, y1, y2]),
-          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4]))
+    some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  0, x1, x2, x3, y1, y2]),
+      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4])]
   | _ =>
     none
 
@@ -104,21 +102,20 @@ def two_byte_shape (cp : UInt32) : Option (UInt8 × UInt8) :=
 --
 -- 00000000 00000000 wwwwxxxx yyyyzzzz -> 1110wwww 10xxxxyy 10yyzzzz
 --
--- Returns the three bytes if the shape matches, or none if the shape
--- doesn't match.
+-- Returns the three-byte list if the shape matches, or none otherwise.
 --
 -- Capacity includes overlong encodings of 0..2047 and encodings of
 -- surrogate code points; validity is separate.
 
-def three_byte_shape (cp : UInt32) : Option (UInt8 × UInt8 × UInt8) :=
+def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
   | [ 0,  0,  0,  0,  0,  0,  0,  0,
       0,  0,  0,  0,  0,  0,  0,  0,
      w1, w2, w3, w4, x1, x2, x3, x4,
      y1, y2, y3, y4, z1, z2, z3, z4] =>
-    some (UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  0, w1, w2, w3, w4]),
-          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
-          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4]))
+    some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  0, w1, w2, w3, w4]),
+      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
+      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4])]
   | _ =>
     none
 
@@ -126,22 +123,21 @@ def three_byte_shape (cp : UInt32) : Option (UInt8 × UInt8 × UInt8) :=
 --
 -- 00000000 000uvvvv wwwwxxxx yyyyzzzz -> 11110uvv 10vvwwww 10xxxxyy 10yyzzzz
 --
--- Returns the four bytes if the shape matches, or none if the shape
--- doesn't match.
+-- Returns the four-byte list if the shape matches, or none otherwise.
 --
 -- Capacity includes overlong encodings of 0..65535 and encodings of
 -- code point values above U+10FFFF; validity is separate.
 
-def four_byte_shape (cp : UInt32) : Option (UInt8 × UInt8 × UInt8 × UInt8) :=
+def four_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
   | [ 0,  0,  0,  0,  0,  0,  0,  0,
       0,  0,  0,  u, v1, v2, v3, v4,
      w1, w2, w3, w4, x1, x2, x3, x4,
      y1, y2, y3, y4, z1, z2, z3, z4] =>
-    some (UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  1,  0,  u, v1, v2]),
-          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, v3, v4, w1, w2, w3, w4]),
-          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
-          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4]))
+    some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  1,  0,  u, v1, v2]),
+      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, v3, v4, w1, w2, w3, w4]),
+      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
+      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4])]
   | _ =>
     none
 
@@ -155,33 +151,8 @@ end
 -- encoding of a code point that has a shorter shape would be overlong.)
 -- Code points above U+1FFFFF have no encoding.
 
-def encoding.four (shape : Option (UInt8 × UInt8 × UInt8 × UInt8)) : Option (List UInt8) :=
-  match shape with
-  | none =>
-    none
-  | some (b1, b2, b3, b4) =>
-    some [b1, b2, b3, b4]
-
-def encoding.three (cp : UInt32) (shape : Option (UInt8 × UInt8 × UInt8)) : Option (List UInt8) :=
-  match shape with
-  | none =>
-    encoding.four (four_byte_shape cp)
-  | some (b1, b2, b3) =>
-    some [b1, b2, b3]
-
-def encoding.two (cp : UInt32) (shape : Option (UInt8 × UInt8)) : Option (List UInt8) :=
-  match shape with
-  | none =>
-    encoding.three cp (three_byte_shape cp)
-  | some (b1, b2) =>
-    some [b1, b2]
-
 def encoding (cp : UInt32) : Option (List UInt8) :=
-  match one_byte_shape cp with
-  | some b1 =>
-    some [b1]
-  | none =>
-    encoding.two cp (two_byte_shape cp)
+  one_byte_shape cp <|> two_byte_shape cp <|> three_byte_shape cp <|> four_byte_shape cp
 
 -- `seq` is the UTF-8 encoding of the Unicode scalar `cp`.
 
