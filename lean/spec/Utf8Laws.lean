@@ -402,17 +402,27 @@ def maximal_subpart.longer_not_valid_prefix
     is_prefix (buffer_prefix ++ c :: extra) buffer →
     ¬ is_valid_sequence_prefix (buffer_prefix ++ c :: extra)
 
--- `subpart` is the maximal subpart at the front of the non-empty bytes
--- `b1 :: more`: a prefix of them that is either a valid sequence prefix
--- or the first byte alone, such that no longer prefix is a valid
--- sequence prefix.  Meant for bytes that do not begin with a valid
--- sequence.
+/-- The first byte alone, when it is not a valid sequence prefix. -/
+
+def maximal_subpart_single_byte (b1 : UInt8) (subpart : List UInt8) :
+    Prop :=
+  ¬ is_valid_sequence_prefix [b1] ∧ subpart = [b1]
+
+/-- The longest valid sequence prefix at the front of the buffer. -/
+
+def maximal_subpart_sequence_prefix (b1 : UInt8) (more : List UInt8)
+    (subpart : List UInt8) : Prop :=
+  is_prefix subpart (b1 :: more) ∧
+  is_valid_sequence_prefix subpart ∧
+  maximal_subpart.longer_not_valid_prefix subpart (b1 :: more)
+
+/-- The maximal subpart at the front of a non-empty buffer that does
+not begin with a valid sequence. -/
 
 def maximal_subpart (b1 : UInt8) (more : List UInt8)
     (subpart : List UInt8) : Prop :=
-  is_prefix subpart (b1 :: more) ∧
-  (is_valid_sequence_prefix subpart ∨ subpart = [b1]) ∧
-  maximal_subpart.longer_not_valid_prefix subpart (b1 :: more)
+  maximal_subpart_single_byte b1 subpart ∨
+  maximal_subpart_sequence_prefix b1 more subpart
 
 -- Now we check our definition of "maximal subpart".
 --

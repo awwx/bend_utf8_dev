@@ -197,26 +197,35 @@ theorem not_valid_sequence_prefix_extended_proved : not_valid_sequence_prefix_ex
   apply h
   exact ⟨extra ++ rest, by simpa [List.append_assoc] using hr⟩
 
+private theorem maximal_subpart_is_prefix {b1 : UInt8} {more s : List UInt8}
+    (h : maximal_subpart b1 more s) : is_prefix s (b1 :: more) := by
+  rcases h with ⟨_, rfl⟩ | ⟨hp, _, _⟩
+  · exact ⟨more, rfl⟩
+  · exact hp
+
+private theorem maximal_subpart_nonempty {b1 : UInt8} {more s : List UInt8}
+    (h : maximal_subpart b1 more s) : s ≠ [] := by
+  intro hs
+  subst s
+  rcases h with ⟨_, h⟩ | ⟨_, h, _⟩
+  · cases h
+  · exact h
+
 theorem maximal_subpart_lt (b1 : UInt8) (more s : List UInt8) (x : UInt8) (e : List UInt8)
     (h1 : maximal_subpart b1 more s) (h2 : maximal_subpart b1 more (s ++ x :: e)) : False := by
-  obtain ⟨_, v1, m1⟩ := h1
-  obtain ⟨p2, v2, _⟩ := h2
-  have hn := m1 x e p2
-  rcases v2 with v2 | v2
-  · exact hn v2
-  · have : s = [] := by
-      cases s with
-      | nil => rfl
-      | cons y t => simp at v2
-    subst this
-    rcases v1 with v1 | v1
-    · simp [is_valid_sequence_prefix] at v1
-    · cases v1
+  rcases h2 with ⟨_, he⟩ | ⟨hp, hv, _⟩
+  · have hlen := congrArg List.length he
+    have hpos := List.length_pos_iff.mpr (maximal_subpart_nonempty h1)
+    simp only [List.length_append, List.length_cons, List.length_nil] at hlen
+    omega
+  · rcases h1 with ⟨hn, rfl⟩ | ⟨_, _, hmax⟩
+    · exact not_valid_sequence_prefix_extended_proved b1 [] (x :: e) hn hv
+    · exact hmax x e hp hv
 
 theorem maximal_subpart_unique_proved : maximal_subpart_unique := by
   intro b1 more s1 s2 h1 h2
-  obtain ⟨t1, ht1⟩ := h1.1
-  obtain ⟨t2, ht2⟩ := h2.1
+  obtain ⟨t1, ht1⟩ := maximal_subpart_is_prefix h1
+  obtain ⟨t2, ht2⟩ := maximal_subpart_is_prefix h2
   rcases List.append_eq_append_iff.mp (ht1.trans ht2.symm) with ⟨a, hs, _⟩ | ⟨c, hs, _⟩
   · cases a with
     | nil => simpa using hs.symm
@@ -263,20 +272,22 @@ private theorem bounded_max (P : Nat → Prop) (bound : Nat)
 theorem maximal_subpart_exists_proved : maximal_subpart_exists := by
   classical
   intro b more _
-  let P := fun n => ∃ s : List UInt8, s.length = n ∧ is_prefix s (b :: more) ∧
-    (is_valid_sequence_prefix s ∨ s = [b])
-  have hne : ∃ n, n ≤ (b :: more).length ∧ P n :=
-    ⟨1, by simp, [b], rfl, ⟨more, rfl⟩, Or.inr rfl⟩
-  obtain ⟨n, _, ⟨s, hs, hp, hv⟩, hm⟩ := bounded_max P (b :: more).length hne
-  refine ⟨s, hp, hv, ?_⟩
-  intro c extra he hevalid
-  obtain ⟨r, hr⟩ := he
-  have hl := congrArg List.length hr
-  simp only [List.length_append, List.length_cons] at hl
-  have := hm (s ++ c :: extra).length (by simp; omega)
-    ⟨s ++ c :: extra, rfl, ⟨r, hr⟩, Or.inl hevalid⟩
-  simp only [List.length_append, List.length_cons] at this
-  omega
+  by_cases hb : is_valid_sequence_prefix [b]
+  · let P := fun n => ∃ s : List UInt8, s.length = n ∧ is_prefix s (b :: more) ∧
+      is_valid_sequence_prefix s
+    have hne : ∃ n, n ≤ (b :: more).length ∧ P n :=
+      ⟨1, by simp, [b], rfl, ⟨more, rfl⟩, hb⟩
+    obtain ⟨n, _, ⟨s, hs, hp, hv⟩, hm⟩ := bounded_max P (b :: more).length hne
+    refine ⟨s, Or.inr ⟨hp, hv, ?_⟩⟩
+    intro c extra he hevalid
+    obtain ⟨r, hr⟩ := he
+    have hl := congrArg List.length hr
+    simp only [List.length_append, List.length_cons] at hl
+    have := hm (s ++ c :: extra).length (by simp; omega)
+      ⟨s ++ c :: extra, rfl, ⟨r, hr⟩, hevalid⟩
+    simp only [List.length_append, List.length_cons] at this
+    omega
+  · exact ⟨[b], Or.inl ⟨hb, rfl⟩⟩
 
 theorem is_unicode_scalar_matches_char_proved : is_unicode_scalar_matches_char := by
   intro cp
@@ -298,7 +309,7 @@ theorem decodes_first_exists_proved : decodes_first_exists := by
       exact ⟨some (c, rest), Or.inl ⟨c, rest, ⟨seq, he, hs⟩, rfl⟩⟩
     · have hn : no_valid_sequence (b :: more) := fun cp rest hp => h ⟨cp, rest, hp⟩
       obtain ⟨s, hs⟩ := maximal_subpart_exists_proved b more hn
-      obtain ⟨rest, hr⟩ := hs.1
+      obtain ⟨rest, hr⟩ := maximal_subpart_is_prefix hs
       exact ⟨some (replacement_char, rest), Or.inr ⟨hn, s, rest, hs, hr, rfl⟩⟩
 
 private theorem encoding_nonempty (cp : UInt32) (s : List UInt8)
@@ -319,10 +330,7 @@ private theorem first_progress (bytes : List UInt8) (cp : Char) (rest : List UIn
       simp only [List.length_append, List.length_cons] at hl ⊢
       omega
     · cases hr
-      have hn : s ≠ [] := by
-        rcases hmax.2.1 with hv | hv
-        · intro hh; subst s; exact hv
-        · rw [hv]; simp
+      have hn := maximal_subpart_nonempty hmax
       have hl := congrArg List.length hs
       have : 0 < s.length := List.length_pos_iff.mpr hn
       simp only [List.length_append, List.length_cons] at hl ⊢
@@ -469,8 +477,8 @@ private theorem example_copyright : decodes_first [194, 169] (some ('©', [])) :
   exact scalar_certificate '©' [194, 169] [] (by decide) (by unfold encodes; decide)
 private theorem example_lead_then_ascii : decodes_first [194, 65] (some (replacement_char, [65])) := by
   apply replacement_certificate 194 [65] [194] [65] rfl
-  · refine ⟨⟨[65], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
+  · refine Or.inr ⟨⟨[65], rfl⟩, ?_, ?_⟩
+    · exact ⟨[128], 128, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
@@ -479,32 +487,30 @@ private theorem example_ascii_A : decodes_first [65] (some ('A', [])) := by
   exact scalar_certificate 'A' [65] [] (by decide) (by unfold encodes; decide)
 private theorem example_overlong_lead : decodes_first [192, 128] (some (replacement_char, [128])) := by
   apply replacement_certificate 192 [128] [192] [128] rfl
-  · refine ⟨⟨[128], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
-      exclude_encoding he
+  · refine Or.inl ⟨?_, rfl⟩
+    intro ⟨suffix, cp, he⟩
+    exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_continuation : decodes_first [128] (some (replacement_char, [])) := by
   apply replacement_certificate 128 [] [128] [] rfl
-  · refine ⟨⟨[], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
-      exclude_encoding he
+  · refine Or.inl ⟨?_, rfl⟩
+    intro ⟨suffix, cp, he⟩
+    exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_unfinished_two : decodes_first [194] (some (replacement_char, [])) := by
   apply replacement_certificate 194 [] [194] [] rfl
-  · refine ⟨⟨[], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
+  · refine Or.inr ⟨⟨[], rfl⟩, ?_, ?_⟩
+    · exact ⟨[128], 128, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_restarted_two : decodes_first [194, 194, 169] (some (replacement_char, [194, 169])) := by
   apply replacement_certificate 194 [194, 169] [194] [194, 169] rfl
-  · refine ⟨⟨[194, 169], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
+  · refine Or.inr ⟨⟨[194, 169], rfl⟩, ?_, ?_⟩
+    · exact ⟨[128], 128, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
@@ -515,10 +521,9 @@ private theorem example_copyright_then_bad : decodes_first [194, 169, 255] (some
   exact scalar_certificate '©' [194, 169] [255] (by decide) (by unfold encodes; decide)
 private theorem example_bad_byte : decodes_first [255] (some (replacement_char, [])) := by
   apply replacement_certificate 255 [] [255] [] rfl
-  · refine ⟨⟨[], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
-      exclude_encoding he
+  · refine Or.inl ⟨?_, rfl⟩
+    intro ⟨suffix, cp, he⟩
+    exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_euro : decodes_first [226, 130, 172] (some ('€', [])) := by
@@ -527,82 +532,79 @@ private theorem example_grinning_face : decodes_first [240, 159, 152, 128] (some
   exact scalar_certificate '😀' [240, 159, 152, 128] [] (by decide) (by unfold encodes; decide)
 private theorem example_unfinished_three : decodes_first [226, 130] (some (replacement_char, [])) := by
   apply replacement_certificate 226 [130] [226, 130] [] rfl
-  · refine ⟨⟨[], rfl⟩, ?_, ?_⟩
-    · exact Or.inl ⟨[172], 8364, by unfold encodes; decide⟩
+  · refine Or.inr ⟨⟨[], rfl⟩, ?_, ?_⟩
+    · exact ⟨[172], 8364, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_three_then_ascii : decodes_first [226, 130, 65] (some (replacement_char, [65])) := by
   apply replacement_certificate 226 [130, 65] [226, 130] [65] rfl
-  · refine ⟨⟨[65], rfl⟩, ?_, ?_⟩
-    · exact Or.inl ⟨[172], 8364, by unfold encodes; decide⟩
+  · refine Or.inr ⟨⟨[65], rfl⟩, ?_, ?_⟩
+    · exact ⟨[172], 8364, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_unfinished_four : decodes_first [240, 159, 152] (some (replacement_char, [])) := by
   apply replacement_certificate 240 [159, 152] [240, 159, 152] [] rfl
-  · refine ⟨⟨[], rfl⟩, ?_, ?_⟩
-    · exact Or.inl ⟨[128], 128512, by unfold encodes; decide⟩
+  · refine Or.inr ⟨⟨[], rfl⟩, ?_, ?_⟩
+    · exact ⟨[128], 128512, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_four_then_ascii : decodes_first [240, 159, 152, 65] (some (replacement_char, [65])) := by
   apply replacement_certificate 240 [159, 152, 65] [240, 159, 152] [65] rfl
-  · refine ⟨⟨[65], rfl⟩, ?_, ?_⟩
-    · exact Or.inl ⟨[128], 128512, by unfold encodes; decide⟩
+  · refine Or.inr ⟨⟨[65], rfl⟩, ?_, ?_⟩
+    · exact ⟨[128], 128512, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_overlong_three : decodes_first [224, 128, 128] (some (replacement_char, [128, 128])) := by
   apply replacement_certificate 224 [128, 128] [224] [128, 128] rfl
-  · refine ⟨⟨[128, 128], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
+  · refine Or.inr ⟨⟨[128, 128], rfl⟩, ?_, ?_⟩
+    · exact ⟨[160, 128], 2048, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_two_continuations : decodes_first [128, 128] (some (replacement_char, [128])) := by
   apply replacement_certificate 128 [128] [128] [128] rfl
-  · refine ⟨⟨[128], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
-      exclude_encoding he
+  · refine Or.inl ⟨?_, rfl⟩
+    intro ⟨suffix, cp, he⟩
+    exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_surrogate : decodes_first [237, 160, 128] (some (replacement_char, [160, 128])) := by
   apply replacement_certificate 237 [160, 128] [237] [160, 128] rfl
-  · refine ⟨⟨[160, 128], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
+  · refine Or.inr ⟨⟨[160, 128], rfl⟩, ?_, ?_⟩
+    · exact ⟨[128, 128], 53248, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_surrogate_tail : decodes_first [160, 128] (some (replacement_char, [128])) := by
   apply replacement_certificate 160 [128] [160] [128] rfl
-  · refine ⟨⟨[128], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
-      exclude_encoding he
+  · refine Or.inl ⟨?_, rfl⟩
+    intro ⟨suffix, cp, he⟩
+    exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_above_unicode : decodes_first [244, 144, 128, 128] (some (replacement_char, [144, 128, 128])) := by
   apply replacement_certificate 244 [144, 128, 128] [244] [144, 128, 128] rfl
-  · refine ⟨⟨[144, 128, 128], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
+  · refine Or.inr ⟨⟨[144, 128, 128], rfl⟩, ?_, ?_⟩
+    · exact ⟨[128, 128, 128], 1048576, by unfold encodes; decide⟩
     · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 private theorem example_above_unicode_tail : decodes_first [144, 128, 128] (some (replacement_char, [128, 128])) := by
   apply replacement_certificate 144 [128, 128] [144] [128, 128] rfl
-  · refine ⟨⟨[128, 128], rfl⟩, ?_, ?_⟩
-    · exact Or.inr rfl
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
-      exclude_encoding he
+  · refine Or.inl ⟨?_, rfl⟩
+    intro ⟨suffix, cp, he⟩
+    exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
 
