@@ -1,14 +1,16 @@
 /-!
-UTF-8 specification in core Lean. Laws are definitions of type `Prop`.
-Bytes are `UInt8` values. Byte shapes operate on `UInt32` values,
+UTF-8 specification in core Lean. Laws are definitions of type {lean}`Prop`.
+Bytes are {name}`UInt8` values. Byte shapes operate on {name}`UInt32` values,
 including values outside the Unicode scalar range.
 -/
 
--- ### UTF-8 encoding specification
+/--
+# UTF-8 encoding specification
 
--- ## Surrogate code points
+## Surrogate code points
 
--- Surrogate code points are U+D800..U+DFFF.
+Surrogate code points are U+D800..U+DFFF.
+-/
 
 def is_surrogate_code_point (cp : UInt32) : Bool :=
   decide (cp ≥ 0xD800) &&
@@ -23,14 +25,16 @@ def is_surrogate_code_point_examples : Prop :=
   is_surrogate_code_point 0xE000 = false
 
 
--- ## Unicode scalars
+/--
+# Unicode scalars
 
--- A Unicode scalar is any code point from U+0000 to U+10FFFF excluding
--- surrogate code points.
---
--- This is what *we* think a Unicode scalar is.  After this we'll
--- check that our definition matches Lean's own definition for valid
--- Lean `Char` values.
+A Unicode scalar is any code point from U+0000 to U+10FFFF excluding
+surrogate code points.
+
+This is what *we* think a Unicode scalar is.  After this we'll
+check that our definition matches Lean's own definition for valid
+Lean {name}`Char` values.
+-/
 
 def is_unicode_scalar (cp : UInt32) : Bool :=
   decide (cp ≥ 0x000000) &&
