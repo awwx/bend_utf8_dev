@@ -85,12 +85,30 @@ byte. -/
 def byte (b7 b6 b5 b4 b3 b2 b1 b0 : Bool) : UInt8 :=
   UInt8.ofBitVec (BitVec.ofBoolListBE [b7, b6, b5, b4, b3, b2, b1, b0])
 
-/-- Unpack a code point into four bytes, each with eight bits. -/
+/-- Unpack a code point into four bytes (most significant byte first),
+each with eight bits (most significant bit first). -/
 
 def codepoint_bits (cp : UInt32) : List (List Bool) :=
   List.ofFn fun byte : Fin 4 =>
     List.ofFn fun bit : Fin 8 =>
       cp.toBitVec.getMsbD (8 * byte.val + bit.val)
+
+def codepoint_bits_examples : Prop :=
+  codepoint_bits 0x80000000 =
+    [[1, 0, 0, 0, 0, 0, 0, 0],
+     [0, 0, 0, 0, 0, 0, 0, 0],
+     [0, 0, 0, 0, 0, 0, 0, 0],
+     [0, 0, 0, 0, 0, 0, 0, 0]] ∧
+  codepoint_bits 0x01000000 =
+    [[0, 0, 0, 0, 0, 0, 0, 1],
+     [0, 0, 0, 0, 0, 0, 0, 0],
+     [0, 0, 0, 0, 0, 0, 0, 0],
+     [0, 0, 0, 0, 0, 0, 0, 0]] ∧
+  codepoint_bits 0x00000001 =
+    [[0, 0, 0, 0, 0, 0, 0, 0],
+     [0, 0, 0, 0, 0, 0, 0, 0],
+     [0, 0, 0, 0, 0, 0, 0, 0],
+     [0, 0, 0, 0, 0, 0, 0, 1]]
 
 /-!
 ### UTF-8 one-byte shape
