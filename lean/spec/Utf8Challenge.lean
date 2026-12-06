@@ -4,6 +4,8 @@ untrusted solution to fill them, preserving the statements and all spec definiti
 This module must never import the solution or its proofs. -/
 import Utf8Laws
 
+set_option warn.sorry false
+
 namespace Utf8Pure
 
 theorem is_surrogate_code_point_examples_proved : is_surrogate_code_point_examples := by sorry
