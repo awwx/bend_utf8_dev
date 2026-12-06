@@ -16,6 +16,8 @@ def is_surrogate_code_point (cp : UInt32) : Bool :=
   decide (cp ≥ 0xD800) &&
   decide (cp ≤ 0xDFFF)
 
+/-- *_LAW_* -/
+
 def is_surrogate_code_point_examples : Prop :=
   is_surrogate_code_point 0x0000 = false ∧
   is_surrogate_code_point 0xD7FF = false ∧
@@ -47,6 +49,8 @@ Lean has a {name}`Char` type which encapsulates Unicode code
 points... do the values that can inhabit a Lean {name}`Char` exactly
 match those allowed by our own {name}`is_unicode_scalar` definition?
 -/
+
+/-- *_LAW_* -/
 
 def is_unicode_scalar_matches_char : Prop :=
   ∀ cp : UInt32, is_unicode_scalar cp = true ↔ cp.isValidChar
@@ -92,6 +96,8 @@ def codepoint_bits (cp : UInt32) : List (List Bool) :=
   List.ofFn fun byte : Fin 4 =>
     List.ofFn fun bit : Fin 8 =>
       cp.toBitVec.getMsbD (8 * byte.val + bit.val)
+
+/-- *_LAW_* -/
 
 def codepoint_bits_examples : Prop :=
   codepoint_bits 0x80000000 =
@@ -239,10 +245,21 @@ surrogate code point or of a value above U+10FFFF, since neither is a
 Unicode scalar.
 -/
 
-/-- {name}`seq` is the encoding of some valid scalar. --/
+/-- True when {name}`seq` is the encoding of some valid scalar. -/
 
 def is_valid_sequence (seq : List UInt8) : Prop :=
   ∃ cp : UInt32, encodes seq cp
+
+/-!
+## Byte prefix
+-/
+
+/-- A "prefix" of a buffer is a sequence of bytes at the beginning of
+the buffer. -/
+
+def is_prefix (pre : List UInt8) (buffer : List UInt8) : Prop :=
+  ∃ rest : List UInt8,
+    pre ++ rest = buffer
 
 /-!
 ## A valid sequence at the front of a buffer
@@ -257,9 +274,9 @@ def begins_with_scalar
     encodes seq scalar ∧
     seq ++ rest = buffer
 
-/-- A buffer begins with at most one valid sequence: if the buffer
-does begin with a valid sequence, the scalar and the bytes after it
-are unique. -/
+/-- *_LAW_*: A buffer begins with at most one valid sequence: if the
+buffer does begin with a valid sequence, the scalar and the bytes
+after it are unique. -/
 
 def begins_with_scalar_unique : Prop :=
   ∀ (bytes : List UInt8)
@@ -269,26 +286,30 @@ def begins_with_scalar_unique : Prop :=
     begins_with_scalar bytes scalar2 rest2 →
     scalar1 = scalar2 ∧ rest1 = rest2
 
--- `bytes` does not begin with a valid sequence.
+/-- Conversely, a {name}`buffer` doesn't begin with a valid sequence
+when it doesn't begin with the encoding of any valid scalar. -/
 
-def no_valid_sequence (bytes : List UInt8) : Prop :=
-  ∀ (cp : UInt32) (rest : List UInt8), ¬ begins_with_scalar bytes cp rest
+def no_valid_sequence (buffer : List UInt8) : Prop :=
+  ∀ (scalar : UInt32) (rest : List UInt8),
+    ¬ begins_with_scalar buffer scalar rest
 
+/-!
+# Valid sequence prefix
 
+A "valid sequence prefix" is one or more bytes that begin a valid
+sequence (or could begin a valid sequence): there exists zero or
+more bytes which when added to them make a valid sequence.
 
--- ## Valid sequence prefix
+The empty list is not a valid sequence prefix; a valid sequence is
+also a valid sequence prefix.
 
--- A "valid sequence prefix" is one or more bytes that begin a valid
--- sequence (or could begin a valid sequence): there exists zero or
--- more bytes which when added to them make a valid sequence.
---
--- The empty list is not a valid sequence prefix; a valid sequence is
--- also a valid sequence prefix.
---
--- Later we may find out that the actual input doesn't describe a valid
--- sequence, so this says that if we've only seen these bytes so far,
--- they *could* be the start of a legal encoding (including being
--- themselves a complete valid sequence).
+Later we may find out that the actual input doesn't describe a valid
+sequence, so this says that if we've only seen these bytes so far,
+they _could_ be the start of a legal encoding (including being
+themselves a complete valid sequence).
+-/
+
+/-- True when the bytes are a valid sequence prefix. -/
 
 def is_valid_sequence_prefix : List UInt8 → Prop
   | [] =>
@@ -297,72 +318,73 @@ def is_valid_sequence_prefix : List UInt8 → Prop
     ∃ rest : List UInt8,
       is_valid_sequence ((b1 :: more) ++ rest)
 
--- While a non-valid sequence can sometimes become a valid sequence by
--- adding more bytes (i.e. to complete the sequence), a non-empty
--- sequence of bytes that is not a valid sequence *prefix* cannot
--- become a valid prefix by adding more bytes.
---
--- That is, a non-empty prefix which is not a valid sequence prefix
--- stays as an invalid prefix no matter what bytes might be added to
--- it.
+/-!
+While a non-valid sequence can sometimes become a valid sequence by
+adding more bytes (i.e. to complete the sequence), a non-empty
+sequence of bytes that is not a valid sequence _prefix_ cannot
+become a valid prefix by adding more bytes.
+-/
+
+/-- *_LAW_*: A non-empty prefix which is not a valid sequence prefix
+remains an invalid prefix no matter what bytes might be added to
+it. -/
 
 def not_valid_sequence_prefix_extended : Prop :=
   ∀ (b1 : UInt8) (more extra : List UInt8),
     ¬ is_valid_sequence_prefix (b1 :: more) →
     ¬ is_valid_sequence_prefix ((b1 :: more) ++ extra)
 
+/-!
+# Maximal subpart of an ill-formed subsequence
 
--- ## Byte prefix
+When the input to a UTF-8 decoder is not a valid UTF-8 sequence, the
+Unicode sandard recommends (but doesn't require) that implementation
+use the "maximal subpart" method of converting the invalid sequence to
+the U+FFFD replacement character.
 
--- We define a "prefix" to mean that the buffer begins with the bytes
--- of the prefix.
+Not all implementations follow the recommendation.  For example,
+Lean's {lit}`String.fromUTF8Lossy` replaces invalid sequences with
+U+FFFD, but doesn't follow the maximal subpart approach.
 
-def is_prefix (pre : List UInt8) (bytes : List UInt8) : Prop :=
-  ∃ rest : List UInt8,
-    pre ++ rest = bytes
+Where the bytes being decoded do not begin with a valid sequence, the
+"maximal subpart" at their front is the run of bytes replaced by one
+U+FFFD.  The Unicode Standard (§3.9) defines it as the longest prefix
+that is either a valid sequence prefix or a single byte.
 
+So it is either:
 
--- ## Maximal subparts
+* the first byte alone, when it is not a valid sequence prefix; or,
 
--- Where the bytes being decoded do not begin with a valid sequence,
--- the "maximal subpart" at their front is the run of bytes replaced by
--- one U+FFFD.  The Unicode Standard (§3.9) defines it as the longest
--- prefix that is either a valid sequence prefix or a single byte.
---
--- So it is either:
---
--- * the first byte alone, when it is not a valid sequence prefix (by
---   `not_valid_sequence_prefix_extended`, no longer prefix is one
---   either); or,
---
--- * when the first byte is a valid sequence prefix, the longest run of
---   bytes at the front that is also a valid sequence prefix.
---
--- In the second case the prefix stops short of a whole sequence:
--- either the input ends after it, or the next byte cannot extend it.
+* when the first byte is a valid sequence prefix, the longest run of
+  bytes at the front that is also a valid sequence prefix.
 
--- Consider an example where we have input bytes F0 9F 98 41.
---
--- First we see F0.  By itself it is not a valid sequence, but it
--- is a valid sequence prefix, so we can't tell yet whether the input
--- begins with a valid sequence or not.
---
--- The same holds when we see F0 9F and then F0 9F 98: each is a valid
--- sequence prefix (F0 9F 98 80 would be U+1F600), but not yet a whole
--- sequence.
---
--- The next byte, 41, cannot continue F0 9F 98, so only when we see the
--- 41 do we know that the input does not begin with a valid sequence.
---
--- And yet because we don't know how the bad bytes came about, it's
--- possible that the 41 is valid input in its own right.  Thus Unicode
--- defines the "maximal subpart" to be *only* the longest valid sequence
--- prefix (when the first byte is a valid sequence prefix), not
--- including the byte that showed the prefix could not be completed.
--- The next byte, 41 in our example, is decoded fresh.
---
--- This means that the result of our example is U+FFFD followed by "A"
--- (41).
+In the second case the prefix stops short of a whole sequence: either
+the input ends after it, or the next byte is not a valid extension.
+
+Consider an example where we have input bytes {lit}`F0 9F 98 41`.
+
+First we see {lit}`F0`.  By itself it is not a valid sequence, but it
+is a valid sequence prefix, so we can't tell yet whether the input
+begins with a valid sequence or not.
+
+The same holds when we see {lit}`F0 9F` and then {lit}`F0 9F 98`: each
+is a valid sequence prefix ({lit}`F0 9F 98 80` would be
+{lit}`U+1F600`), but not yet a whole sequence.
+
+The next byte, {lit}`41`, cannot continue {lit}`F0 9F 98`, so only
+when we see {lit}`41` do we know that the input does not begin with a
+valid sequence.
+
+And yet because we don't know how the bad bytes came about, it's
+possible that {lit}`41` is valid input in its own right.  Thus Unicode
+defines the "maximal subpart" to be _only_ the longest valid sequence
+prefix (when the first byte is a valid sequence prefix), not including
+the byte that showed the prefix could not be completed.  The next
+byte, {lit}`41` in our example, is decoded fresh.
+
+This means that the result of our example is {lit}`U+FFFD` followed by
+{lit}`"A"` ({lit}`41`).
+-/
 
 -- `longer_not_valid_prefix` is a relation that states that if
 -- `subpart` is a prefix of `bytes`, adding one or more of the following
