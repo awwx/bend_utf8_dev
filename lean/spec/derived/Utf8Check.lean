@@ -66,7 +66,7 @@ private theorem getLsbD_eq_testBit (cp : UInt32) (i : Nat) :
 
 /-- Expand the 32 input bits into individual tests on the code point. -/
 macro "expand_input_bits" : tactic => `(tactic| (
-  simp only [List.ofFn_succ, List.ofFn_zero, Fin.val_zero, Fin.val_succ, Nat.reduceAdd,
+  simp only [List.ofFn_succ, List.ofFn_zero, Fin.val_zero, Fin.val_succ, Nat.reduceMul, Nat.reduceAdd,
     BitVec.getMsbD, getLsbD_eq_testBit, Nat.reduceLT, Nat.reduceSub,
     decide_true, Bool.true_and]))
 
@@ -77,8 +77,10 @@ theorem one_shape (cp : UInt32) :
   split
   · rename_i heq
     simp only [List.cons.injEq, and_true] at heq
-    obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
-      h15,h14,h13,h12,h11,h10,h9,h8,h7,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
+    obtain ⟨⟨h31, h30, h29, h28, h27, h26, h25, h24⟩,
+      ⟨h23, h22, h21, h20, h19, h18, h17, h16⟩,
+      ⟨h15, h14, h13, h12, h11, h10, h9, h8⟩,
+      ⟨h7, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩ := heq
     have h : cp.toNat < 0x80 := lt_of_testBit 7 cp.toNat_lt (by high_bits_clear)
     simp only [h, ↓reduceIte, Option.some.injEq, List.cons.injEq, and_true]
     byte_value cp 0 7
@@ -94,8 +96,10 @@ theorem two_shape (cp : UInt32) :
   split
   · rename_i heq
     simp only [List.cons.injEq, and_true] at heq
-    obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
-      h15,h14,h13,h12,h11,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
+    obtain ⟨⟨h31, h30, h29, h28, h27, h26, h25, h24⟩,
+      ⟨h23, h22, h21, h20, h19, h18, h17, h16⟩,
+      ⟨h15, h14, h13, h12, h11, rfl, rfl, rfl⟩,
+      ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩ := heq
     have h : cp.toNat < 0x800 := lt_of_testBit 11 cp.toNat_lt (by high_bits_clear)
     simp only [h, ↓reduceIte, Option.some.injEq, List.cons.injEq, and_true]
     exact ⟨by byte_value cp 6 5, by byte_value cp 0 6⟩
@@ -112,8 +116,10 @@ theorem three_shape (cp : UInt32) :
   split
   · rename_i heq
     simp only [List.cons.injEq, and_true] at heq
-    obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
-      rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
+    obtain ⟨⟨h31, h30, h29, h28, h27, h26, h25, h24⟩,
+      ⟨h23, h22, h21, h20, h19, h18, h17, h16⟩,
+      ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+      ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩ := heq
     have h : cp.toNat < 0x10000 := lt_of_testBit 16 cp.toNat_lt (by high_bits_clear)
     simp only [h, ↓reduceIte, Option.some.injEq, List.cons.injEq, and_true]
     exact ⟨by byte_value cp 12 4, by byte_value cp 6 6, by byte_value cp 0 6⟩
@@ -130,7 +136,10 @@ theorem four_shape (cp : UInt32) :
   split
   · rename_i heq
     simp only [List.cons.injEq, and_true] at heq
-    obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
+    obtain ⟨⟨h31, h30, h29, h28, h27, h26, h25, h24⟩,
+      ⟨h23, h22, h21, rfl, rfl, rfl, rfl, rfl⟩,
+      ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+      ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩ := heq
     have h : cp.toNat < 0x200000 := lt_of_testBit 21 cp.toNat_lt (by high_bits_clear)
     simp only [h, ↓reduceIte, Option.some.injEq, List.cons.injEq, and_true]
     exact ⟨by byte_value cp 18 3, by byte_value cp 12 6, by byte_value cp 6 6, by byte_value cp 0 6⟩

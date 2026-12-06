@@ -62,6 +62,11 @@ section
 local instance boolOfNatZero : OfNat Bool 0 := ⟨false⟩
 local instance boolOfNatOne : OfNat Bool 1 := ⟨true⟩
 
+private abbrev byteBits (cp : UInt32) : List (List Bool) :=
+  List.ofFn fun byte : Fin 4 =>
+    List.ofFn fun bit : Fin 8 =>
+      cp.toBitVec.getMsbD (8 * byte.val + bit.val)
+
 -- UTF-8 one-byte shape
 --
 -- 00000000 00000000 00000000 0yyyzzzz -> 0yyyzzzz
@@ -69,11 +74,11 @@ local instance boolOfNatOne : OfNat Bool 1 := ⟨true⟩
 -- Returns a one-byte list if the shape matches, or none otherwise.
 
 def one_byte_shape (cp : UInt32) : Option (List UInt8) :=
-  match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
-  | [ 0,  0,  0,  0,  0,  0,  0,  0,
-      0,  0,  0,  0,  0,  0,  0,  0,
-      0,  0,  0,  0,  0,  0,  0,  0,
-      0, y1, y2, y3, z1, z2, z3, z4] =>
+  match byteBits cp with
+  | [[0,  0,  0,  0,  0,  0,  0,  0],
+     [0,  0,  0,  0,  0,  0,  0,  0],
+     [0,  0,  0,  0,  0,  0,  0,  0],
+     [0, y1, y2, y3, z1, z2, z3, z4]] =>
     some [UInt8.ofBitVec (BitVec.ofBoolListBE [0, y1, y2, y3, z1, z2, z3, z4])]
   | _ =>
     none
@@ -88,11 +93,11 @@ def one_byte_shape (cp : UInt32) : Option (List UInt8) :=
 -- validity is separate.
 
 def two_byte_shape (cp : UInt32) : Option (List UInt8) :=
-  match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
-  | [ 0,  0,  0,  0,  0,  0,  0,  0,
-      0,  0,  0,  0,  0,  0,  0,  0,
-      0,  0,  0,  0,  0, x1, x2, x3,
-     y1, y2, y3, y4, z1, z2, z3, z4] =>
+  match byteBits cp with
+  | [[0,  0,  0,  0,  0,  0,  0,  0],
+     [0,  0,  0,  0,  0,  0,  0,  0],
+     [0,  0,  0,  0,  0, x1, x2, x3],
+     [y1, y2, y3, y4, z1, z2, z3, z4]] =>
     some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  0, x1, x2, x3, y1, y2]),
       UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4])]
   | _ =>
@@ -108,11 +113,11 @@ def two_byte_shape (cp : UInt32) : Option (List UInt8) :=
 -- surrogate code points; validity is separate.
 
 def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
-  match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
-  | [ 0,  0,  0,  0,  0,  0,  0,  0,
-      0,  0,  0,  0,  0,  0,  0,  0,
-     w1, w2, w3, w4, x1, x2, x3, x4,
-     y1, y2, y3, y4, z1, z2, z3, z4] =>
+  match byteBits cp with
+  | [[0,  0,  0,  0,  0,  0,  0,  0],
+     [0,  0,  0,  0,  0,  0,  0,  0],
+     [w1, w2, w3, w4, x1, x2, x3, x4],
+     [y1, y2, y3, y4, z1, z2, z3, z4]] =>
     some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  0, w1, w2, w3, w4]),
       UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
       UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4])]
@@ -129,11 +134,11 @@ def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
 -- code point values above U+10FFFF; validity is separate.
 
 def four_byte_shape (cp : UInt32) : Option (List UInt8) :=
-  match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
-  | [ 0,  0,  0,  0,  0,  0,  0,  0,
-      0,  0,  0,  u, v1, v2, v3, v4,
-     w1, w2, w3, w4, x1, x2, x3, x4,
-     y1, y2, y3, y4, z1, z2, z3, z4] =>
+  match byteBits cp with
+  | [[0,  0,  0,  0,  0,  0,  0,  0],
+     [0,  0,  0,  u, v1, v2, v3, v4],
+     [w1, w2, w3, w4, x1, x2, x3, x4],
+     [y1, y2, y3, y4, z1, z2, z3, z4]] =>
     some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  1,  0,  u, v1, v2]),
       UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, v3, v4, w1, w2, w3, w4]),
       UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
