@@ -201,15 +201,23 @@ def four_byte_shape (cp : UInt32) : Option (List UInt8) :=
 
 end
 
--- ## Encoding
+/-!
+# UTF-8 Encoding
+-/
 
--- The UTF-8 encoding of `cp` is its shortest byte shape: one byte when
--- `cp` has a one-byte shape, otherwise two, three or four.  (A longer
--- encoding of a code point that has a shorter shape would be overlong.)
--- Code points above U+1FFFFF have no encoding.
+/--
+The UTF-8 encoding of a code point {name}`cp` is its shortest byte
+shape: one byte when {name}`cp` has a one-byte shape, otherwise two,
+three or four.  (A longer encoding of a code point that has a shorter
+shape would be overlong.)  Code points above U+1FFFFF have no
+encoding.
+-/
 
 def encoding (cp : UInt32) : Option (List UInt8) :=
-  one_byte_shape cp <|> two_byte_shape cp <|> three_byte_shape cp <|> four_byte_shape cp
+  one_byte_shape cp <|>
+  two_byte_shape cp <|>
+  three_byte_shape cp <|>
+  four_byte_shape cp
 
 -- `seq` is the UTF-8 encoding of the Unicode scalar `cp`.
 
