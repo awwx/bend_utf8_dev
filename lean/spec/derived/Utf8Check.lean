@@ -49,7 +49,7 @@ macro "high_bits_clear" : tactic => `(tactic| (
 private theorem boolZero_toNat : (@OfNat.ofNat Bool 0 boolOfNatZero).toNat = 0 := rfl
 private theorem boolOne_toNat : (@OfNat.ofNat Bool 1 boolOfNatOne).toNat = 1 := rfl
 
-/-- `byte_value cp k b` proves a byte-value goal `UInt8.ofNat e = UInt8.ofBitVec (...)`
+/-- `byte_value cp k b` proves a byte-value goal `UInt8.ofNat e = byte ...`
 whose free bits are bits `k .. k+b-1` of `cp.toNat`: it puts in context only
 `lowBits (cp.toNat / 2 ^ k) b = cp.toNat / 2 ^ k % 2 ^ b`, so `omega` sees at
 most eight bit atoms. -/
@@ -57,7 +57,7 @@ macro "byte_value" cp:term:max k:num b:num : tactic => `(tactic| (
   rw [← UInt8.toNat_inj]
   have hl := lowBits_eq (($cp).toNat / 2 ^ $k) $b
   simp only [lowBits, Nat.div_div_eq_div_mul, Nat.reducePow, Nat.reduceMul] at hl
-  simp only [UInt8.toNat_ofBitVec, bit8_toNat, testBit_toNat, UInt8.toNat_ofNat', Nat.reducePow,
+  simp only [byte, UInt8.toNat_ofBitVec, bit8_toNat, testBit_toNat, UInt8.toNat_ofNat', Nat.reducePow,
     boolZero_toNat, boolOne_toNat]
   omega))
 

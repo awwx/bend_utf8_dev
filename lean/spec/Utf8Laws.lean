@@ -62,6 +62,10 @@ section
 local instance boolOfNatZero : OfNat Bool 0 := ⟨false⟩
 local instance boolOfNatOne : OfNat Bool 1 := ⟨true⟩
 
+/-- Packs eight bits, most significant first. -/
+def byte (b7 b6 b5 b4 b3 b2 b1 b0 : Bool) : UInt8 :=
+  UInt8.ofBitVec (BitVec.ofBoolListBE [b7, b6, b5, b4, b3, b2, b1, b0])
+
 private abbrev byteBits (cp : UInt32) : List (List Bool) :=
   List.ofFn fun byte : Fin 4 =>
     List.ofFn fun bit : Fin 8 =>
@@ -79,7 +83,7 @@ def one_byte_shape (cp : UInt32) : Option (List UInt8) :=
      [0,  0,  0,  0,  0,  0,  0,  0],
      [0,  0,  0,  0,  0,  0,  0,  0],
      [0, y1, y2, y3, z1, z2, z3, z4]] =>
-    some [UInt8.ofBitVec (BitVec.ofBoolListBE [0, y1, y2, y3, z1, z2, z3, z4])]
+    some [byte 0 y1 y2 y3 z1 z2 z3 z4]
   | _ =>
     none
 
@@ -98,8 +102,8 @@ def two_byte_shape (cp : UInt32) : Option (List UInt8) :=
      [0,  0,  0,  0,  0,  0,  0,  0],
      [0,  0,  0,  0,  0, x1, x2, x3],
      [y1, y2, y3, y4, z1, z2, z3, z4]] =>
-    some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  0, x1, x2, x3, y1, y2]),
-      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4])]
+    some [byte  1  1  0 x1 x2 x3 y1 y2,
+          byte  1  0 y3 y4 z1 z2 z3 z4]
   | _ =>
     none
 
@@ -118,9 +122,9 @@ def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
      [0,  0,  0,  0,  0,  0,  0,  0],
      [w1, w2, w3, w4, x1, x2, x3, x4],
      [y1, y2, y3, y4, z1, z2, z3, z4]] =>
-    some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  0, w1, w2, w3, w4]),
-      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
-      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4])]
+    some [byte  1  1  1  0 w1 w2 w3 w4,
+          byte  1  0 x1 x2 x3 x4 y1 y2,
+          byte  1  0 y3 y4 z1 z2 z3 z4]
   | _ =>
     none
 
@@ -136,13 +140,13 @@ def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
 def four_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match byteBits cp with
   | [[0,  0,  0,  0,  0,  0,  0,  0],
-     [0,  0,  0,  u, v1, v2, v3, v4],
+     [0,  0,  0, u1, v1, v2, v3, v4],
      [w1, w2, w3, w4, x1, x2, x3, x4],
      [y1, y2, y3, y4, z1, z2, z3, z4]] =>
-    some [UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  1,  0,  u, v1, v2]),
-      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, v3, v4, w1, w2, w3, w4]),
-      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
-      UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4])]
+    some [byte  1  1  1  1  0 u1 v1 v2,
+          byte  1  0 v3 v4 w1 w2 w3 w4,
+          byte  1  0 x1 x2 x3 x4 y1 y2,
+          byte  1  0 y3 y4 z1 z2 z3 z4]
   | _ =>
     none
 
