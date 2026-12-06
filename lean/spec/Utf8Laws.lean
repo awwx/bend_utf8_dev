@@ -25,16 +25,14 @@ def is_surrogate_code_point_examples : Prop :=
   is_surrogate_code_point 0xE000 = false
 
 
-/--
+/-!
 # Unicode scalars
 
-A Unicode scalar is any code point from U+0000 to U+10FFFF excluding
-surrogate code points.
-
-This is what *we* think a Unicode scalar is.  After this we'll
-check that our definition matches Lean's own definition for valid
-Lean {name}`Char` values.
+## {lit}`is_unicode_scalar`
 -/
+
+/-- A Unicode scalar is any code point from {lit}`U+0000` to
+{lit}`U+10FFFF`, excluding surrogate code points. -/
 
 def is_unicode_scalar (cp : UInt32) : Bool :=
   decide (cp ≥ 0x000000) &&
@@ -42,23 +40,30 @@ def is_unicode_scalar (cp : UInt32) : Bool :=
   !(is_surrogate_code_point cp)
 
 
--- ## Lean's Char equivalence with our Unicode scalar
+/-!
+## Lean's Char equivalence with our Unicode scalar
 
--- The scalar test accepts exactly the values that can inhabit Lean's
--- `Char`.
+Check that Lean agrees with us: the values that can inhabit Lean's
+{name}`Char` are exactly those that match our
+{name}`is_unicode_scalar` definition.
+-/
 
 def is_unicode_scalar_matches_char : Prop :=
   ∀ cp : UInt32, is_unicode_scalar cp = true ↔ cp.isValidChar
 
--- We'll use `Char` now that we've demonstrated that Lean agrees with us.
+/-!
+We'll use {name}`Char` now that we've demonstrated that Lean agrees
+with us.
+-/
 
+/-!
+## Byte shapes
 
--- ## Byte shapes
-
--- By a "byte shape" we mean a series of bytes that has the correct bit
--- pattern for a UTF-8 encoding.  This includes invalid UTF-8 encodings
--- such as overlong encodings, encodings of surrogate code points, and
--- encodings of code point values above U+10FFFF.
+By a "byte shape" we mean a series of bytes that has the correct bit
+pattern for a UTF-8 encoding.  This includes invalid UTF-8 encodings
+such as overlong encodings, encodings of surrogate code points, and
+encodings of code point values above {lit}`U+10FFFF`.
+-/
 
 section
 
