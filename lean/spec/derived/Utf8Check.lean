@@ -7,9 +7,9 @@ namespace Utf8SpecCheck
 
 /-! # Arithmetic facts about the specified byte shapes -/
 
-/-- The spec's `bit8_value` as a weighted sum (256 cases, `decide`). -/
-theorem bit8_toNat (b7 b6 b5 b4 b3 b2 b1 b0 : Bit) :
-    (bit8_value (b7, b6, b5, b4, b3, b2, b1, b0)).toNat =
+/-- The value of eight Boolean bits, listed most significant first. -/
+theorem bit8_toNat (b7 b6 b5 b4 b3 b2 b1 b0 : Bool) :
+    (BitVec.ofBoolListBE [b7, b6, b5, b4, b3, b2, b1, b0]).toNat =
       b7.toNat * 128 + b6.toNat * 64 + b5.toNat * 32 + b4.toNat * 16 +
       b3.toNat * 8 + b2.toNat * 4 + b1.toNat * 2 + b0.toNat := by
   revert b7 b6 b5 b4 b3 b2 b1 b0; decide
@@ -46,7 +46,10 @@ macro "high_bits_clear" : tactic => `(tactic| (
   repeat (rcases Nat.eq_or_lt_of_le hk with e | hk; · subst e; assumption)
   omega))
 
-/-- `byte_value cp k b` proves a byte-value goal `UInt8.ofNat e = bit8_value (...)`
+private theorem boolZero_toNat : (@OfNat.ofNat Bool 0 boolOfNatZero).toNat = 0 := rfl
+private theorem boolOne_toNat : (@OfNat.ofNat Bool 1 boolOfNatOne).toNat = 1 := rfl
+
+/-- `byte_value cp k b` proves a byte-value goal `UInt8.ofNat e = UInt8.ofBitVec (...)`
 whose free bits are bits `k .. k+b-1` of `cp.toNat`: it puts in context only
 `lowBits (cp.toNat / 2 ^ k) b = cp.toNat / 2 ^ k % 2 ^ b`, so `omega` sees at
 most eight bit atoms. -/
@@ -54,25 +57,28 @@ macro "byte_value" cp:term:max k:num b:num : tactic => `(tactic| (
   rw [← UInt8.toNat_inj]
   have hl := lowBits_eq (($cp).toNat / 2 ^ $k) $b
   simp only [lowBits, Nat.div_div_eq_div_mul, Nat.reducePow, Nat.reduceMul] at hl
-  simp only [bit8_toNat, BitVec.toNat_ofBool, testBit_toNat, UInt8.toNat_ofNat', Nat.reducePow,
-    show (0 : Bit).toNat = 0 from rfl, show (1 : Bit).toNat = 1 from rfl]
+  simp only [UInt8.toNat_ofBitVec, bit8_toNat, testBit_toNat, UInt8.toNat_ofNat', Nat.reducePow,
+    boolZero_toNat, boolOne_toNat]
   omega))
 
-/-- `u32_byte4` reads bit `i` of `cp` as `cp.toNat.testBit i`. -/
-theorem getLsbD_eq_testBit (cp : UInt32) (i : Nat) : cp.toBitVec.getLsbD i = cp.toNat.testBit i := rfl
+private theorem getLsbD_eq_testBit (cp : UInt32) (i : Nat) :
+    cp.toBitVec.getLsbD i = cp.toNat.testBit i := rfl
 
-private theorem ofBool_eq_zero (b : Bool) : BitVec.ofBool b = 0#1 ↔ b = false := by
-  cases b <;> decide
+/-- Expand the 32 input bits into individual tests on the code point. -/
+macro "expand_input_bits" : tactic => `(tactic| (
+  simp only [List.ofFn_succ, List.ofFn_zero, Fin.val_zero, Fin.val_succ, Nat.reduceAdd,
+    BitVec.getMsbD, getLsbD_eq_testBit, Nat.reduceLT, Nat.reduceSub,
+    decide_true, Bool.true_and]))
 
 theorem one_shape (cp : UInt32) :
     one_byte_shape cp = if cp.toNat < 0x80 then some (UInt8.ofNat cp.toNat) else none := by
-  unfold one_byte_shape u32_byte4
-  simp only [getLsbD_eq_testBit]
+  unfold one_byte_shape
+  expand_input_bits
   split
   · rename_i heq
-    simp only [Prod.mk.injEq, ofBool_eq_zero] at heq
-    obtain ⟨⟨h31,h30,h29,h28,h27,h26,h25,h24⟩,⟨h23,h22,h21,h20,h19,h18,h17,h16⟩,
-      ⟨h15,h14,h13,h12,h11,h10,h9,h8⟩,⟨h7,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩⟩ := heq
+    simp only [List.cons.injEq, and_true] at heq
+    obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
+      h15,h14,h13,h12,h11,h10,h9,h8,h7,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
     have h : cp.toNat < 0x80 := lt_of_testBit 7 cp.toNat_lt (by high_bits_clear)
     simp only [h, ↓reduceIte, Option.some.injEq]
     byte_value cp 0 7
@@ -83,13 +89,13 @@ theorem one_shape (cp : UInt32) :
 
 theorem two_shape (cp : UInt32) :
     two_byte_shape cp = if cp.toNat < 0x800 then some (UInt8.ofNat (0xC0 + cp.toNat / 64), UInt8.ofNat (0x80 + cp.toNat % 64)) else none := by
-  unfold two_byte_shape u32_byte4
-  simp only [getLsbD_eq_testBit]
+  unfold two_byte_shape
+  expand_input_bits
   split
   · rename_i heq
-    simp only [Prod.mk.injEq, ofBool_eq_zero] at heq
-    obtain ⟨⟨h31,h30,h29,h28,h27,h26,h25,h24⟩,⟨h23,h22,h21,h20,h19,h18,h17,h16⟩,
-      ⟨h15,h14,h13,h12,h11,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩⟩ := heq
+    simp only [List.cons.injEq, and_true] at heq
+    obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
+      h15,h14,h13,h12,h11,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
     have h : cp.toNat < 0x800 := lt_of_testBit 11 cp.toNat_lt (by high_bits_clear)
     simp only [h, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
     exact ⟨by byte_value cp 6 5, by byte_value cp 0 6⟩
@@ -101,13 +107,13 @@ theorem two_shape (cp : UInt32) :
 theorem three_shape (cp : UInt32) :
     three_byte_shape cp = if cp.toNat < 0x10000 then some (UInt8.ofNat (0xE0 + cp.toNat / 4096), UInt8.ofNat (0x80 + cp.toNat / 64 % 64),
       UInt8.ofNat (0x80 + cp.toNat % 64)) else none := by
-  unfold three_byte_shape u32_byte4
-  simp only [getLsbD_eq_testBit]
+  unfold three_byte_shape
+  expand_input_bits
   split
   · rename_i heq
-    simp only [Prod.mk.injEq, ofBool_eq_zero] at heq
-    obtain ⟨⟨h31,h30,h29,h28,h27,h26,h25,h24⟩,⟨h23,h22,h21,h20,h19,h18,h17,h16⟩,
-      ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩⟩ := heq
+    simp only [List.cons.injEq, and_true] at heq
+    obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,h20,h19,h18,h17,h16,
+      rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
     have h : cp.toNat < 0x10000 := lt_of_testBit 16 cp.toNat_lt (by high_bits_clear)
     simp only [h, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
     exact ⟨by byte_value cp 12 4, by byte_value cp 6 6, by byte_value cp 0 6⟩
@@ -119,12 +125,12 @@ theorem three_shape (cp : UInt32) :
 theorem four_shape (cp : UInt32) :
     four_byte_shape cp = if cp.toNat < 0x200000 then some (UInt8.ofNat (0xF0 + cp.toNat / 262144), UInt8.ofNat (0x80 + cp.toNat / 4096 % 64),
       UInt8.ofNat (0x80 + cp.toNat / 64 % 64), UInt8.ofNat (0x80 + cp.toNat % 64)) else none := by
-  unfold four_byte_shape u32_byte4
-  simp only [getLsbD_eq_testBit]
+  unfold four_byte_shape
+  expand_input_bits
   split
   · rename_i heq
-    simp only [Prod.mk.injEq, ofBool_eq_zero] at heq
-    obtain ⟨⟨h31,h30,h29,h28,h27,h26,h25,h24⟩,⟨h23,h22,h21,rfl,rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩⟩ := heq
+    simp only [List.cons.injEq, and_true] at heq
+    obtain ⟨h31,h30,h29,h28,h27,h26,h25,h24,h23,h22,h21,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := heq
     have h : cp.toNat < 0x200000 := lt_of_testBit 21 cp.toNat_lt (by high_bits_clear)
     simp only [h, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
     exact ⟨by byte_value cp 18 3, by byte_value cp 12 6, by byte_value cp 6 6, by byte_value cp 0 6⟩
@@ -167,21 +173,7 @@ end Utf8SpecCheck
 
 namespace Utf8Pure
 
-/-! # Bit conversions and uniqueness of encoding prefixes -/
-
-theorem bit8_value_sum_proved : bit8_value_sum := by
-  unfold bit8_value_sum; decide
-
-theorem bit8_value_word_proved : bit8_value_word := by
-  unfold bit8_value_word; decide
-
-theorem u32_byte4_bits_proved : u32_byte4_bits := by
-  intro b31 b30 b29 b28 b27 b26 b25 b24 b23 b22 b21 b20 b19 b18 b17 b16 b15 b14 b13 b12 b11 b10 b9 b8
-    b7 b6 b5 b4 b3 b2 b1 b0
-  have ofBool_getLsbD (b : Bit) : BitVec.ofBool (b.getLsbD 0) = b := by
-    rw [← BitVec.setWidth_one, BitVec.setWidth_eq]
-  simp only [u32_byte4, BitVec.getLsbD_ofBoolListLE, List.map_cons, List.map_nil,
-    List.getD_cons_zero, List.getD_cons_succ, ofBool_getLsbD]
+/-! # Specification checks and uniqueness of encoding prefixes -/
 
 theorem is_surrogate_code_point_examples_proved : is_surrogate_code_point_examples := by
   unfold is_surrogate_code_point_examples; decide

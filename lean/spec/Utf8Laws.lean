@@ -2,92 +2,7 @@
 UTF-8 specification in core Lean. Laws are definitions of type `Prop`.
 Bytes are `UInt8` values. Byte shapes operate on `UInt32` values,
 including values outside the Unicode scalar range.
-
-# Bits to bytes helper
 -/
-
-/--
-A bit is a one-bit vector. A byte shape uses eight bits.
--/
-
-abbrev Bit := BitVec 1
-
-abbrev Bit8 : Type :=
-  Bit × Bit × Bit × Bit × Bit × Bit × Bit × Bit
-
--- Join eight bits, most significant first, into a byte.
-def bit8_value (bit8 : Bit8) : UInt8 :=
-  match bit8 with
-  | (b7, b6, b5, b4, b3, b2, b1, b0) =>
-    UInt8.ofBitVec (b7 ++ b6 ++ b5 ++ b4 ++ b3 ++ b2 ++ b1 ++ b0)
-
--- The byte value is the weighted sum of its bits, most significant first.
-
-def bit8_value_sum : Prop :=
-  ∀ (b7 b6 b5 b4 b3 b2 b1 b0 : Bit),
-    bit8_value (b7, b6, b5, b4, b3, b2, b1, b0) =
-      (UInt8.ofNat b7.toNat * 128 +
-       UInt8.ofNat b6.toNat * 64 +
-       UInt8.ofNat b5.toNat * 32 +
-       UInt8.ofNat b4.toNat * 16 +
-       UInt8.ofNat b3.toNat * 8 +
-       UInt8.ofNat b2.toNat * 4 +
-       UInt8.ofNat b1.toNat * 2 +
-       UInt8.ofNat b0.toNat * 1 : UInt8)
-
--- Provide an independent check of `bit8_value`: build a `BitVec 8`
--- from the bits in least-significant-first order and convert via `Nat`.
-
-def bit8_value_word : Prop :=
-  ∀ (b7 b6 b5 b4 b3 b2 b1 b0 : Bit),
-    -- `BitVec.ofBoolListLE` takes the least significant bit first.
-    let word : BitVec 8 := BitVec.ofBoolListLE
-      ([b0, b1, b2, b3, b4, b5, b6, b7].map (fun b => b.getLsbD 0))
-    bit8_value (b7, b6, b5, b4, b3, b2, b1, b0) =
-      UInt8.ofNat word.toNat
-
-
--- ## U32 to four bytes helper
-
--- Bits are grouped into bytes, most significant byte and bit first.
-abbrev Byte4 : Type :=
-  Bit8 × Bit8 × Bit8 × Bit8
-
--- Split a UInt32 into its four bytes, most significant byte first, each
--- as eight bits, most significant bit first.
---
--- `getLsbD i` is bit `i`, counting from the least significant bit 0.
-def u32_byte4 (value : UInt32) : Byte4 :=
-  let bit i := BitVec.ofBool (value.toBitVec.getLsbD i)
-  ((bit 31, bit 30, bit 29, bit 28,
-    bit 27, bit 26, bit 25, bit 24),
-   (bit 23, bit 22, bit 21, bit 20,
-    bit 19, bit 18, bit 17, bit 16),
-   (bit 15, bit 14, bit 13, bit 12,
-    bit 11, bit 10, bit 9, bit 8),
-   (bit 7, bit 6, bit 5, bit 4,
-    bit 3, bit 2, bit 1, bit 0))
-
--- Bit 31 is the first bit of the first byte, and bit 0 the last bit
--- of the last byte.
---
--- The UInt32 is built from its 32 bits, least significant bit first.
-
-def u32_byte4_bits : Prop :=
-  ∀ (b31 b30 b29 b28 b27 b26 b25 b24
-     b23 b22 b21 b20 b19 b18 b17 b16
-     b15 b14 b13 b12 b11 b10 b9 b8
-     b7 b6 b5 b4 b3 b2 b1 b0 : Bit),
-    u32_byte4 (UInt32.ofBitVec (BitVec.ofBoolListLE
-      ([b0, b1, b2, b3, b4, b5, b6, b7,
-        b8, b9, b10, b11, b12, b13, b14, b15,
-        b16, b17, b18, b19, b20, b21, b22, b23,
-        b24, b25, b26, b27, b28, b29, b30, b31].map (fun b => b.getLsbD 0)))) =
-      ((b31, b30, b29, b28, b27, b26, b25, b24),
-       (b23, b22, b21, b20, b19, b18, b17, b16),
-       (b15, b14, b13, b12, b11, b10, b9, b8),
-       (b7, b6, b5, b4, b3, b2, b1, b0))
-
 
 -- ### UTF-8 encoding specification
 
@@ -141,6 +56,12 @@ def is_unicode_scalar_matches_char : Prop :=
 -- such as overlong encodings, encodings of surrogate code points, and
 -- encodings of code point values above U+10FFFF.
 
+section
+
+-- Use literal bits in the patterns and byte lists below.
+local instance boolOfNatZero : OfNat Bool 0 := ⟨false⟩
+local instance boolOfNatOne : OfNat Bool 1 := ⟨true⟩
+
 -- UTF-8 one-byte shape
 --
 -- 00000000 00000000 00000000 0yyyzzzz -> 0yyyzzzz
@@ -149,12 +70,12 @@ def is_unicode_scalar_matches_char : Prop :=
 -- match.
 
 def one_byte_shape (cp : UInt32) : Option UInt8 :=
-  match u32_byte4 cp with
-  | (( 0,  0,  0,  0,  0,  0,  0,  0),
-     ( 0,  0,  0,  0,  0,  0,  0,  0),
-     ( 0,  0,  0,  0,  0,  0,  0,  0),
-     ( 0, y1, y2, y3, z1, z2, z3, z4)) =>
-    some (bit8_value (0, y1, y2, y3, z1, z2, z3, z4))
+  match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
+  | [ 0,  0,  0,  0,  0,  0,  0,  0,
+      0,  0,  0,  0,  0,  0,  0,  0,
+      0,  0,  0,  0,  0,  0,  0,  0,
+      0, y1, y2, y3, z1, z2, z3, z4] =>
+    some (UInt8.ofBitVec (BitVec.ofBoolListBE [0, y1, y2, y3, z1, z2, z3, z4]))
   | _ =>
     none
 
@@ -169,13 +90,13 @@ def one_byte_shape (cp : UInt32) : Option UInt8 :=
 -- validity is separate.
 
 def two_byte_shape (cp : UInt32) : Option (UInt8 × UInt8) :=
-  match u32_byte4 cp with
-  | (( 0,  0,  0,  0,  0,  0,  0,  0),
-     ( 0,  0,  0,  0,  0,  0,  0,  0),
-     ( 0,  0,  0,  0,  0, x1, x2, x3),
-     (y1, y2, y3, y4, z1, z2, z3, z4)) =>
-    some (bit8_value (1, 1,  0, x1, x2, x3, y1, y2),
-          bit8_value (1, 0, y3, y4, z1, z2, z3, z4))
+  match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
+  | [ 0,  0,  0,  0,  0,  0,  0,  0,
+      0,  0,  0,  0,  0,  0,  0,  0,
+      0,  0,  0,  0,  0, x1, x2, x3,
+     y1, y2, y3, y4, z1, z2, z3, z4] =>
+    some (UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  0, x1, x2, x3, y1, y2]),
+          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4]))
   | _ =>
     none
 
@@ -190,14 +111,14 @@ def two_byte_shape (cp : UInt32) : Option (UInt8 × UInt8) :=
 -- surrogate code points; validity is separate.
 
 def three_byte_shape (cp : UInt32) : Option (UInt8 × UInt8 × UInt8) :=
-  match u32_byte4 cp with
-  | (( 0,  0,  0,  0,  0,  0,  0,  0),
-     ( 0,  0,  0,  0,  0,  0,  0,  0),
-     (w1, w2, w3, w4, x1, x2, x3, x4),
-     (y1, y2, y3, y4, z1, z2, z3, z4)) =>
-    some (bit8_value (1, 1,  1,  0, w1, w2, w3, w4),
-          bit8_value (1, 0, x1, x2, x3, x4, y1, y2),
-          bit8_value (1, 0, y3, y4, z1, z2, z3, z4))
+  match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
+  | [ 0,  0,  0,  0,  0,  0,  0,  0,
+      0,  0,  0,  0,  0,  0,  0,  0,
+     w1, w2, w3, w4, x1, x2, x3, x4,
+     y1, y2, y3, y4, z1, z2, z3, z4] =>
+    some (UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  0, w1, w2, w3, w4]),
+          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
+          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4]))
   | _ =>
     none
 
@@ -212,18 +133,20 @@ def three_byte_shape (cp : UInt32) : Option (UInt8 × UInt8 × UInt8) :=
 -- code point values above U+10FFFF; validity is separate.
 
 def four_byte_shape (cp : UInt32) : Option (UInt8 × UInt8 × UInt8 × UInt8) :=
-  match u32_byte4 cp with
-  | (( 0,  0,  0,  0,  0,  0,  0,  0),
-     ( 0,  0,  0,  u, v1, v2, v3, v4),
-     (w1, w2, w3, w4, x1, x2, x3, x4),
-     (y1, y2, y3, y4, z1, z2, z3, z4)) =>
-    some (bit8_value (1, 1,  1,  1,  0,  u, v1, v2),
-          bit8_value (1, 0, v3, v4, w1, w2, w3, w4),
-          bit8_value (1, 0, x1, x2, x3, x4, y1, y2),
-          bit8_value (1, 0, y3, y4, z1, z2, z3, z4))
+  match List.ofFn (fun i : Fin 32 => cp.toBitVec.getMsbD i.val) with
+  | [ 0,  0,  0,  0,  0,  0,  0,  0,
+      0,  0,  0,  u, v1, v2, v3, v4,
+     w1, w2, w3, w4, x1, x2, x3, x4,
+     y1, y2, y3, y4, z1, z2, z3, z4] =>
+    some (UInt8.ofBitVec (BitVec.ofBoolListBE [1, 1,  1,  1,  0,  u, v1, v2]),
+          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, v3, v4, w1, w2, w3, w4]),
+          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, x1, x2, x3, x4, y1, y2]),
+          UInt8.ofBitVec (BitVec.ofBoolListBE [1, 0, y3, y4, z1, z2, z3, z4]))
   | _ =>
     none
 
+
+end
 
 -- ## Encoding
 

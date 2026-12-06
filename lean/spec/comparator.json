@@ -2,9 +2,6 @@
   "challenge_module": "Utf8Challenge",
   "solution_module": "derived.Utf8Check",
   "theorem_names": [
-    "Utf8Pure.bit8_value_sum_proved",
-    "Utf8Pure.bit8_value_word_proved",
-    "Utf8Pure.u32_byte4_bits_proved",
     "Utf8Pure.is_surrogate_code_point_examples_proved",
     "Utf8Pure.is_unicode_scalar_matches_char_proved",
     "Utf8Pure.begins_with_scalar_unique_proved",

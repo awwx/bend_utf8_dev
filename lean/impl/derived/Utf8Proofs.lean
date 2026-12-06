@@ -24,7 +24,6 @@ EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
  Each file's header lists its own exports.
 
 SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
-  bit8_value_sum_proved bit8_value_word_proved u32_byte4_bits_proved
   is_surrogate_code_point_examples_proved begins_with_scalar_unique_proved
   not_valid_sequence_prefix_extended_proved maximal_subpart_exists_proved
   maximal_subpart_unique_proved decodes_first_exists_proved
@@ -54,8 +53,8 @@ SUPPORTING LEMMAS
 
 TRUST: everything is kernel-checked (decide, omega, simp); no bv_decide or
 native code.  Axioms: at most propext, Classical.choice, Quot.sound.
-Arithmetic bridges: Utf8Bits one/two/three/four_shape (tuple-of-bools shapes
--> Nat arithmetic on cp.toNat), Utf8Table cpOf_one/two/three/four
+Arithmetic bridges: the byte shape lemmas in Utf8Check give Nat arithmetic
+on cp.toNat, Utf8Table cpOf_one/two/three/four
 (shift/mask cpOf -> Nat arithmetic), secondOk_iff, isLead*_iff, isCont_iff.
 CHECK TIME: about 6 s per Lean version for the whole layer (was 57 s); see
 IMPROVEMENT.txt for what made the first version slow.
