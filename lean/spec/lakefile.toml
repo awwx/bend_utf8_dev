@@ -1,11 +1,15 @@
 name = "utf8spec"
 version = "0.1.0"
-defaultTargets = ["Utf8Spec"]
+defaultTargets = ["Utf8Laws", "Utf8Spec"]
+
+[[lean_lib]]
+name = "Utf8Laws"
+roots = ["Utf8Laws", "Utf8Challenge"]
+leanOptions = { doc.verso = true }
 
 [[lean_lib]]
 name = "Utf8Spec"
-roots = ["Utf8Laws", "Utf8Challenge", "derived.Utf8Check"]
-leanOptions = { doc.verso = true }
+roots = ["derived.Utf8Check"]
 
 [[require]]
 name = "verso"
