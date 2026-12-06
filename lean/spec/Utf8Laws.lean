@@ -59,23 +59,31 @@ with us.
 /-!
 ## Byte shapes
 
-By a "byte shape" we mean a series of bytes that has the correct bit
-pattern for a UTF-8 encoding.  This includes invalid UTF-8 encodings
-such as overlong encodings, encodings of surrogate code points, and
-encodings of code point values above {lit}`U+10FFFF`.
+A "byte shape" is a series of bytes that has the correct bit
+pattern for a UTF-8 encoding.
+
+Note that this includes _invalid_ UTF-8 encodings such as overlong
+encodings, encodings of surrogate code points, and encodings of code
+point values above {lit}`U+10FFFF`.
 -/
 
 section
 
--- Use literal bits in the patterns and byte lists below.
+/-- For our bit pattern below, allow us to use "0" for False -/
+
 local instance boolOfNatZero : OfNat Bool 0 := ⟨false⟩
+
+/-- and "1" for True -/
+
 local instance boolOfNatOne : OfNat Bool 1 := ⟨true⟩
 
-/-- Packs eight bits, most significant first. -/
+/-- Pack eight bits, most significant first, into a {name}`UInt8`
+byte. -/
+
 def byte (b7 b6 b5 b4 b3 b2 b1 b0 : Bool) : UInt8 :=
   UInt8.ofBitVec (BitVec.ofBoolListBE [b7, b6, b5, b4, b3, b2, b1, b0])
 
-private abbrev byteBits (cp : UInt32) : List (List Bool) :=
+def byteBits (cp : UInt32) : List (List Bool) :=
   List.ofFn fun byte : Fin 4 =>
     List.ofFn fun bit : Fin 8 =>
       cp.toBitVec.getMsbD (8 * byte.val + bit.val)
