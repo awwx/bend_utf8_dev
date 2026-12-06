@@ -239,38 +239,41 @@ surrogate code point or of a value above U+10FFFF, since neither is a
 Unicode scalar.
 -/
 
-/-- {name}`seq` is the encoding of some valid code point. --/
+/-- {name}`seq` is the encoding of some valid scalar. --/
 
 def is_valid_sequence (seq : List UInt8) : Prop :=
   ∃ cp : UInt32, encodes seq cp
 
+/-!
+## A valid sequence at the front of a buffer
+-/
 
--- ## A valid sequence at the front of a buffer
+/-- True when {name}`buffer` begins with a valid sequence that encodes
+{name}`scalar`, and {name}`rest` is the bytes after it. -/
 
--- `bytes` begins with a valid sequence that encodes `cp`, and `rest` is
--- the bytes after it.
-
-def begins_with_scalar (bytes : List UInt8) (cp : UInt32) (rest : List UInt8) : Prop :=
+def begins_with_scalar
+    (buffer : List UInt8) (scalar : UInt32) (rest : List UInt8) : Prop :=
   ∃ seq : List UInt8,
-    encodes seq cp ∧
-    seq ++ rest = bytes
+    encodes seq scalar ∧
+    seq ++ rest = buffer
+
+/-- A buffer begins with at most one valid sequence: if the buffer
+does begin with a valid sequence, the scalar and the bytes after it
+are unique. -/
+
+def begins_with_scalar_unique : Prop :=
+  ∀ (bytes : List UInt8)
+    (scalar1 : UInt32) (rest1 : List UInt8)
+    (scalar2 : UInt32) (rest2 : List UInt8),
+    begins_with_scalar bytes scalar1 rest1 →
+    begins_with_scalar bytes scalar2 rest2 →
+    scalar1 = scalar2 ∧ rest1 = rest2
 
 -- `bytes` does not begin with a valid sequence.
 
 def no_valid_sequence (bytes : List UInt8) : Prop :=
   ∀ (cp : UInt32) (rest : List UInt8), ¬ begins_with_scalar bytes cp rest
 
--- No valid sequence is a proper prefix of another, so a buffer begins
--- with at most one valid sequence: the scalar and the bytes after it
--- are unique.
-
-def begins_with_scalar_unique : Prop :=
-  ∀ (bytes : List UInt8)
-    (cp1 : UInt32) (rest1 : List UInt8)
-    (cp2 : UInt32) (rest2 : List UInt8),
-    begins_with_scalar bytes cp1 rest1 →
-    begins_with_scalar bytes cp2 rest2 →
-    cp1 = cp2 ∧ rest1 = rest2
 
 
 -- ## Valid sequence prefix
