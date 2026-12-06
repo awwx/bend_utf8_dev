@@ -233,10 +233,10 @@ def encodes (seq : List UInt8) (cp : UInt32) : Prop :=
 A "valid sequence" is a sequence of bytes that is the UTF-8 encoding
 of a Unicode scalar.
 
-Since the encoding of a code point is its
-shortest byte shape, an overlong encoding is not a valid sequence;
-nor is the encoding of a surrogate code point or of a value above
-U+10FFFF, since neither is a Unicode scalar.
+Since the encoding of a code point is its shortest byte shape, an
+overlong encoding is not a valid sequence; nor is the encoding of a
+surrogate code point or of a value above U+10FFFF, since neither is a
+Unicode scalar.
 -/
 
 /-- {name}`seq` is the encoding of some valid code point. --/
