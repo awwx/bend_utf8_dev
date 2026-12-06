@@ -43,15 +43,17 @@ def is_unicode_scalar (cp : UInt32) : Bool :=
 /-!
 ## Lean's Char equivalence with our Unicode scalar
 
-Check that Lean agrees with us: the values that can inhabit Lean's
-{name}`Char` are exactly those that match our
-{name}`is_unicode_scalar` definition.
+Lean has a {name}`Char` type which encapsulates Unicode code
+points... do the values that can inhabit a Lean {name}`Char` exactly
+match those allowed by our own {name}`is_unicode_scalar` definition?
 -/
 
 def is_unicode_scalar_matches_char : Prop :=
   ∀ cp : UInt32, is_unicode_scalar cp = true ↔ cp.isValidChar
 
 /-!
+Why yes!
+
 We'll use {name}`Char` now that we've demonstrated that Lean agrees
 with us.
 -/
@@ -69,7 +71,7 @@ point values above {lit}`U+10FFFF`.
 
 section
 
-/-- For our bit pattern below, allow us to use "0" for False -/
+/-- For our bit patterns below, allow us to use "0" for False -/
 
 local instance boolOfNatZero : OfNat Bool 0 := ⟨false⟩
 
@@ -83,16 +85,20 @@ byte. -/
 def byte (b7 b6 b5 b4 b3 b2 b1 b0 : Bool) : UInt8 :=
   UInt8.ofBitVec (BitVec.ofBoolListBE [b7, b6, b5, b4, b3, b2, b1, b0])
 
+/-- Unpack a code point into four bytes, each with eight bits. -/
+
 def codepoint_bits (cp : UInt32) : List (List Bool) :=
   List.ofFn fun byte : Fin 4 =>
     List.ofFn fun bit : Fin 8 =>
       cp.toBitVec.getMsbD (8 * byte.val + bit.val)
 
--- UTF-8 one-byte shape
---
--- 00000000 00000000 00000000 0yyyzzzz -> 0yyyzzzz
---
--- Returns a one-byte list if the shape matches, or none otherwise.
+/-!
+### UTF-8 one-byte shape
+
+{lit}`00000000 00000000 00000000 0yyyzzzz -> 0yyyzzzz`
+-/
+
+/-- Return a one-byte list if the shape matches, or none otherwise. -/
 
 def one_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match codepoint_bits cp with
