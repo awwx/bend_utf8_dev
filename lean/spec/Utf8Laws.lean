@@ -219,20 +219,27 @@ def encoding (cp : UInt32) : Option (List UInt8) :=
   three_byte_shape cp <|>
   four_byte_shape cp
 
--- `seq` is the UTF-8 encoding of the Unicode scalar `cp`.
+/-- True when {name}`seq` is the UTF-8 encoding of the Unicode scalar
+{name}`cp`. -/
 
 def encodes (seq : List UInt8) (cp : UInt32) : Prop :=
   is_unicode_scalar cp = true ∧
   encoding cp = some seq
 
 
--- ## Valid sequences
+/-!
+## Valid sequences
 
--- A "valid sequence" is a sequence of bytes that is the UTF-8 encoding
--- of a Unicode scalar.  Since the encoding of a code point is its
--- shortest byte shape, an overlong encoding is not a valid sequence;
--- nor is the encoding of a surrogate code point or of a value above
--- U+10FFFF, since neither is a Unicode scalar.
+A "valid sequence" is a sequence of bytes that is the UTF-8 encoding
+of a Unicode scalar.
+
+Since the encoding of a code point is its
+shortest byte shape, an overlong encoding is not a valid sequence;
+nor is the encoding of a surrogate code point or of a value above
+U+10FFFF, since neither is a Unicode scalar.
+-/
+
+/-- {name}`seq` is the encoding of some valid code point. --/
 
 def is_valid_sequence (seq : List UInt8) : Prop :=
   ∃ cp : UInt32, encodes seq cp
