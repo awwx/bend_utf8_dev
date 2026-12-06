@@ -83,7 +83,7 @@ byte. -/
 def byte (b7 b6 b5 b4 b3 b2 b1 b0 : Bool) : UInt8 :=
   UInt8.ofBitVec (BitVec.ofBoolListBE [b7, b6, b5, b4, b3, b2, b1, b0])
 
-def byteBits (cp : UInt32) : List (List Bool) :=
+def codepoint_bits (cp : UInt32) : List (List Bool) :=
   List.ofFn fun byte : Fin 4 =>
     List.ofFn fun bit : Fin 8 =>
       cp.toBitVec.getMsbD (8 * byte.val + bit.val)
@@ -95,7 +95,7 @@ def byteBits (cp : UInt32) : List (List Bool) :=
 -- Returns a one-byte list if the shape matches, or none otherwise.
 
 def one_byte_shape (cp : UInt32) : Option (List UInt8) :=
-  match byteBits cp with
+  match codepoint_bits cp with
   | [[0,  0,  0,  0,  0,  0,  0,  0],
      [0,  0,  0,  0,  0,  0,  0,  0],
      [0,  0,  0,  0,  0,  0,  0,  0],
@@ -114,7 +114,7 @@ def one_byte_shape (cp : UInt32) : Option (List UInt8) :=
 -- validity is separate.
 
 def two_byte_shape (cp : UInt32) : Option (List UInt8) :=
-  match byteBits cp with
+  match codepoint_bits cp with
   | [[0,  0,  0,  0,  0,  0,  0,  0],
      [0,  0,  0,  0,  0,  0,  0,  0],
      [0,  0,  0,  0,  0, x1, x2, x3],
@@ -134,7 +134,7 @@ def two_byte_shape (cp : UInt32) : Option (List UInt8) :=
 -- surrogate code points; validity is separate.
 
 def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
-  match byteBits cp with
+  match codepoint_bits cp with
   | [[0,  0,  0,  0,  0,  0,  0,  0],
      [0,  0,  0,  0,  0,  0,  0,  0],
      [w1, w2, w3, w4, x1, x2, x3, x4],
@@ -155,7 +155,7 @@ def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
 -- code point values above U+10FFFF; validity is separate.
 
 def four_byte_shape (cp : UInt32) : Option (List UInt8) :=
-  match byteBits cp with
+  match codepoint_bits cp with
   | [[0,  0,  0,  0,  0,  0,  0,  0],
      [0,  0,  0, u1, v1, v2, v3, v4],
      [w1, w2, w3, w4, x1, x2, x3, x4],

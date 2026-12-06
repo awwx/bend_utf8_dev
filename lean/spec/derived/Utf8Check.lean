@@ -66,8 +66,8 @@ private theorem getLsbD_eq_testBit (cp : UInt32) (i : Nat) :
 
 /-- Expand the 32 input bits into individual tests on the code point. -/
 macro "expand_input_bits" : tactic => `(tactic| (
-  simp only [byteBits, List.ofFn_succ, List.ofFn_zero, Fin.val_zero, Fin.val_succ, Nat.reduceMul, Nat.reduceAdd,
-    BitVec.getMsbD, getLsbD_eq_testBit, Nat.reduceLT, Nat.reduceSub,
+  simp only [codepoint_bits, List.ofFn_succ, List.ofFn_zero, Fin.val_zero, Fin.val_succ,
+    Nat.reduceMul, Nat.reduceAdd, BitVec.getMsbD, getLsbD_eq_testBit, Nat.reduceLT, Nat.reduceSub,
     decide_true, Bool.true_and]))
 
 theorem one_shape (cp : UInt32) :
