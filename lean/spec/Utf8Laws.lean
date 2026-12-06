@@ -386,19 +386,21 @@ This means that the result of our example is {lit}`U+FFFD` followed by
 {lit}`"A"` ({lit}`41`).
 -/
 
--- `longer_not_valid_prefix` is a relation that states that if
--- `subpart` is a prefix of `bytes`, adding one or more of the following
--- bytes from `bytes` to the subpart will not produce a valid sequence
--- prefix.
---
--- By itself this relation doesn't say anything about whether `subpart`
--- itself is a valid prefix, only that no longer prefix of `bytes` is a
--- valid prefix.
+/--
+If {name}`buffer_prefix` is a prefix of {name}`buffer`, true when
+adding one or more of the following bytes from {name}`buffer` to the
+prefix will _not_ produce a valid sequence prefix.
 
-def maximal_subpart.longer_not_valid_prefix (subpart : List UInt8) (bytes : List UInt8) : Prop :=
+Note that this doesn't say whether {name}`buffer_prefix` _itself_ is a
+valid sequence prefix, only that no longer prefix of {name}`buffer` is
+a valid prefix.
+-/
+
+def maximal_subpart.longer_not_valid_prefix
+    (buffer_prefix : List UInt8) (buffer : List UInt8) : Prop :=
   ∀ (c : UInt8) (extra : List UInt8),
-    is_prefix (subpart ++ c :: extra) bytes →
-    ¬ is_valid_sequence_prefix (subpart ++ c :: extra)
+    is_prefix (buffer_prefix ++ c :: extra) buffer →
+    ¬ is_valid_sequence_prefix (buffer_prefix ++ c :: extra)
 
 -- `subpart` is the maximal subpart at the front of the non-empty bytes
 -- `b1 :: more`: a prefix of them that is either a valid sequence prefix
