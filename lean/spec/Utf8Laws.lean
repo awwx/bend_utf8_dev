@@ -110,14 +110,16 @@ def one_byte_shape (cp : UInt32) : Option (List UInt8) :=
   | _ =>
     none
 
--- UTF-8 two-byte shape
---
--- 00000000 00000000 00000xxx yyyyzzzz -> 110xxxyy 10yyzzzz
---
--- Returns the two-byte list if the shape matches, or none otherwise.
---
--- Capacity includes overlong encodings of 0..127; shortest-form
--- validity is separate.
+/-!
+### UTF-8 two-byte shape
+
+{lit}`00000000 00000000 00000xxx yyyyzzzz -> 110xxxyy 10yyzzzz`
+
+Note that this includes overlong encodings of code points {lit}`U+0000`
+through {lit}`U+007F`.
+-/
+
+/-- Return a two-byte list if the shape matches, or none otherwise. -/
 
 def two_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match codepoint_bits cp with
@@ -130,14 +132,16 @@ def two_byte_shape (cp : UInt32) : Option (List UInt8) :=
   | _ =>
     none
 
--- UTF-8 three-byte shape
---
--- 00000000 00000000 wwwwxxxx yyyyzzzz -> 1110wwww 10xxxxyy 10yyzzzz
---
--- Returns the three-byte list if the shape matches, or none otherwise.
---
--- Capacity includes overlong encodings of 0..2047 and encodings of
--- surrogate code points; validity is separate.
+/-!
+### UTF-8 three-byte shape
+
+{lit}`00000000 00000000 wwwwxxxx yyyyzzzz -> 1110wwww 10xxxxyy 10yyzzzz`
+
+Note that this includes overlong encodings of code points {lit}`U+0000`
+through {lit}`U+07FF` and encodings of surrogate code points.
+-/
+
+/-- Return a three-byte list if the shape matches, or none otherwise. -/
 
 def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match codepoint_bits cp with
@@ -151,14 +155,17 @@ def three_byte_shape (cp : UInt32) : Option (List UInt8) :=
   | _ =>
     none
 
--- UTF-8 four-byte shape
---
--- 00000000 000uvvvv wwwwxxxx yyyyzzzz -> 11110uvv 10vvwwww 10xxxxyy 10yyzzzz
---
--- Returns the four-byte list if the shape matches, or none otherwise.
---
--- Capacity includes overlong encodings of 0..65535 and encodings of
--- code point values above U+10FFFF; validity is separate.
+/-!
+### UTF-8 four-byte shape
+
+{lit}`00000000 000uvvvv wwwwxxxx yyyyzzzz -> 11110uvv 10vvwwww 10xxxxyy 10yyzzzz`
+
+Note that this includes overlong encodings of code points
+{lit}`U+0000` through {lit}`U+FFFF` and encodings of code point values
+above {lit}`U+10FFFF`.
+-/
+
+/-- Return a four-byte list if the shape matches, or none otherwise. -/
 
 def four_byte_shape (cp : UInt32) : Option (List UInt8) :=
   match codepoint_bits cp with
