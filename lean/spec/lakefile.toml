@@ -5,3 +5,9 @@ defaultTargets = ["Utf8Spec"]
 [[lean_lib]]
 name = "Utf8Spec"
 roots = ["Utf8Laws", "Utf8Challenge", "derived.Utf8Check"]
+leanOptions = { doc.verso = true }
+
+[[require]]
+name = "verso"
+git = "https://github.com/leanprover/verso.git"
+rev = "v4.35.0"

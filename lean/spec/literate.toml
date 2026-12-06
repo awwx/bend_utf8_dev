@@ -1,0 +1,5 @@
+landing_page = "Utf8Laws"
+docstrings_as_text = true
+
+[[targets]]
+module = "Utf8Laws"

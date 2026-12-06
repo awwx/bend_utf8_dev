@@ -1,10 +1,15 @@
--- UTF-8 specification in core Lean. Laws are definitions of type `Prop`.
--- Bytes are `UInt8` values. Byte shapes operate on `UInt32` values,
--- including values outside the Unicode scalar range.
+/-!
+UTF-8 specification in core Lean. Laws are definitions of type `Prop`.
+Bytes are `UInt8` values. Byte shapes operate on `UInt32` values,
+including values outside the Unicode scalar range.
 
--- ## Bits to bytes helper
+# Bits to bytes helper
+-/
 
--- A bit is a one-bit vector. A byte shape uses eight bits.
+/--
+A bit is a one-bit vector. A byte shape uses eight bits.
+-/
+
 abbrev Bit := BitVec 1
 
 abbrev Bit8 : Type :=

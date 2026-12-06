@@ -5,7 +5,7 @@ import Utf8Laws
 
 namespace Utf8SpecCheck
 
-/-! ## Arithmetic facts about the specified byte shapes -/
+/-! # Arithmetic facts about the specified byte shapes -/
 
 /-- The spec's `bit8_value` as a weighted sum (256 cases, `decide`). -/
 theorem bit8_toNat (b7 b6 b5 b4 b3 b2 b1 b0 : Bit) :
@@ -167,7 +167,7 @@ end Utf8SpecCheck
 
 namespace Utf8Pure
 
-/-! ## Bit conversions and uniqueness of encoding prefixes -/
+/-! # Bit conversions and uniqueness of encoding prefixes -/
 
 theorem bit8_value_sum_proved : bit8_value_sum := by
   unfold bit8_value_sum; decide
@@ -225,7 +225,7 @@ theorem maximal_subpart_unique_proved : maximal_subpart_unique := by
     | cons x e => subst hs; exact (maximal_subpart_lt b1 more s2 x e h2 h1).elim
 
 
-/-! ## Existence: a longest eligible prefix in a finite buffer -/
+/-! # Existence: a longest eligible prefix in a finite buffer -/
 
 private theorem bounded_max (P : Nat → Prop) (bound : Nat)
     (hne : ∃ n, n ≤ bound ∧ P n) :
@@ -382,7 +382,7 @@ theorem decodes_unique_proved : decodes_unique := by
       rw [ih rest1 t2 g1 g2]
 
 
-/-! ## Agreement with Lean's decoder on complete, valid buffers -/
+/-! # Agreement with Lean's decoder on complete, valid buffers -/
 
 private theorem encoding_eq_utf8EncodeChar (c : Char) (seq : List UInt8)
     (h : encoding c.val = some seq) : seq = String.utf8EncodeChar c := by
@@ -426,7 +426,7 @@ theorem decodes_matches_lean_proved : decodes_matches_lean := by
   exact ⟨hdecodes, by simp [hencode]⟩
 
 
-/-! ## Explicit certificates for the decoding examples -/
+/-! # Explicit certificates for the decoding examples -/
 
 -- Discharge a concrete impossible encoding using the four specified shapes.
 macro "exclude_encoding" he:ident : tactic => `(tactic| (
