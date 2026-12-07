@@ -220,7 +220,7 @@ private theorem witness_partition : Partition witnessBytes witnessBuffers := by
 -- A single non-ASCII byte cannot form a complete UTF-8 sequence. When
 -- finalized on its own, it is the only possible maximal subpart.
 private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
-    decodes [b] replacement_char_string := by
+    decodes [b] [replacement_char] := by
   have hnone : ¬ begins_with_valid_sequence [b] := by
     intro ⟨cp, rest, seq, he, hbytes⟩
     rcases Utf8SpecCheck.encoding_cases _ _ he.2 with
@@ -238,18 +238,18 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
       intro ⟨tail, h⟩
       simp at h
     · exact Or.inl ⟨hnone, hv, rfl⟩
-  exact ⟨[], Or.inr ⟨hnone, [b], [], hmax, rfl, rfl⟩, rfl⟩
+  exact ⟨[], Or.inr ⟨[b], [], hmax, rfl, rfl⟩, rfl⟩
 
 private theorem singleton_toString {D : Decoder} (h : utf8_decodes D)
     (b : UInt8) (hb : 128 ≤ b.toNat) :
-    toString D (.buffer [b]) = replacement_char_string :=
+    toString D (.buffer [b]) = [replacement_char] :=
   decodes_unique_proved [b] _ _ (h [[b]]) (decode_non_ascii_singleton b hb)
 
 /-- The split of C2 A9 exposes two independently finalized invalid buffers. -/
 theorem bad_counterexample {D : Decoder} (hnode : node_characterization D) :
     Valid witnessBytes ∧ Partition witnessBytes witnessBuffers ∧
-    toString D (.buffer [0xC2]) = replacement_char_string ∧
-    toString D (.buffer [0xA9]) = replacement_char_string ∧
+    toString D (.buffer [0xC2]) = [replacement_char] ∧
+    toString D (.buffer [0xA9]) = [replacement_char] ∧
     ∃ e : Execution (initial D bad witnessBuffers), ∃ i,
       (e.state i).done = true ∧ (e.state i).output = witnessOutput ∧
       (e.state i).output ≠ witnessBytes := by

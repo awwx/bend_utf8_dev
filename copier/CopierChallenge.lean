@@ -18,8 +18,8 @@ theorem executions_exist (D : Decoder) (p : Program) (bs : List Bytes) :
 
 theorem bad_counterexample {D : Decoder} (hnode : node_characterization D) :
     Valid witnessBytes ∧ Partition witnessBytes witnessBuffers ∧
-    toString D (.buffer [0xC2]) = replacement_char_string ∧
-    toString D (.buffer [0xA9]) = replacement_char_string ∧
+    toString D (.buffer [0xC2]) = [replacement_char] ∧
+    toString D (.buffer [0xA9]) = [replacement_char] ∧
     ∃ e : Execution (initial D bad witnessBuffers), ∃ i,
       (e.state i).done = true ∧ (e.state i).output = witnessOutput ∧
       (e.state i).output ≠ witnessBytes := by sorry

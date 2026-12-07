@@ -453,12 +453,6 @@ def maximal_subpart_unique : Prop :=
 def replacement_char : Char :=
   '\uFFFD'
 
--- U+FFFD REPLACEMENT CHARACTER, as a one-character text.
-
-def replacement_char_string : List Char :=
-  [replacement_char]
-
-
 -- ## Decoding the first code point of a complete buffer
 
 -- These relations are on complete buffers: an incomplete sequence at
@@ -499,8 +493,7 @@ def decodes_first.scalar (bytes : List UInt8)
 def decodes_first.nonempty (b1 : UInt8) (more : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
   decodes_first.scalar (b1 :: more) result ∨
-    (¬ begins_with_valid_sequence (b1 :: more) ∧
-      decodes_first.replaced b1 more result)
+    decodes_first.replaced b1 more result
 
 -- Decoding the first code point of the complete buffer `bytes` gives
 -- `result`: none if `bytes` is empty, otherwise the code point and the
@@ -603,41 +596,39 @@ def decodes_examples : Prop :=
   decodes [194, 169] ['©'] ∧
   -- A lead byte followed by a byte that cannot continue it: the lead
   -- byte is replaced, and "A" decodes afresh.
-  decodes [194, 65] (replacement_char_string ++ ['A']) ∧
+  decodes [194, 65] [replacement_char, 'A'] ∧
   -- C0 is not a valid sequence prefix (it would be overlong), nor is
   -- a lone continuation byte: each is replaced separately.
-  decodes [192, 128] (replacement_char_string ++ replacement_char_string) ∧
+  decodes [192, 128] [replacement_char, replacement_char] ∧
   -- A sequence left unfinished at the end of the buffer is replaced.
-  decodes [194] replacement_char_string ∧
+  decodes [194] [replacement_char] ∧
   -- The second C2 cannot continue the first; it then begins C2 A9.
-  decodes [194, 194, 169] (replacement_char_string ++ ['©']) ∧
+  decodes [194, 194, 169] [replacement_char, '©'] ∧
   -- Valid sequences around a byte that never appears in UTF-8.
-  decodes [72, 194, 169, 255]
-    (['H', '©'] ++ replacement_char_string) ∧
+  decodes [72, 194, 169, 255] ['H', '©', replacement_char] ∧
   -- A three-byte sequence: E2 82 AC is U+20AC.
   decodes [226, 130, 172] ['€'] ∧
   -- A four-byte sequence: F0 9F 98 80 is U+1F600.
   decodes [240, 159, 152, 128] ['😀'] ∧
   -- The two bytes of an unfinished three-byte sequence are one maximal
   -- subpart, so they give one replacement character.
-  decodes [226, 130] replacement_char_string ∧
+  decodes [226, 130] [replacement_char] ∧
   -- The same subpart when the next byte cannot continue it.
-  decodes [226, 130, 65] (replacement_char_string ++ ['A']) ∧
+  decodes [226, 130, 65] [replacement_char, 'A'] ∧
   -- Three bytes of an unfinished four-byte sequence are also one
   -- maximal subpart.
-  decodes [240, 159, 152] replacement_char_string ∧
+  decodes [240, 159, 152] [replacement_char] ∧
   -- The same subpart when the next byte cannot continue it.
-  decodes [240, 159, 152, 65] (replacement_char_string ++ ['A']) ∧
+  decodes [240, 159, 152, 65] [replacement_char, 'A'] ∧
   -- E0 80 would be overlong: E0 must be followed by A0..BF.
   decodes [224, 128, 128]
-    (replacement_char_string ++ replacement_char_string ++ replacement_char_string) ∧
+    [replacement_char, replacement_char, replacement_char] ∧
   -- ED A0 would begin a surrogate: ED must be followed by 80..9F.
   decodes [237, 160, 128]
-    (replacement_char_string ++ replacement_char_string ++ replacement_char_string) ∧
+    [replacement_char, replacement_char, replacement_char] ∧
   -- F4 90 would exceed U+10FFFF: F4 must be followed by 80..8F.
   decodes [244, 144, 128, 128]
-    (replacement_char_string ++ replacement_char_string ++
-     replacement_char_string ++ replacement_char_string)
+    [replacement_char, replacement_char, replacement_char, replacement_char]
 
 
 -- ## Lean's UTF-8 decoder

@@ -204,6 +204,13 @@ private theorem maximal_subpart_is_prefix {b1 : UInt8} {more s : List UInt8}
   · exact ⟨more, rfl⟩
   · exact hp
 
+private theorem maximal_subpart_excludes_valid_sequence
+    {b1 : UInt8} {more s : List UInt8} (h : maximal_subpart b1 more s) :
+    ¬ begins_with_valid_sequence (b1 :: more) := by
+  rcases h with h | h
+  · exact h.1
+  · exact h.1
+
 private theorem maximal_subpart_nonempty {b1 : UInt8} {more s : List UInt8}
     (h : maximal_subpart b1 more s) : s ≠ [] := by
   intro hs
@@ -312,7 +319,7 @@ theorem decodes_first_exists_proved : decodes_first_exists := by
       exact ⟨some (c, rest), Or.inl ⟨c, rest, ⟨seq, he, hs⟩, rfl⟩⟩
     · obtain ⟨s, hs⟩ := maximal_subpart_exists_proved b more h
       obtain ⟨rest, hr⟩ := maximal_subpart_is_prefix hs
-      exact ⟨some (replacement_char, rest), Or.inr ⟨h, s, rest, hs, hr, rfl⟩⟩
+      exact ⟨some (replacement_char, rest), Or.inr ⟨s, rest, hs, hr, rfl⟩⟩
 
 private theorem encoding_nonempty (cp : UInt32) (s : List UInt8)
     (h : encoding cp = some s) : s ≠ [] := by
@@ -324,7 +331,7 @@ private theorem first_progress (bytes : List UInt8) (cp : Char) (rest : List UIn
   cases bytes with
   | nil => cases h
   | cons b more =>
-    rcases h with ⟨c, r, ⟨s, he, hs⟩, hr⟩ | ⟨_, s, r, hmax, hs, hr⟩
+    rcases h with ⟨c, r, ⟨s, he, hs⟩, hr⟩ | ⟨s, r, hmax, hs, hr⟩
     · cases hr
       have hn := encoding_nonempty cp.val s he.2
       have hl := congrArg List.length hs
@@ -355,20 +362,20 @@ theorem decodes_first_empty_proved : decodes_first_empty :=
 
 theorem decodes_first_nonempty_proved : decodes_first_nonempty := by
   intro b1 more result h
-  rcases h with ⟨_, _, _, rfl⟩ | ⟨_, _, _, _, _, rfl⟩ <;> rfl
+  rcases h with ⟨_, _, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;> rfl
 
 theorem decodes_first_unique_proved : decodes_first_unique := by
   intro bytes r1 r2 h1 h2
   cases bytes with
   | nil => exact h1.trans h2.symm
   | cons b1 more =>
-    rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨hn1, s1, rest1, hs1, he1, rfl⟩ <;>
-    rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨hn2, s2, rest2, hs2, he2, rfl⟩
+    rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
+    rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
     · obtain ⟨hc, rfl⟩ :=
         begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
       rw [Char.ext hc]
-    · exact (hn2 ⟨_, _, hb1⟩).elim
-    · exact (hn1 ⟨_, _, hb2⟩).elim
+    · exact (maximal_subpart_excludes_valid_sequence hs2 ⟨_, _, hb1⟩).elim
+    · exact (maximal_subpart_excludes_valid_sequence hs1 ⟨_, _, hb2⟩).elim
     · have := maximal_subpart_unique_proved _ _ _ _ hs1 hs2
       subst this
       rw [List.append_cancel_left (he1.trans he2.symm)]
@@ -471,7 +478,7 @@ private theorem replacement_certificate (b : UInt8) (more s rest : List UInt8)
     (hs : (¬ begins_with_valid_sequence (b :: more)) → maximal_subpart b more s)
     (hn : ¬ begins_with_valid_sequence (b :: more)) :
     decodes_first (b :: more) (some (replacement_char, rest)) :=
-  Or.inr ⟨hn, s, rest, hs hn, heq, rfl⟩
+  Or.inr ⟨s, rest, hs hn, heq, rfl⟩
 
 private theorem example_ascii_A_B : decodes_first [65, 66] (some ('A', [66])) := by
   exact scalar_certificate 'A' [65] [66] (by decide) (by unfold encodes; decide)
