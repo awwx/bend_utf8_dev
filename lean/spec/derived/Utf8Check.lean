@@ -363,23 +363,31 @@ theorem decodes_first_empty_proved : decodes_first_empty :=
 theorem decodes_first_nonempty_is_some_proved :
     decodes_first_nonempty_is_some := by
   intro b1 more result h
-  rcases h with ⟨_, _, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;> rfl
+  cases result with
+  | none => exact h.elim
+  | some _ => rfl
 
 theorem decodes_first_unique_proved : decodes_first_unique := by
   intro bytes r1 r2 h1 h2
   cases bytes with
   | nil => exact h1.trans h2.symm
   | cons b1 more =>
-    rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
-    rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
-    · obtain ⟨hc, rfl⟩ :=
-        begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
-      rw [Char.ext hc]
-    · exact (maximal_subpart_excludes_valid_sequence hs2 ⟨_, _, hb1⟩).elim
-    · exact (maximal_subpart_excludes_valid_sequence hs1 ⟨_, _, hb2⟩).elim
-    · have := maximal_subpart_unique_proved _ _ _ _ hs1 hs2
-      subst this
-      rw [List.append_cancel_left (he1.trans he2.symm)]
+    cases r1 with
+    | none => exact h1.elim
+    | some output1 =>
+      cases r2 with
+      | none => exact h2.elim
+      | some output2 =>
+        rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
+        rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
+        · obtain ⟨hc, rfl⟩ :=
+            begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
+          rw [Char.ext hc]
+        · exact (maximal_subpart_excludes_valid_sequence hs2 ⟨_, _, hb1⟩).elim
+        · exact (maximal_subpart_excludes_valid_sequence hs1 ⟨_, _, hb2⟩).elim
+        · have := maximal_subpart_unique_proved _ _ _ _ hs1 hs2
+          subst this
+          rw [List.append_cancel_left (he1.trans he2.symm)]
 
 theorem decodes_unique_proved : decodes_unique := by
   intro bytes t1 t2 h1 h2

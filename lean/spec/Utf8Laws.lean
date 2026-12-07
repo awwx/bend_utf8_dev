@@ -467,33 +467,33 @@ def replacement_char : Char :=
 --
 -- * the buffer is `subpart` followed by `rest`; and
 --
--- * `result` is the Unicode replacement character and `rest`.
+-- * `output` is the Unicode replacement character and `rest`.
 
--- `bytes` begins with a valid sequence, and `result` is the scalar that
+-- `bytes` begins with a valid sequence, and `output` is the scalar that
 -- it encodes and the bytes after it.
 
 def decodes_first_scalar (bytes : List UInt8)
-    (result : Option (Char × List UInt8)) : Prop :=
+    (output : Char × List UInt8) : Prop :=
   ∃ c : Char, ∃ rest : List UInt8,
     begins_with_encoding_of_scalar bytes c.val rest ∧
-    result = some (c, rest)
+    output = (c, rest)
 
 def decodes_first_replaced (b1 : UInt8) (more : List UInt8)
-    (result : Option (Char × List UInt8)) : Prop :=
+    (output : Char × List UInt8) : Prop :=
   ∃ subpart : List UInt8, ∃ rest : List UInt8,
     maximal_subpart b1 more subpart ∧
     subpart ++ rest = b1 :: more ∧
-    result = some (replacement_char, rest)
+    output = (replacement_char, rest)
 
 -- Decoding the first code point of the non-empty buffer `b1 :: more`
--- gives `result`: the scalar of the valid sequence at the front of the
+-- gives `output`: the scalar of the valid sequence at the front of the
 -- buffer and the bytes after it, or, when the buffer doesn't begin with
--- a valid sequence, the replaced result.
+-- a valid sequence, the replacement character and the remaining bytes.
 
 def decodes_first_nonempty (b1 : UInt8) (more : List UInt8)
-    (result : Option (Char × List UInt8)) : Prop :=
-  decodes_first_scalar (b1 :: more) result ∨
-    decodes_first_replaced b1 more result
+    (output : Char × List UInt8) : Prop :=
+  decodes_first_scalar (b1 :: more) output ∨
+    decodes_first_replaced b1 more output
 
 -- Decoding the first code point of the complete buffer `bytes` gives
 -- `result`: none if `bytes` is empty, otherwise the code point and the
@@ -502,8 +502,10 @@ def decodes_first_nonempty (b1 : UInt8) (more : List UInt8)
 def decodes_first : List UInt8 → Option (Char × List UInt8) → Prop
   | [], result =>
     result = none
-  | b1 :: more, result =>
-    decodes_first_nonempty b1 more result
+  | b1 :: more, some output =>
+    decodes_first_nonempty b1 more output
+  | _ :: _, none =>
+    False
 
 -- Now we add some checks for our definition.
 
