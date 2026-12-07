@@ -10,6 +10,6 @@ def encodeText (text : Text) : List UInt8 :=
 
 /-- A valid file is a complete UTF-8 encoding of some text, possibly empty. -/
 def Valid (bytes : List UInt8) : Prop :=
-  ∃ text : Text, encodes_text bytes text
+  ∃ text : Text, encodes_text text bytes
 
 end Copier

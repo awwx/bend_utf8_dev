@@ -26,7 +26,7 @@ theorem encodeText_append (left right : Text) :
   simp [encodeText, List.flatMap_append]
 
 private theorem encoding_roundtrip {bytes : Bytes} {text : Text}
-    (h : encodes_text bytes text) : decodes bytes text ∧ encodeText text = bytes := by
+    (h : encodes_text text bytes) : decodes bytes text ∧ encodeText text = bytes := by
   induction text generalizing bytes with
   | nil =>
     change bytes = [] at h

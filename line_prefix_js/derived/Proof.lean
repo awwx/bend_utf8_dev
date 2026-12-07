@@ -334,7 +334,7 @@ private theorem encodes_char (c : Char) : encodes ((encoding c.val).getD []) c.v
   · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one, Utf8SpecCheck.two_shape, two,
       Utf8SpecCheck.three_shape, three, Utf8SpecCheck.four_shape, h]
 
-theorem encodeText_valid (text : String) : encodes_text (encodeText text) text.toList := by
+theorem encodeText_valid (text : String) : encodes_text text.toList (encodeText text) := by
   unfold encodeText
   induction text.toList with
   | nil => rfl
@@ -360,7 +360,7 @@ private theorem output_correct (D : Decoder) (node : node_characterization D)
     ∀ decodedText : String, decodes_string bytes decodedText →
       prefix_lines decodedText (String.join writes) ∧
       (writes.map encodeText).flatten = encodeText (String.join writes) ∧
-      encodes_text (writes.map encodeText).flatten (String.join writes).toList := by
+      encodes_text (String.join writes).toList (writes.map encodeText).flatten := by
   have decodedByNode : decodes_string bytes (String.join (emissions D D.start buffers)) := by
     rw [emissions_join, ← partition]
     exact node.1 buffers
@@ -388,7 +388,7 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
       ∀ decodedText : String, decodes_string bytes decodedText →
         prefix_lines decodedText (String.join writes) ∧
         (writes.map encodeText).flatten = encodeText (String.join writes) ∧
-        encodes_text (writes.map encodeText).flatten (String.join writes).toList := by
+        encodes_text (String.join writes).toList (writes.map encodeText).flatten := by
   have correct := output_correct D node bytes buffers chunks (consume true chunks).2
     partition delivery (chunks_correct chunks)
   cases valid_run run with
@@ -415,7 +415,7 @@ theorem correct_at_exit (D : Decoder) (node : node_characterization D)
     ∀ decodedText : String, decodes_string bytes decodedText →
       prefix_lines decodedText runtime.output ∧
       (runtime.completedWrites.map encodeText).flatten = encodeText runtime.output ∧
-      encodes_text (runtime.completedWrites.map encodeText).flatten runtime.output.toList := by
+      encodes_text runtime.output.toList (runtime.completedWrites.map encodeText).flatten := by
   cases valid_run run with
   | start => cases idle
   | reading => cases idle

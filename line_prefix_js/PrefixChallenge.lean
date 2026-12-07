@@ -31,7 +31,7 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
       ∀ decodedText : String, decodes_string bytes decodedText →
         prefix_lines decodedText (String.join writes) ∧
         (writes.map encodeText).flatten = encodeText (String.join writes) ∧
-        encodes_text (writes.map encodeText).flatten (String.join writes).toList := by sorry
+        encodes_text (String.join writes).toList (writes.map encodeText).flatten := by sorry
 
 /-- At exit the output has closed and all submitted writes have completed in order. -/
 theorem correct_at_exit (D : Decoder) (node : node_characterization D)
@@ -46,7 +46,7 @@ theorem correct_at_exit (D : Decoder) (node : node_characterization D)
     ∀ decodedText : String, decodes_string bytes decodedText →
       prefix_lines decodedText runtime.output ∧
       (runtime.completedWrites.map encodeText).flatten = encodeText runtime.output ∧
-      encodes_text (runtime.completedWrites.map encodeText).flatten runtime.output.toList := by sorry
+      encodes_text runtime.output.toList (runtime.completedWrites.map encodeText).flatten := by sorry
 
 /-- Every valid finite execution prefix can be extended to a finished run. -/
 theorem can_finish (chunks : List String) (script : List Step) (runtime : Runtime Bool)

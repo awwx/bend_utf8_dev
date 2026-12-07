@@ -607,19 +607,20 @@ for valid buffers.
 -- A complete, valid encoding consists of one valid byte sequence per
 -- character, in order, with no bytes left over.
 
-def encodes_text (bytes : List UInt8) : List Char → Prop
-  | [] => bytes = []
+def encodes_text (text : List Char) (buffer : List UInt8) : Prop :=
+  match text with
+  | [] => buffer = []
   | c :: more =>
     ∃ seq rest : List UInt8,
       encodes seq c.val ∧
-      seq ++ rest = bytes ∧
-      encodes_text rest more
+      seq ++ rest = buffer ∧
+      encodes_text more rest
 
 -- Lean's decoder and our specification agree on complete, valid buffers.
 
 def decodes_matches_lean : Prop :=
   ∀ (bytes : List UInt8) (text : List Char),
-    encodes_text bytes text →
+    encodes_text text bytes →
     decodes bytes text ∧ (bytes.toByteArray.utf8Decode?).map Array.toList = some text
 
 

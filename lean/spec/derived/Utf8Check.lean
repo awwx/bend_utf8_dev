@@ -482,7 +482,7 @@ private theorem encoding_eq_utf8EncodeChar (c : Char) (seq : List UInt8)
     simp only [Nat.add_comm 128]
 
 private theorem encodes_text_agrees (bytes : List UInt8) (text : List Char)
-    (h : encodes_text bytes text) : decodes bytes text ∧ bytes.toByteArray = text.utf8Encode := by
+    (h : encodes_text text bytes) : decodes bytes text ∧ bytes.toByteArray = text.utf8Encode := by
   induction text generalizing bytes with
   | nil =>
     change bytes = [] at h
