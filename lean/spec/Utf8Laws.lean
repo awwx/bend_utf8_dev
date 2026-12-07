@@ -546,53 +546,47 @@ def exactly_one_decoding : Prop :=
   ∀ bytes : List UInt8,
     ∃! text : List Char, decodes bytes text
 
--- Bytes in hex: 65 = 0x41 "A", 66 = 0x42 "B", 72 = 0x48 "H",
--- 128 = 0x80, 130 = 0x82, 144 = 0x90, 152 = 0x98, 159 = 0x9F,
--- 160 = 0xA0, 169 = 0xA9, 172 = 0xAC, 192 = 0xC0, 194 = 0xC2,
--- 224 = 0xE0, 226 = 0xE2, 237 = 0xED, 240 = 0xF0, 244 = 0xF4,
--- 255 = 0xFF.
-
 def decodes_examples : Prop :=
   -- Nothing to decode.
   decodes [] [] ∧
   -- One-byte sequences.
-  decodes [65, 66] ['A', 'B'] ∧
+  decodes [0x41, 0x42] ['A', 'B'] ∧
   -- A two-byte sequence: C2 A9 is U+00A9.
-  decodes [194, 169] ['©'] ∧
+  decodes [0xC2, 0xA9] ['©'] ∧
   -- A lead byte followed by a byte that cannot continue it: the lead
   -- byte is replaced, and "A" decodes afresh.
-  decodes [194, 65] [replacement_char, 'A'] ∧
+  decodes [0xC2, 0x41] [replacement_char, 'A'] ∧
   -- C0 is not a valid sequence prefix (it would be overlong), nor is
   -- a lone continuation byte: each is replaced separately.
-  decodes [192, 128] [replacement_char, replacement_char] ∧
+  decodes [0xC0, 0x80] [replacement_char, replacement_char] ∧
   -- A sequence left unfinished at the end of the buffer is replaced.
-  decodes [194] [replacement_char] ∧
+  decodes [0xC2] [replacement_char] ∧
   -- The second C2 cannot continue the first; it then begins C2 A9.
-  decodes [194, 194, 169] [replacement_char, '©'] ∧
+  decodes [0xC2, 0xC2, 0xA9] [replacement_char, '©'] ∧
   -- Valid sequences around a byte that never appears in UTF-8.
-  decodes [72, 194, 169, 255] ['H', '©', replacement_char] ∧
+  decodes [0x48, 0xC2, 0xA9, 0xFF] ['H', '©', replacement_char] ∧
   -- A three-byte sequence: E2 82 AC is U+20AC.
-  decodes [226, 130, 172] ['€'] ∧
+  decodes [0xE2, 0x82, 0xAC] ['€'] ∧
   -- A four-byte sequence: F0 9F 98 80 is U+1F600.
-  decodes [240, 159, 152, 128] ['😀'] ∧
+  decodes [0xF0, 0x9F, 0x98, 0x80] ['😀'] ∧
   -- The two bytes of an unfinished three-byte sequence are one maximal
   -- subpart, so they give one replacement character.
-  decodes [226, 130] [replacement_char] ∧
+  decodes [0xE2, 0x82] [replacement_char] ∧
   -- The same subpart when the next byte cannot continue it.
-  decodes [226, 130, 65] [replacement_char, 'A'] ∧
+  decodes [0xE2, 0x82, 0x41] [replacement_char, 'A'] ∧
   -- Three bytes of an unfinished four-byte sequence are also one
   -- maximal subpart.
-  decodes [240, 159, 152] [replacement_char] ∧
+  decodes [0xF0, 0x9F, 0x98] [replacement_char] ∧
   -- The same subpart when the next byte cannot continue it.
-  decodes [240, 159, 152, 65] [replacement_char, 'A'] ∧
+  decodes [0xF0, 0x9F, 0x98, 0x41] [replacement_char, 'A'] ∧
   -- E0 80 would be overlong: E0 must be followed by A0..BF.
-  decodes [224, 128, 128]
+  decodes [0xE0, 0x80, 0x80]
     [replacement_char, replacement_char, replacement_char] ∧
   -- ED A0 would begin a surrogate: ED must be followed by 80..9F.
-  decodes [237, 160, 128]
+  decodes [0xED, 0xA0, 0x80]
     [replacement_char, replacement_char, replacement_char] ∧
   -- F4 90 would exceed U+10FFFF: F4 must be followed by 80..8F.
-  decodes [244, 144, 128, 128]
+  decodes [0xF4, 0x90, 0x80, 0x80]
     [replacement_char, replacement_char, replacement_char, replacement_char]
 
 
