@@ -438,29 +438,11 @@ def exactly_one_maximal_subpart : Prop :=
 
 
 /-!
-# Unicode replacement character
+# Decoding the first scalar of a complete buffer
+
+These relations are on complete buffers: an incomplete sequence at
+the end of the buffer results in a replacement character.
 -/
-
-def replacement_char : Char :=
-  '\uFFFD'
-
--- ## Decoding the first code point of a complete buffer
-
--- These relations are on complete buffers: an incomplete sequence at
--- the end of the buffer results in a replacement character.
-
--- For a non-empty buffer that doesn't begin with a valid sequence,
--- `decodes_first_replaced` relates `buffer` to `output` when there
--- are `subpart` and `rest` such that:
---
--- * `subpart` is the maximal subpart at the front of the buffer;
---
--- * the buffer is `subpart` followed by `rest`; and
---
--- * `output` is the Unicode replacement character and `rest`.
-
--- `bytes` begins with a valid sequence, and `output` is the scalar that
--- it encodes and the bytes after it.
 
 /-- The output decodes the first scalar from the input {name}`buffer`:
 the decoded character and the remainder of the buffer following the
@@ -471,6 +453,10 @@ def decodes_first_scalar (buffer : List UInt8)
   ∃ c : Char, ∃ rest : List UInt8,
     begins_with_encoding_of_scalar buffer c.val rest ∧
     output = (c, rest)
+
+/-- The Unicode replacement character. -/
+
+def replacement_char : Char := '\uFFFD'
 
 /-- The output decodes an invalid sequence at the beginning of the
 buffer: the Unicode replacement character, and the remainder of the
