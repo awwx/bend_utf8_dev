@@ -295,45 +295,30 @@ def begins_with_valid_sequence (buffer : List UInt8) : Prop :=
     begins_with_encoding_of_scalar buffer scalar rest
 
 /-!
-# Valid sequence prefix
+# Incomplete sequence
 
-A "valid sequence prefix" is one or more bytes that begin a valid
-sequence (or could begin a valid sequence): there exists zero or
-more bytes which when added to them make a valid sequence.
-
-The empty list is not a valid sequence prefix; a valid sequence is
-also a valid sequence prefix.
-
-Later we may find out that the actual input doesn't describe a valid
-sequence, so this says that if we've only seen these bytes so far,
-they _could_ be the start of a legal encoding (including being
-itself a complete valid sequence).
+An incomplete sequence is one or more bytes that can be completed
+to a valid UTF-8 sequence by appending at least one byte. For example,
+{lit}`C2` is incomplete because {lit}`C2 A9` encodes {lit}`U+00A9`.
 -/
 
-/-- True when the bytes are a valid sequence prefix. -/
+/-- True when the bytes form a nonempty, proper prefix of a valid
+UTF-8 sequence. -/
 
-def is_valid_sequence_prefix : List UInt8 → Prop
+def is_incomplete_sequence : List UInt8 → Prop
   | [] =>
     False
   | b1 :: more =>
-    ∃ rest : List UInt8,
-      is_valid_sequence ((b1 :: more) ++ rest)
+    ∃ (next : UInt8) (rest : List UInt8),
+      is_valid_sequence ((b1 :: more) ++ (next :: rest))
 
-/-!
-While a non-valid sequence can sometimes become a valid sequence by
-adding more bytes (i.e. to complete the sequence), a non-empty
-sequence of bytes that is not a valid sequence _prefix_ cannot
-become a valid prefix by adding more bytes.
--/
+/-- *_LAW_*: If appending bytes to a nonempty sequence gives an
+incomplete sequence, the original sequence was already incomplete. -/
 
-/-- *_LAW_*: A non-empty prefix which is not a valid sequence prefix
-remains an invalid prefix no matter what bytes might be added to
-it. -/
-
-def not_valid_sequence_prefix_extended : Prop :=
+def not_incomplete_sequence_extended : Prop :=
   ∀ (b1 : UInt8) (more extra : List UInt8),
-    ¬ is_valid_sequence_prefix (b1 :: more) →
-    ¬ is_valid_sequence_prefix ((b1 :: more) ++ extra)
+    ¬ is_incomplete_sequence (b1 :: more) →
+    ¬ is_incomplete_sequence ((b1 :: more) ++ extra)
 
 /-!
 # Maximal subpart of an ill-formed subsequence
@@ -350,76 +335,69 @@ U+FFFD, but doesn't follow the maximal subpart approach.
 Where the bytes being decoded do not begin with a valid sequence, the
 "maximal subpart" at their front is the run of bytes replaced by one
 U+FFFD.  The Unicode Standard (§3.9) defines it as the longest prefix
-that is either a valid sequence prefix or a single byte.
+that is either an incomplete sequence or a single byte.
 
 So it is either:
 
-* the first byte alone, when it is not a valid sequence prefix; or,
+* the first byte alone, when it cannot start a multi-byte sequence
 
-* when the first byte is a valid sequence prefix, the longest run of
-  bytes at the front that is also a valid sequence prefix.
-
-In the second case the prefix stops short of a whole sequence: either
-the input ends after it, or the next byte is not a valid extension.
+* when the first byte can start a multi-byte sequence, the longest
+  incomplete sequence at the front of the buffer
 
 Consider an example where we have input bytes {lit}`F0 9F 98 41`.
 
-First we see {lit}`F0`.  By itself it is not a valid sequence, but it
-is a valid sequence prefix, so we can't tell yet whether the input
-begins with a valid sequence or not.
+First we see {lit}`F0`, an incomplete sequence. We need more bytes
+to tell whether the input begins with a valid sequence.
 
 The same holds when we see {lit}`F0 9F` and then {lit}`F0 9F 98`: each
-is a valid sequence prefix ({lit}`F0 9F 98 80` would be
-{lit}`U+1F600`), but not yet a whole sequence.
+is an incomplete sequence ({lit}`F0 9F 98 80` would encode
+{lit}`U+1F600`).
 
 The next byte, {lit}`41`, cannot continue {lit}`F0 9F 98`, so only
 when we see {lit}`41` do we know that the input does not begin with a
 valid sequence.
 
 And yet because we don't know how the bad bytes came about, it's
-possible that {lit}`41` is valid input in its own right.  Thus Unicode
-defines the "maximal subpart" to be _only_ the longest valid sequence
-prefix (when the first byte is a valid sequence prefix), not including
-the byte that showed the prefix could not be completed.  The next
-byte, {lit}`41` in our example, is decoded fresh.
+possible that {lit}`41` is valid input in its own right. The maximal
+subpart ends after {lit}`F0 9F 98`, and {lit}`41` is decoded fresh.
 
 This means that the result of our example is {lit}`U+FFFD` followed by
 {lit}`"A"` ({lit}`41`).
 -/
 
 /-- The first case for a maximal subpart: the buffer is nonempty and
-doesn't begin with either a valid sequence or a valid sequence prefix.
-The maximal subpart is then the first byte alone. -/
+doesn't begin with a valid sequence, and its first byte cannot start
+a multi-byte sequence. The maximal subpart is the first byte alone. -/
 
 def maximal_subpart_single_byte (subpart buffer : List UInt8) : Prop :=
   match buffer with
   | [] => False
   | b1 :: _ =>
     ¬ begins_with_valid_sequence buffer ∧
-    ¬ is_valid_sequence_prefix [b1] ∧
+    ¬ is_incomplete_sequence [b1] ∧
     subpart = [b1]
 
 /-- The second case for a maximal subpart: the buffer doesn't begin
-with a valid sequence but does begin with a valid sequence prefix.  We
-take the longest valid sequence prefix as the maximal subpart. -/
+with a valid sequence. We take the longest incomplete sequence at
+the front of the buffer as the maximal subpart. -/
 
-def maximal_subpart_sequence_prefix (subpart buffer : List UInt8) :
+def maximal_subpart_incomplete_sequence (subpart buffer : List UInt8) :
     Prop :=
   ¬ begins_with_valid_sequence buffer ∧
   is_prefix subpart buffer ∧
-  is_valid_sequence_prefix subpart ∧
+  is_incomplete_sequence subpart ∧
   ∀ (another_subpart_byte : UInt8) (more_subpart_bytes : List UInt8),
     let longer_subpart :=
       subpart ++ (another_subpart_byte :: more_subpart_bytes)
     is_prefix longer_subpart buffer →
-    ¬ is_valid_sequence_prefix longer_subpart
+    ¬ is_incomplete_sequence longer_subpart
 
 /-- The maximal subpart at the front of a non-empty buffer that does
 not begin with a valid sequence. -/
 
 def maximal_subpart (subpart buffer : List UInt8) : Prop :=
   maximal_subpart_single_byte subpart buffer ∨
-  maximal_subpart_sequence_prefix subpart buffer
+  maximal_subpart_incomplete_sequence subpart buffer
 
 /-!
 Now we'll check our definition of "maximal subpart".
@@ -556,7 +534,7 @@ def decodes_examples : Prop :=
   -- A lead byte followed by a byte that cannot continue it: the lead
   -- byte is replaced, and "A" decodes afresh.
   decodes [0xC2, 0x41] [replacement_char, 'A'] ∧
-  -- C0 is not a valid sequence prefix (it would be overlong), nor is
+  -- C0 cannot start a valid sequence (it would be overlong), nor can
   -- a lone continuation byte: each is replaced separately.
   decodes [0xC0, 0x80] [replacement_char, replacement_char] ∧
   -- A sequence left unfinished at the end of the buffer is replaced.

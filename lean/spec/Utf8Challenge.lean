@@ -12,7 +12,7 @@ theorem is_surrogate_code_point_examples_proved : is_surrogate_code_point_exampl
 theorem is_unicode_scalar_matches_char_proved : is_unicode_scalar_matches_char := by sorry
 theorem begins_with_encoding_of_scalar_unique_proved :
     begins_with_encoding_of_scalar_unique := by sorry
-theorem not_valid_sequence_prefix_extended_proved : not_valid_sequence_prefix_extended := by sorry
+theorem not_incomplete_sequence_extended_proved : not_incomplete_sequence_extended := by sorry
 theorem exactly_one_maximal_subpart_proved :
     exactly_one_maximal_subpart := by sorry
 theorem exactly_one_first_decoding_proved : exactly_one_first_decoding := by sorry

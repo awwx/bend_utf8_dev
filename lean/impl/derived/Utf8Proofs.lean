@@ -26,7 +26,7 @@ EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
 SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
   is_surrogate_code_point_examples_proved
   begins_with_encoding_of_scalar_unique_proved
-  not_valid_sequence_prefix_extended_proved exactly_one_maximal_subpart_proved
+  not_incomplete_sequence_extended_proved exactly_one_maximal_subpart_proved
   exactly_one_first_decoding_proved exactly_one_decoding_proved
   decodes_first_none_iff_empty_proved
   decodes_examples_proved
@@ -37,7 +37,7 @@ STREAMING
 
 SUPPORTING LEMMAS
   table:   encodes_iff (encodes seq cp <-> isVS seq ∧ cp = cpOf seq),
-           isVS_iff (is_valid_sequence), isVSP_iff (is_valid_sequence_prefix),
+           isVS_iff (is_valid_sequence), is_incomplete_sequence_iff,
            encodes_one/two/three/four (ranges + shift/mask value per length),
            is_unicode_scalar_iff (toNat form), cpOf_one..four (toNat form),
            secondOk_iff, isCont_iff, isLead1..4_iff, lead1_not..lead3_not, isVS_isVSP, isVSP_prefix, isVS_not_proper,
@@ -69,12 +69,24 @@ namespace Utf8Pure
 theorem isVS_iff (seq : List UInt8) : is_valid_sequence seq ↔ isVS seq = true :=
   ⟨fun ⟨_, h⟩ => (isVS_of_encodes _ _ h).1, fun h => ⟨_, encodes_of_isVS _ h⟩⟩
 
-theorem isVSP_iff (l : List UInt8) : is_valid_sequence_prefix l ↔ isVSP l = true := by
+theorem is_incomplete_sequence_iff (l : List UInt8) :
+    is_incomplete_sequence l ↔ isVSP l = true ∧ isVS l = false := by
   cases l with
-  | nil => simp [is_valid_sequence_prefix, isVSP]
+  | nil => simp [is_incomplete_sequence, isVSP]
   | cons b more =>
-    simp only [is_valid_sequence_prefix, isVS_iff]
-    exact ⟨fun ⟨r, h⟩ => isVSP_of_isVS_append _ r (by simp) h, fun h => isVSP_extends _ h⟩
+    simp only [is_incomplete_sequence, isVS_iff]
+    constructor
+    · rintro ⟨next, rest, h⟩
+      refine ⟨isVSP_of_isVS_append _ _ (by simp) h, Bool.eq_false_iff.mpr ?_⟩
+      intro hv
+      have he := isVS_not_proper (b :: more) next rest hv
+      rw [isVS_isVSP _ h] at he
+      cases he
+    · rintro ⟨hp, hv⟩
+      obtain ⟨rest, h⟩ := isVSP_extends _ hp
+      cases rest with
+      | nil => simp [hv] at h
+      | cons next tail => exact ⟨next, tail, h⟩
 
 theorem isVSP_prefix (l m : List UInt8) (hne : l ≠ []) (h : isVSP (l ++ m) = true) :
     isVSP l = true := by
@@ -109,13 +121,14 @@ theorem df_replaced (b1 : UInt8) (more s rest : List UInt8) (hs : s ++ rest = b1
     rw [hno seq rest' eq] at this; cases this.1
   refine decodes_first_some_iff.mpr (Or.inr ⟨s, rest, ?_, hs, rfl⟩)
   have hmax : ∀ c extra, is_prefix (s ++ c :: extra) (b1 :: more) →
-      ¬ is_valid_sequence_prefix (s ++ c :: extra) := by
+      ¬ is_incomplete_sequence (s ++ c :: extra) := by
     intro c extra hp
-    rw [isVSP_iff, hlong c extra hp]
+    rw [is_incomplete_sequence_iff, hlong c extra hp]
     simp
   rcases hv with hv | rfl
-  · exact Or.inr ⟨hn, ⟨rest, hs⟩, (isVSP_iff _).mpr hv, hmax⟩
-  · by_cases hb : is_valid_sequence_prefix [b1]
+  · exact Or.inr ⟨hn, ⟨rest, hs⟩, (is_incomplete_sequence_iff _).mpr
+      ⟨hv, hno s rest hs⟩, hmax⟩
+  · by_cases hb : is_incomplete_sequence [b1]
     · exact Or.inr ⟨hn, ⟨rest, hs⟩, hb, hmax⟩
     · exact Or.inl ⟨hn, hb, rfl⟩
 

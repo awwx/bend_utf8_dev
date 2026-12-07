@@ -193,10 +193,13 @@ theorem begins_with_encoding_of_scalar_unique_proved :
   obtain ⟨rfl, rfl⟩ := Utf8SpecCheck.encoding_front cp1 cp2 s1 s2 r1 r2 e1.2 e2.2 (h1.trans h2.symm)
   exact ⟨rfl, List.append_cancel_left (h1.trans h2.symm)⟩
 
-theorem not_valid_sequence_prefix_extended_proved : not_valid_sequence_prefix_extended := by
-  intro b more extra h ⟨rest, hr⟩
+theorem not_incomplete_sequence_extended_proved : not_incomplete_sequence_extended := by
+  intro b more extra h ⟨next, rest, hr⟩
   apply h
-  exact ⟨extra ++ rest, by simpa [List.append_assoc] using hr⟩
+  cases extra with
+  | nil => exact ⟨next, rest, by simpa using hr⟩
+  | cons c tail =>
+    exact ⟨c, tail ++ next :: rest, by simpa [List.append_assoc] using hr⟩
 
 private theorem maximal_subpart_is_prefix {b1 : UInt8} {more s : List UInt8}
     (h : maximal_subpart s (b1 :: more)) : is_prefix s (b1 :: more) := by
@@ -228,7 +231,7 @@ theorem maximal_subpart_lt (b1 : UInt8) (more s : List UInt8) (x : UInt8) (e : L
     simp only [List.length_append, List.length_cons, List.length_nil] at hlen
     omega
   · rcases h1 with ⟨_, hn, rfl⟩ | ⟨_, _, _, hmax⟩
-    · exact not_valid_sequence_prefix_extended_proved b1 [] (x :: e) hn hv
+    · exact not_incomplete_sequence_extended_proved b1 [] (x :: e) hn hv
     · exact hmax x e hp hv
 
 private theorem maximal_subparts_eq {b1 : UInt8} {more s1 s2 : List UInt8}
@@ -287,9 +290,9 @@ theorem exactly_one_maximal_subpart_proved :
   suffices ∃ s, maximal_subpart s (b :: more) by
     obtain ⟨s, hs⟩ := this
     exact ExistsUnique.intro s hs (fun _ h => maximal_subparts_eq h hs)
-  by_cases hb : is_valid_sequence_prefix [b]
+  by_cases hb : is_incomplete_sequence [b]
   · let P := fun n => ∃ s : List UInt8, s.length = n ∧ is_prefix s (b :: more) ∧
-      is_valid_sequence_prefix s
+      is_incomplete_sequence s
     have hne : ∃ n, n ≤ (b :: more).length ∧ P n :=
       ⟨1, by simp, [b], rfl, ⟨more, rfl⟩, hb⟩
     obtain ⟨n, _, ⟨s, hs, hp, hv⟩, hm⟩ := bounded_max P (b :: more).length hne
@@ -546,10 +549,10 @@ private theorem example_lead_then_ascii : decodes_first [194, 65] (some (replace
   apply replacement_certificate 194 [65] [194] [65] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[65], rfl⟩, ?_, ?_⟩
-    · exact ⟨[128], 128, by unfold encodes; decide⟩
+    · exact ⟨128, [], 128, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -559,7 +562,7 @@ private theorem example_overlong_lead : decodes_first [192, 128] (some (replacem
   apply replacement_certificate 192 [128] [192] [128] rfl
   · intro hn
     refine Or.inl ⟨hn, ?_, rfl⟩
-    intro ⟨suffix, cp, he⟩
+    intro ⟨next, suffix, cp, he⟩
     exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -567,7 +570,7 @@ private theorem example_continuation : decodes_first [128] (some (replacement_ch
   apply replacement_certificate 128 [] [128] [] rfl
   · intro hn
     refine Or.inl ⟨hn, ?_, rfl⟩
-    intro ⟨suffix, cp, he⟩
+    intro ⟨next, suffix, cp, he⟩
     exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -575,10 +578,10 @@ private theorem example_unfinished_two : decodes_first [194] (some (replacement_
   apply replacement_certificate 194 [] [194] [] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[], rfl⟩, ?_, ?_⟩
-    · exact ⟨[128], 128, by unfold encodes; decide⟩
+    · exact ⟨128, [], 128, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -586,10 +589,10 @@ private theorem example_restarted_two : decodes_first [194, 194, 169] (some (rep
   apply replacement_certificate 194 [194, 169] [194] [194, 169] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[194, 169], rfl⟩, ?_, ?_⟩
-    · exact ⟨[128], 128, by unfold encodes; decide⟩
+    · exact ⟨128, [], 128, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -601,7 +604,7 @@ private theorem example_bad_byte : decodes_first [255] (some (replacement_char, 
   apply replacement_certificate 255 [] [255] [] rfl
   · intro hn
     refine Or.inl ⟨hn, ?_, rfl⟩
-    intro ⟨suffix, cp, he⟩
+    intro ⟨next, suffix, cp, he⟩
     exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -613,10 +616,10 @@ private theorem example_unfinished_three : decodes_first [226, 130] (some (repla
   apply replacement_certificate 226 [130] [226, 130] [] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[], rfl⟩, ?_, ?_⟩
-    · exact ⟨[172], 8364, by unfold encodes; decide⟩
+    · exact ⟨172, [], 8364, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -624,10 +627,10 @@ private theorem example_three_then_ascii : decodes_first [226, 130, 65] (some (r
   apply replacement_certificate 226 [130, 65] [226, 130] [65] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[65], rfl⟩, ?_, ?_⟩
-    · exact ⟨[172], 8364, by unfold encodes; decide⟩
+    · exact ⟨172, [], 8364, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -635,10 +638,10 @@ private theorem example_unfinished_four : decodes_first [240, 159, 152] (some (r
   apply replacement_certificate 240 [159, 152] [240, 159, 152] [] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[], rfl⟩, ?_, ?_⟩
-    · exact ⟨[128], 128512, by unfold encodes; decide⟩
+    · exact ⟨128, [], 128512, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -646,10 +649,10 @@ private theorem example_four_then_ascii : decodes_first [240, 159, 152, 65] (som
   apply replacement_certificate 240 [159, 152, 65] [240, 159, 152] [65] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[65], rfl⟩, ?_, ?_⟩
-    · exact ⟨[128], 128512, by unfold encodes; decide⟩
+    · exact ⟨128, [], 128512, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -657,10 +660,10 @@ private theorem example_overlong_three : decodes_first [224, 128, 128] (some (re
   apply replacement_certificate 224 [128, 128] [224] [128, 128] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[128, 128], rfl⟩, ?_, ?_⟩
-    · exact ⟨[160, 128], 2048, by unfold encodes; decide⟩
+    · exact ⟨160, [128], 2048, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -668,7 +671,7 @@ private theorem example_two_continuations : decodes_first [128, 128] (some (repl
   apply replacement_certificate 128 [128] [128] [128] rfl
   · intro hn
     refine Or.inl ⟨hn, ?_, rfl⟩
-    intro ⟨suffix, cp, he⟩
+    intro ⟨next, suffix, cp, he⟩
     exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -676,10 +679,10 @@ private theorem example_surrogate : decodes_first [237, 160, 128] (some (replace
   apply replacement_certificate 237 [160, 128] [237] [160, 128] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[160, 128], rfl⟩, ?_, ?_⟩
-    · exact ⟨[128, 128], 53248, by unfold encodes; decide⟩
+    · exact ⟨128, [128], 53248, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -687,7 +690,7 @@ private theorem example_surrogate_tail : decodes_first [160, 128] (some (replace
   apply replacement_certificate 160 [128] [160] [128] rfl
   · intro hn
     refine Or.inl ⟨hn, ?_, rfl⟩
-    intro ⟨suffix, cp, he⟩
+    intro ⟨next, suffix, cp, he⟩
     exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -695,10 +698,10 @@ private theorem example_above_unicode : decodes_first [244, 144, 128, 128] (some
   apply replacement_certificate 244 [144, 128, 128] [244] [144, 128, 128] rfl
   · intro hn
     refine Or.inr ⟨hn, ⟨[144, 128, 128], rfl⟩, ?_, ?_⟩
-    · exact ⟨[128, 128, 128], 1048576, by unfold encodes; decide⟩
+    · exact ⟨128, [128, 128], 1048576, by unfold encodes; decide⟩
     · intro c extra
       dsimp only
-      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+      intro ⟨tail, htail⟩ ⟨next, suffix, cp, he⟩
       exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
@@ -706,7 +709,7 @@ private theorem example_above_unicode_tail : decodes_first [144, 128, 128] (some
   apply replacement_certificate 144 [128, 128] [144] [128, 128] rfl
   · intro hn
     refine Or.inl ⟨hn, ?_, rfl⟩
-    intro ⟨suffix, cp, he⟩
+    intro ⟨next, suffix, cp, he⟩
     exclude_encoding he
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he

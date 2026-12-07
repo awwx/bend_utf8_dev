@@ -38,8 +38,7 @@ def isVS : List UInt8 → Bool
   | [b1, b2, b3, b4] => isLead4 b1 && secondOk b1 b2 && isCont b3 && isCont b4
   | _ => false
 
-/-- Valid sequence prefix (equivalent to the spec's
-`is_valid_sequence_prefix`, see `isVSP_iff`). -/
+/-- A nonempty prefix of a valid sequence, allowing the complete sequence. -/
 def isVSP : List UInt8 → Bool
   | [b1] => isLead1 b1 || isLead2 b1 || isLead3 b1 || isLead4 b1
   | [b1, b2] => (isLead2 b1 || isLead3 b1 || isLead4 b1) && secondOk b1 b2
