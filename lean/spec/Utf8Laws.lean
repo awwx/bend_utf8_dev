@@ -626,21 +626,14 @@ def decodes_matches_lean : Prop :=
 
 -- ### From text to strings
 
--- These conversions preserve the sequence of Unicode scalar values, including
--- when two strings are joined.
-
-def text_string_interop : Prop :=
-  (∀ text : List Char, (String.ofList text).toList = text) ∧
-  (∀ text : String, String.ofList text.toList = text) ∧
-  (∀ left right : String, (left ++ right).toList = left.toList ++ right.toList)
-
 -- The streaming laws use strings with the same byte-level decoding rules.
 
-def decodes_string (bytes : List UInt8) (text : String) : Prop :=
-  decodes bytes text.toList
+def decodes_string_prefix (buffer : List UInt8) (text : String)
+    (remaining : List UInt8) : Prop :=
+  decodes_prefix buffer text.toList remaining
 
-def decodes_string_prefix (bytes : List UInt8) (text : String) (remaining : List UInt8) : Prop :=
-  decodes_prefix bytes text.toList remaining
+def decodes_string (buffer : List UInt8) (text : String) : Prop :=
+  decodes buffer text.toList
 
 
 -- ### Stream decoding

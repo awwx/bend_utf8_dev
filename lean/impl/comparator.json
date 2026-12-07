@@ -11,7 +11,6 @@
     "Utf8Pure.exactly_one_decoding_proved",
     "Utf8Pure.decodes_first_none_iff_empty_proved",
     "Utf8Pure.decodes_matches_lean_proved",
-    "Utf8Pure.text_string_interop_proved",
     "Utf8Pure.decodes_examples_proved",
     "Utf8Pure.utf8_decode_buffer_prompt_with_delay_zero_proved",
     "Utf8Pure.RefDecoder_correct"

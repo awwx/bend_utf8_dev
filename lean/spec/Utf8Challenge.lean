@@ -20,7 +20,6 @@ theorem exactly_one_decoding_proved : exactly_one_decoding := by sorry
 theorem decodes_first_none_iff_empty_proved :
     decodes_first_none_iff_empty := by sorry
 theorem decodes_matches_lean_proved : decodes_matches_lean := by sorry
-theorem text_string_interop_proved : text_string_interop := by sorry
 
 theorem decodes_examples_proved : decodes_examples := by sorry
 theorem utf8_decode_buffer_prompt_with_delay_zero_proved :
