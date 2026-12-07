@@ -268,7 +268,7 @@ def is_prefix (pre : List UInt8) (buffer : List UInt8) : Prop :=
 /-- True when {name}`buffer` begins with a valid sequence that encodes
 {name}`scalar`, and {name}`rest` is the bytes after it. -/
 
-def begins_with_scalar
+def begins_with_encoding_of_scalar
     (buffer : List UInt8) (scalar : UInt32) (rest : List UInt8) : Prop :=
   ∃ seq : List UInt8,
     encodes seq scalar ∧
@@ -282,15 +282,15 @@ def begins_with_scalar_unique : Prop :=
   ∀ (bytes : List UInt8)
     (scalar1 : UInt32) (rest1 : List UInt8)
     (scalar2 : UInt32) (rest2 : List UInt8),
-    begins_with_scalar bytes scalar1 rest1 →
-    begins_with_scalar bytes scalar2 rest2 →
+    begins_with_encoding_of_scalar bytes scalar1 rest1 →
+    begins_with_encoding_of_scalar bytes scalar2 rest2 →
     scalar1 = scalar2 ∧ rest1 = rest2
 
 /-- True when {name}`buffer` begins with the encoding of a valid scalar. -/
 
 def begins_with_valid_sequence (buffer : List UInt8) : Prop :=
   ∃ (scalar : UInt32) (rest : List UInt8),
-    begins_with_scalar buffer scalar rest
+    begins_with_encoding_of_scalar buffer scalar rest
 
 /-!
 # Valid sequence prefix
@@ -489,7 +489,7 @@ def decodes_first.replaced (b1 : UInt8) (more : List UInt8)
 def decodes_first.scalar (bytes : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
   ∃ c : Char, ∃ rest : List UInt8,
-    begins_with_scalar bytes c.val rest ∧
+    begins_with_encoding_of_scalar bytes c.val rest ∧
     result = some (c, rest)
 
 -- Decoding the first code point of the non-empty buffer `b1 :: more`
