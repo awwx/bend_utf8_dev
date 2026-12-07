@@ -479,17 +479,29 @@ def decodes_first_nonempty (buffer : List UInt8)
   decodes_first_scalar buffer output ∨
   decodes_first_replaced buffer output
 
--- Decoding the first code point of the complete buffer `bytes` gives
--- `result`: none if `bytes` is empty, otherwise the code point and the
--- bytes that follow it.
+/-- The result is {lit}`none` when no output satisfies the relation for
+decoding the first code point. -/
 
-def decodes_first : List UInt8 → Option (Char × List UInt8) → Prop
-  | [], result =>
-    result = none
-  | buffer, some output =>
-    decodes_first_nonempty buffer output
-  | _ :: _, none =>
-    False
+def decodes_first_none (buffer : List UInt8)
+    (result : Option (Char × List UInt8)) : Prop :=
+  (¬ ∃ output : Char × List UInt8,
+    decodes_first_nonempty buffer output) ∧
+  result = none
+
+/-- The result contains the output of decoding the first code point. -/
+
+def decodes_first_some (buffer : List UInt8)
+    (result : Option (Char × List UInt8)) : Prop :=
+  ∃ output : Char × List UInt8,
+    decodes_first_nonempty buffer output ∧
+    result = some output
+
+/-- Decoding the first code point of a complete buffer gives either
+{lit}`none` or a character and the remaining bytes. -/
+
+def decodes_first (buffer : List UInt8)
+    (result : Option (Char × List UInt8)) : Prop :=
+  decodes_first_none buffer result ∨ decodes_first_some buffer result
 
 -- Now we add some checks for our definition.
 
@@ -501,8 +513,7 @@ def exactly_one_first_decoding : Prop :=
     ∃! result : Option (Char × List UInt8), decodes_first bytes result
 
 -- Check that decoding the first code point of an empty buffer gives
--- none.  This is trivial given our decodes_first def above, but we
--- include for completeness.
+-- none.
 
 def decodes_first_empty : Prop :=
   ∀ result : Option (Char × List UInt8),

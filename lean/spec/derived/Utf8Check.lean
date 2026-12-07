@@ -314,66 +314,93 @@ theorem is_unicode_scalar_matches_char_proved : is_unicode_scalar_matches_char :
     UInt32.le_iff_toNat_le, UInt32.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
   omega
 
-private theorem decodes_first_results_eq {bytes : List UInt8}
-    {r1 r2 : Option (Char × List UInt8)} (h1 : decodes_first bytes r1)
-    (h2 : decodes_first bytes r2) : r1 = r2 := by
-  cases bytes with
-  | nil => exact h1.trans h2.symm
-  | cons b1 more =>
-    cases r1 with
-    | none => exact h1.elim
-    | some output1 =>
-      cases r2 with
-      | none => exact h2.elim
-      | some output2 =>
-        rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
-        rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
-        · obtain ⟨hc, rfl⟩ :=
-            begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
-          rw [Char.ext hc]
-        · exact (maximal_subpart_excludes_valid_sequence hs2 ⟨_, _, hb1⟩).elim
-        · exact (maximal_subpart_excludes_valid_sequence hs1 ⟨_, _, hb2⟩).elim
-        · have h := exactly_one_maximal_subpart_proved (b1 :: more)
-            ⟨by simp, maximal_subpart_excludes_valid_sequence hs1⟩
-          have hs := h.unique hs1 hs2
-          subst hs
-          rw [List.append_cancel_left (he1.trans he2.symm)]
-
-theorem exactly_one_first_decoding_proved : exactly_one_first_decoding := by
-  classical
-  intro bytes
-  refine existsUnique_of_exists_of_unique ?_ (fun _ _ => decodes_first_results_eq)
-  cases bytes with
-  | nil => exact ⟨none, rfl⟩
-  | cons b more =>
-    by_cases h : begins_with_valid_sequence (b :: more)
-    · obtain ⟨cp, rest, seq, he, hs⟩ := h
-      let c : Char := ⟨cp, (is_unicode_scalar_matches_char_proved cp).mp he.1⟩
-      exact ⟨some (c, rest), Or.inl ⟨c, rest, ⟨seq, he, hs⟩, rfl⟩⟩
-    · obtain ⟨s, hs⟩ :=
-        (exactly_one_maximal_subpart_proved (b :: more) ⟨by simp, h⟩).exists
-      obtain ⟨rest, hr⟩ := maximal_subpart_is_prefix hs
-      exact ⟨some (replacement_char, rest), Or.inr ⟨s, rest, hs, hr, rfl⟩⟩
-
-theorem decodes_first_empty_proved : decodes_first_empty :=
-  fun _ h => h
-
-theorem decodes_first_nonempty_is_some_proved :
-    decodes_first_nonempty_is_some := by
-  intro b1 more result h
-  cases result with
-  | none => exact h.elim
-  | some _ => rfl
-
 private theorem encoding_nonempty (cp : UInt32) (s : List UInt8)
     (h : encoding cp = some s) : s ≠ [] := by
   have := Utf8SpecCheck.encoding_cases cp s h
   rcases this with ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ <;> simp
 
+private theorem decodes_first_nonempty_nil (output : Char × List UInt8) :
+    ¬ decodes_first_nonempty [] output := by
+  rintro (⟨c, rest, ⟨seq, henc, hseq⟩, _⟩ | ⟨s, rest, hmax, hbuf, _⟩)
+  · exact encoding_nonempty c.val seq henc.2 (List.append_eq_nil_iff.mp hseq).1
+  · have hs := (List.append_eq_nil_iff.mp hbuf).1
+    subst s
+    rcases hmax with h | ⟨_, _, h, _⟩ <;> exact h
+
+theorem decodes_first_nil_none : decodes_first [] none :=
+  Or.inl ⟨fun ⟨output, h⟩ => decodes_first_nonempty_nil output h, rfl⟩
+
+theorem decodes_first_some_iff {buffer : List UInt8} {output : Char × List UInt8} :
+    decodes_first buffer (some output) ↔ decodes_first_nonempty buffer output := by
+  constructor
+  · rintro (⟨_, h⟩ | ⟨candidate, h, he⟩)
+    · cases h
+    · cases he
+      exact h
+  · intro h
+    exact Or.inr ⟨output, h, rfl⟩
+
+private theorem decodes_first_results_eq {bytes : List UInt8}
+    {r1 r2 : Option (Char × List UInt8)} (h1 : decodes_first bytes r1)
+    (h2 : decodes_first bytes r2) : r1 = r2 := by
+  rcases h1 with ⟨hn1, rfl⟩ | ⟨o1, h1, rfl⟩ <;>
+    rcases h2 with ⟨hn2, rfl⟩ | ⟨o2, h2, rfl⟩
+  · rfl
+  · exact (hn1 ⟨o2, h2⟩).elim
+  · exact (hn2 ⟨o1, h1⟩).elim
+  · cases bytes with
+    | nil => exact (decodes_first_nonempty_nil o1 h1).elim
+    | cons b1 more =>
+      rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
+      rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
+      · obtain ⟨hc, rfl⟩ :=
+          begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
+        rw [Char.ext hc]
+      · exact (maximal_subpart_excludes_valid_sequence hs2 ⟨_, _, hb1⟩).elim
+      · exact (maximal_subpart_excludes_valid_sequence hs1 ⟨_, _, hb2⟩).elim
+      · have h := exactly_one_maximal_subpart_proved (b1 :: more)
+          ⟨by simp, maximal_subpart_excludes_valid_sequence hs1⟩
+        have hs := h.unique hs1 hs2
+        subst hs
+        rw [List.append_cancel_left (he1.trans he2.symm)]
+
+private theorem decodes_first_output_exists (b : UInt8) (more : List UInt8) :
+    ∃ output, decodes_first_nonempty (b :: more) output := by
+  classical
+  by_cases h : begins_with_valid_sequence (b :: more)
+  · obtain ⟨cp, rest, seq, he, hs⟩ := h
+    let c : Char := ⟨cp, (is_unicode_scalar_matches_char_proved cp).mp he.1⟩
+    exact ⟨(c, rest), Or.inl ⟨c, rest, ⟨seq, he, hs⟩, rfl⟩⟩
+  · obtain ⟨s, hs⟩ :=
+      (exactly_one_maximal_subpart_proved (b :: more) ⟨by simp, h⟩).exists
+    obtain ⟨rest, hr⟩ := maximal_subpart_is_prefix hs
+    exact ⟨(replacement_char, rest), Or.inr ⟨s, rest, hs, hr, rfl⟩⟩
+
+theorem exactly_one_first_decoding_proved : exactly_one_first_decoding := by
+  intro bytes
+  refine existsUnique_of_exists_of_unique ?_ (fun _ _ => decodes_first_results_eq)
+  cases bytes with
+  | nil => exact ⟨none, decodes_first_nil_none⟩
+  | cons b more =>
+    obtain ⟨output, h⟩ := decodes_first_output_exists b more
+    exact ⟨some output, decodes_first_some_iff.mpr h⟩
+
+theorem decodes_first_empty_proved : decodes_first_empty := by
+  intro result h
+  exact (exactly_one_first_decoding_proved []).unique h decodes_first_nil_none
+
+theorem decodes_first_nonempty_is_some_proved :
+    decodes_first_nonempty_is_some := by
+  intro b more result h
+  rcases h with ⟨hn, _⟩ | ⟨output, h, rfl⟩
+  · exact (hn (decodes_first_output_exists b more)).elim
+  · rfl
+
 private theorem first_progress (bytes : List UInt8) (cp : Char) (rest : List UInt8)
     (h : decodes_first bytes (some (cp, rest))) : rest.length < bytes.length := by
+  have h := decodes_first_some_iff.mp h
   cases bytes with
-  | nil => cases h
+  | nil => exact (decodes_first_nonempty_nil (cp, rest) h).elim
   | cons b more =>
     rcases h with ⟨c, r, ⟨s, he, hs⟩, hr⟩ | ⟨s, r, hmax, hs, hr⟩
     · cases hr
@@ -448,15 +475,12 @@ private theorem encodes_text_agrees (bytes : List UInt8) (text : List Char)
   | nil =>
     change bytes = [] at h
     subst bytes
-    exact ⟨rfl, rfl⟩
+    exact ⟨decodes_first_nil_none, rfl⟩
   | cons c more ih =>
     obtain ⟨seq, rest, hseq, rfl, hrest⟩ := h
     obtain ⟨hdecodes, hencode⟩ := ih rest hrest
     have hfirst : decodes_first (seq ++ rest) (some (c, rest)) := by
-      cases seq with
-      | nil => exact (encoding_nonempty c.val [] hseq.2 rfl).elim
-      | cons b tail =>
-        exact Or.inl ⟨c, rest, ⟨b :: tail, hseq, rfl⟩, rfl⟩
+      exact decodes_first_some_iff.mpr (Or.inl ⟨c, rest, ⟨seq, hseq, rfl⟩, rfl⟩)
     refine ⟨⟨rest, hfirst, hdecodes⟩, ?_⟩
     rw [List.toByteArray_append, hencode, List.utf8Encode_cons, List.utf8Encode_singleton,
       encoding_eq_utf8EncodeChar c seq hseq.2]
@@ -489,25 +513,23 @@ macro "exclude_encoding" he:ident : tactic => `(tactic| (
 
 
 private theorem scalar_certificate (cp : Char) (seq rest : List UInt8)
-    (hne : seq ≠ []) (he : encodes seq cp.val) :
-    decodes_first (seq ++ rest) (some (cp, rest)) := by
-  cases seq with
-  | nil => exact (hne rfl).elim
-  | cons b more => exact Or.inl ⟨cp, rest, ⟨b :: more, he, rfl⟩, rfl⟩
+    (he : encodes seq cp.val) :
+    decodes_first (seq ++ rest) (some (cp, rest)) :=
+  decodes_first_some_iff.mpr (Or.inl ⟨cp, rest, ⟨seq, he, rfl⟩, rfl⟩)
 
 private theorem replacement_certificate (b : UInt8) (more s rest : List UInt8)
     (heq : s ++ rest = b :: more)
     (hs : (¬ begins_with_valid_sequence (b :: more)) → maximal_subpart s (b :: more))
     (hn : ¬ begins_with_valid_sequence (b :: more)) :
     decodes_first (b :: more) (some (replacement_char, rest)) :=
-  Or.inr ⟨s, rest, hs hn, heq, rfl⟩
+  decodes_first_some_iff.mpr (Or.inr ⟨s, rest, hs hn, heq, rfl⟩)
 
 private theorem example_ascii_A_B : decodes_first [65, 66] (some ('A', [66])) := by
-  exact scalar_certificate 'A' [65] [66] (by decide) (by unfold encodes; decide)
+  exact scalar_certificate 'A' [65] [66] (by unfold encodes; decide)
 private theorem example_ascii_B : decodes_first [66] (some ('B', [])) := by
-  exact scalar_certificate 'B' [66] [] (by decide) (by unfold encodes; decide)
+  exact scalar_certificate 'B' [66] [] (by unfold encodes; decide)
 private theorem example_copyright : decodes_first [194, 169] (some ('©', [])) := by
-  exact scalar_certificate '©' [194, 169] [] (by decide) (by unfold encodes; decide)
+  exact scalar_certificate '©' [194, 169] [] (by unfold encodes; decide)
 private theorem example_lead_then_ascii : decodes_first [194, 65] (some (replacement_char, [65])) := by
   apply replacement_certificate 194 [65] [194] [65] rfl
   · intro hn
@@ -520,7 +542,7 @@ private theorem example_lead_then_ascii : decodes_first [194, 65] (some (replace
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_ascii_A : decodes_first [65] (some ('A', [])) := by
-  exact scalar_certificate 'A' [65] [] (by decide) (by unfold encodes; decide)
+  exact scalar_certificate 'A' [65] [] (by unfold encodes; decide)
 private theorem example_overlong_lead : decodes_first [192, 128] (some (replacement_char, [128])) := by
   apply replacement_certificate 192 [128] [192] [128] rfl
   · intro hn
@@ -560,9 +582,9 @@ private theorem example_restarted_two : decodes_first [194, 194, 169] (some (rep
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_ascii_H : decodes_first [72, 194, 169, 255] (some ('H', [194, 169, 255])) := by
-  exact scalar_certificate 'H' [72] [194, 169, 255] (by decide) (by unfold encodes; decide)
+  exact scalar_certificate 'H' [72] [194, 169, 255] (by unfold encodes; decide)
 private theorem example_copyright_then_bad : decodes_first [194, 169, 255] (some ('©', [255])) := by
-  exact scalar_certificate '©' [194, 169] [255] (by decide) (by unfold encodes; decide)
+  exact scalar_certificate '©' [194, 169] [255] (by unfold encodes; decide)
 private theorem example_bad_byte : decodes_first [255] (some (replacement_char, [])) := by
   apply replacement_certificate 255 [] [255] [] rfl
   · intro hn
@@ -572,9 +594,9 @@ private theorem example_bad_byte : decodes_first [255] (some (replacement_char, 
   · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_euro : decodes_first [226, 130, 172] (some ('€', [])) := by
-  exact scalar_certificate '€' [226, 130, 172] [] (by decide) (by unfold encodes; decide)
+  exact scalar_certificate '€' [226, 130, 172] [] (by unfold encodes; decide)
 private theorem example_grinning_face : decodes_first [240, 159, 152, 128] (some ('😀', [])) := by
-  exact scalar_certificate '😀' [240, 159, 152, 128] [] (by decide) (by unfold encodes; decide)
+  exact scalar_certificate '😀' [240, 159, 152, 128] [] (by unfold encodes; decide)
 private theorem example_unfinished_three : decodes_first [226, 130] (some (replacement_char, [])) := by
   apply replacement_certificate 226 [130] [226, 130] [] rfl
   · intro hn
@@ -684,23 +706,23 @@ theorem text_string_interop_proved : text_string_interop :=
 theorem decodes_examples_proved : decodes_examples := by
   unfold decodes_examples
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact rfl
-  · exact ⟨[66], example_ascii_A_B, ⟨[], example_ascii_B, rfl⟩⟩
-  · exact ⟨[], example_copyright, rfl⟩
-  · exact ⟨[65], example_lead_then_ascii, ⟨[], example_ascii_A, rfl⟩⟩
-  · exact ⟨[128], example_overlong_lead, ⟨[], example_continuation, rfl⟩⟩
-  · exact ⟨[], example_unfinished_two, rfl⟩
-  · exact ⟨[194, 169], example_restarted_two, ⟨[], example_copyright, rfl⟩⟩
-  · exact ⟨[194, 169, 255], example_ascii_H, ⟨[255], example_copyright_then_bad, ⟨[], example_bad_byte, rfl⟩⟩⟩
-  · exact ⟨[], example_euro, rfl⟩
-  · exact ⟨[], example_grinning_face, rfl⟩
-  · exact ⟨[], example_unfinished_three, rfl⟩
-  · exact ⟨[65], example_three_then_ascii, ⟨[], example_ascii_A, rfl⟩⟩
-  · exact ⟨[], example_unfinished_four, rfl⟩
-  · exact ⟨[65], example_four_then_ascii, ⟨[], example_ascii_A, rfl⟩⟩
-  · exact ⟨[128, 128], example_overlong_three, ⟨[128], example_two_continuations, ⟨[], example_continuation, rfl⟩⟩⟩
-  · exact ⟨[160, 128], example_surrogate, ⟨[128], example_surrogate_tail, ⟨[], example_continuation, rfl⟩⟩⟩
-  · exact ⟨[144, 128, 128], example_above_unicode, ⟨[128, 128], example_above_unicode_tail, ⟨[128], example_two_continuations, ⟨[], example_continuation, rfl⟩⟩⟩⟩
+  · exact decodes_first_nil_none
+  · exact ⟨[66], example_ascii_A_B, ⟨[], example_ascii_B, decodes_first_nil_none⟩⟩
+  · exact ⟨[], example_copyright, decodes_first_nil_none⟩
+  · exact ⟨[65], example_lead_then_ascii, ⟨[], example_ascii_A, decodes_first_nil_none⟩⟩
+  · exact ⟨[128], example_overlong_lead, ⟨[], example_continuation, decodes_first_nil_none⟩⟩
+  · exact ⟨[], example_unfinished_two, decodes_first_nil_none⟩
+  · exact ⟨[194, 169], example_restarted_two, ⟨[], example_copyright, decodes_first_nil_none⟩⟩
+  · exact ⟨[194, 169, 255], example_ascii_H, ⟨[255], example_copyright_then_bad, ⟨[], example_bad_byte, decodes_first_nil_none⟩⟩⟩
+  · exact ⟨[], example_euro, decodes_first_nil_none⟩
+  · exact ⟨[], example_grinning_face, decodes_first_nil_none⟩
+  · exact ⟨[], example_unfinished_three, decodes_first_nil_none⟩
+  · exact ⟨[65], example_three_then_ascii, ⟨[], example_ascii_A, decodes_first_nil_none⟩⟩
+  · exact ⟨[], example_unfinished_four, decodes_first_nil_none⟩
+  · exact ⟨[65], example_four_then_ascii, ⟨[], example_ascii_A, decodes_first_nil_none⟩⟩
+  · exact ⟨[128, 128], example_overlong_three, ⟨[128], example_two_continuations, ⟨[], example_continuation, decodes_first_nil_none⟩⟩⟩
+  · exact ⟨[160, 128], example_surrogate, ⟨[128], example_surrogate_tail, ⟨[], example_continuation, decodes_first_nil_none⟩⟩⟩
+  · exact ⟨[144, 128, 128], example_above_unicode, ⟨[128, 128], example_above_unicode_tail, ⟨[128], example_two_continuations, ⟨[], example_continuation, decodes_first_nil_none⟩⟩⟩⟩
 
 theorem utf8_decode_buffer_prompt_with_delay_zero_proved :
     utf8_decode_buffer_prompt_with_delay_zero := by

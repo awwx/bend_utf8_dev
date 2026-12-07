@@ -107,7 +107,7 @@ theorem df_replaced (b1 : UInt8) (more s rest : List UInt8) (hs : s ++ rest = b1
     intro ⟨cp, rest', seq, enc, eq⟩
     have := (encodes_iff _ _).1 enc
     rw [hno seq rest' eq] at this; cases this.1
-  refine Or.inr ⟨s, rest, ?_, hs, rfl⟩
+  refine decodes_first_some_iff.mpr (Or.inr ⟨s, rest, ?_, hs, rfl⟩)
   have hmax : ∀ c extra, is_prefix (s ++ c :: extra) (b1 :: more) →
       ¬ is_valid_sequence_prefix (s ++ c :: extra) := by
     intro c extra hp
@@ -126,12 +126,9 @@ theorem charOf_val_of_isVS (q : List UInt8) (h : isVS q = true) :
 
 theorem df_scalar (q r : List UInt8) (h : isVS q = true) :
     decodes_first (q ++ r) (some (charOf q, r)) := by
-  cases q with
-  | nil => cases h
-  | cons a q' =>
-    refine Or.inl ⟨charOf (a :: q'), r, ⟨a :: q', ?_, rfl⟩, rfl⟩
-    rw [charOf_val_of_isVS _ h]
-    exact encodes_of_isVS _ h
+  refine decodes_first_some_iff.mpr (Or.inl ⟨charOf q, r, ⟨q, ?_, rfl⟩, rfl⟩)
+  rw [charOf_val_of_isVS _ h]
+  exact encodes_of_isVS _ h
 
 theorem df_fresh_bad (b : UInt8) (r : List UInt8) (h : isVSP [b] = false) :
     decodes_first (b :: r) (some (replacement_char, r)) := by
@@ -328,10 +325,10 @@ theorem run_decodes (bytes : List UInt8) : ∀ p, Pending p →
   | nil =>
     intro p hp
     rcases hp with rfl | ⟨hp, hpv⟩
-    · show decodes_first [] none; rfl
+    · exact decodes_first_nil_none
     · have hne : p ≠ [] := by rintro rfl; cases hp
       simp only [run, List.append_nil, List.nil_append, decodeDone_pending p hne]
-      exact decodes_cons _ _ _ [] (df_pending_end p hne hp hpv) rfl
+      exact decodes_cons _ _ _ [] (df_pending_end p hne hp hpv) decodes_first_nil_none
   | cons b r ih =>
     have fresh : decodes (b :: r)
         ((stepFresh b).2 ++ ((run (stepFresh b).1 r).2 ++ decodeDone (run (stepFresh b).1 r).1)) := by
