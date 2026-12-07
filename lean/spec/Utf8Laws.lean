@@ -305,12 +305,11 @@ to a valid UTF-8 sequence by appending at least one byte. For example,
 /-- True when the bytes form a nonempty, proper prefix of a valid
 UTF-8 sequence. -/
 
-def is_incomplete_sequence : List UInt8 → Prop
-  | [] =>
-    False
-  | b1 :: more =>
-    ∃ (next : UInt8) (rest : List UInt8),
-      is_valid_sequence ((b1 :: more) ++ (next :: rest))
+def is_incomplete_sequence (seq : List UInt8) : Prop :=
+  seq ≠ [] ∧
+  ∃ rest : List UInt8,
+    rest ≠ [] ∧
+    is_valid_sequence (seq ++ rest)
 
 /-- *_LAW_*: If appending bytes to a nonempty sequence gives an
 incomplete sequence, the original sequence was already incomplete. -/

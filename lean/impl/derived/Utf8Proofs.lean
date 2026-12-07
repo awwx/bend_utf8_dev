@@ -71,22 +71,22 @@ theorem isVS_iff (seq : List UInt8) : is_valid_sequence seq ↔ isVS seq = true 
 
 theorem is_incomplete_sequence_iff (l : List UInt8) :
     is_incomplete_sequence l ↔ isVSP l = true ∧ isVS l = false := by
-  cases l with
-  | nil => simp [is_incomplete_sequence, isVSP]
-  | cons b more =>
-    simp only [is_incomplete_sequence, isVS_iff]
-    constructor
-    · rintro ⟨next, rest, h⟩
-      refine ⟨isVSP_of_isVS_append _ _ (by simp) h, Bool.eq_false_iff.mpr ?_⟩
-      intro hv
-      have he := isVS_not_proper (b :: more) next rest hv
-      rw [isVS_isVSP _ h] at he
-      cases he
-    · rintro ⟨hp, hv⟩
-      obtain ⟨rest, h⟩ := isVSP_extends _ hp
-      cases rest with
-      | nil => simp [hv] at h
-      | cons next tail => exact ⟨next, tail, h⟩
+  simp only [is_incomplete_sequence, isVS_iff]
+  constructor
+  · rintro ⟨hne, rest, hrest, h⟩
+    obtain ⟨next, tail, rfl⟩ := List.exists_cons_of_ne_nil hrest
+    refine ⟨isVSP_of_isVS_append _ _ hne h, Bool.eq_false_iff.mpr ?_⟩
+    intro hv
+    have he := isVS_not_proper l next tail hv
+    rw [isVS_isVSP _ h] at he
+    cases he
+  · rintro ⟨hp, hv⟩
+    obtain ⟨rest, h⟩ := isVSP_extends _ hp
+    refine ⟨?_, rest, ?_, h⟩
+    · rintro rfl
+      simp [isVSP] at hp
+    · rintro rfl
+      simp [hv] at h
 
 theorem isVSP_prefix (l m : List UInt8) (hne : l ≠ []) (h : isVSP (l ++ m) = true) :
     isVSP l = true := by
