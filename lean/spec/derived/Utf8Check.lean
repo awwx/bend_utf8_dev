@@ -498,8 +498,8 @@ private theorem encodes_text_agrees (bytes : List UInt8) (text : List Char)
       encoding_eq_utf8EncodeChar c seq hseq.2]
 
 theorem decodes_matches_lean_proved : decodes_matches_lean := by
-  intro bytes text h
-  obtain ⟨hdecodes, hencode⟩ := encodes_text_agrees bytes text h
+  intro text buffer h
+  obtain ⟨hdecodes, hencode⟩ := encodes_text_agrees buffer text h
   exact ⟨hdecodes, by simp [hencode]⟩
 
 

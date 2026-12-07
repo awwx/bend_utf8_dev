@@ -615,13 +615,14 @@ def encodes_text (text : List Char) (buffer : List UInt8) : Prop :=
       encodes seq c.val ∧
       encodes_text more rest
 
--- Lean's decoder and our specification agree on complete, valid buffers.
+/-! *_LAW_*: Lean's decoder and our specification agree on complete,
+valid buffers. -/
 
 def decodes_matches_lean : Prop :=
-  ∀ (bytes : List UInt8) (text : List Char),
-    encodes_text text bytes →
-    decodes bytes text ∧ (bytes.toByteArray.utf8Decode?).map Array.toList = some text
-
+  ∀ (text : List Char) (buffer : List UInt8),
+    encodes_text text buffer →
+    decodes buffer text ∧
+    (buffer.toByteArray.utf8Decode?).map Array.toList = some text
 
 -- ### From text to strings
 
