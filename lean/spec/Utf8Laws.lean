@@ -385,9 +385,9 @@ This means that the result of our example is {lit}`U+FFFD` followed by
 {lit}`"A"` ({lit}`41`).
 -/
 
-/-- The first case for a maximal subpart: the buffer doesn't begin
-with either a valid sequence or a valid sequence prefix.  The maximal
-subpart is then the first byte alone. -/
+/-- The first case for a maximal subpart: the buffer is nonempty and
+doesn't begin with either a valid sequence or a valid sequence prefix.
+The maximal subpart is then the first byte alone. -/
 
 def maximal_subpart_single_byte (buffer subpart : List UInt8) : Prop :=
   match buffer with
