@@ -28,7 +28,7 @@ SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
   begins_with_encoding_of_scalar_unique_proved
   not_valid_sequence_prefix_extended_proved exactly_one_maximal_subpart_proved
   exactly_one_first_decoding_proved exactly_one_decoding_proved
-  decodes_first_empty_proved decodes_first_nonempty_is_some_proved
+  decodes_first_none_iff_empty_proved
   decodes_examples_proved
 STREAMING
   utf8_decodes_RefDecoder utf8_decode_buffer_safe_RefDecoder

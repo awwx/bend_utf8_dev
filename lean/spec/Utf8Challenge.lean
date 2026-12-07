@@ -17,9 +17,8 @@ theorem exactly_one_maximal_subpart_proved :
     exactly_one_maximal_subpart := by sorry
 theorem exactly_one_first_decoding_proved : exactly_one_first_decoding := by sorry
 theorem exactly_one_decoding_proved : exactly_one_decoding := by sorry
-theorem decodes_first_empty_proved : decodes_first_empty := by sorry
-theorem decodes_first_nonempty_is_some_proved :
-    decodes_first_nonempty_is_some := by sorry
+theorem decodes_first_none_iff_empty_proved :
+    decodes_first_none_iff_empty := by sorry
 theorem decodes_matches_lean_proved : decodes_matches_lean := by sorry
 theorem text_string_interop_proved : text_string_interop := by sorry
 

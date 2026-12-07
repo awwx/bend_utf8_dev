@@ -385,16 +385,22 @@ theorem exactly_one_first_decoding_proved : exactly_one_first_decoding := by
     obtain ⟨output, h⟩ := decodes_first_output_exists b more
     exact ⟨some output, decodes_first_some_iff.mpr h⟩
 
-theorem decodes_first_empty_proved : decodes_first_empty := by
-  intro result h
-  exact (exactly_one_first_decoding_proved []).unique h decodes_first_nil_none
-
-theorem decodes_first_nonempty_is_some_proved :
-    decodes_first_nonempty_is_some := by
-  intro b more result h
-  rcases h with ⟨hn, _⟩ | ⟨output, h, rfl⟩
-  · exact (hn (decodes_first_output_exists b more)).elim
-  · rfl
+theorem decodes_first_none_iff_empty_proved :
+    decodes_first_none_iff_empty := by
+  intro buffer result h
+  cases buffer with
+  | nil =>
+    exact ⟨fun _ => rfl, fun _ =>
+      (exactly_one_first_decoding_proved []).unique h decodes_first_nil_none⟩
+  | cons b more =>
+    constructor
+    · intro hr
+      subst result
+      rcases h with ⟨hn, _⟩ | ⟨output, _, hs⟩
+      · exact (hn (decodes_first_output_exists b more)).elim
+      · cases hs
+    · intro h
+      cases h
 
 private theorem first_progress (bytes : List UInt8) (cp : Char) (rest : List UInt8)
     (h : decodes_first bytes (some (cp, rest))) : rest.length < bytes.length := by

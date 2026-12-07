@@ -514,21 +514,13 @@ def exactly_one_first_decoding : Prop :=
   ∀ bytes : List UInt8,
     ∃! result : Option (Char × List UInt8), decodes_first bytes result
 
--- Check that decoding the first code point of an empty buffer gives
--- none.
+/-- *_LAW_*: The result of {name}`decodes_first` is {lit}`none` exactly
+when the buffer is empty. -/
 
-def decodes_first_empty : Prop :=
-  ∀ result : Option (Char × List UInt8),
-    decodes_first [] result →
-    result = none
-
--- Check that decoding the first code point of any non-empty buffer
--- always gives some.
-
-def decodes_first_nonempty_is_some : Prop :=
-  ∀ (b1 : UInt8) (more : List UInt8) (result : Option (Char × List UInt8)),
-    decodes_first (b1 :: more) result →
-    result.isSome = true
+def decodes_first_none_iff_empty : Prop :=
+  ∀ (buffer : List UInt8) (result : Option (Char × List UInt8)),
+    decodes_first buffer result →
+    (result = none ↔ buffer = [])
 
 -- Decoding the complete buffer `bytes` gives the text `text`: empty if
 -- there is nothing to decode, otherwise the code point that
