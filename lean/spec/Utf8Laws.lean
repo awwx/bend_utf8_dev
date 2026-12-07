@@ -438,15 +438,15 @@ def exactly_one_maximal_subpart : Prop :=
 
 
 /-!
-# Decoding the first scalar of a complete buffer
+# Decoding the first character of a complete buffer
 
 These relations are on complete buffers: an incomplete sequence at
 the end of the buffer results in a replacement character.
 -/
 
-/-- The output decodes the first scalar from the input {name}`buffer`:
-the decoded character and the remainder of the buffer following the
-sequence encoding the character. --/
+/-- The output decodes the first character from the input
+{name}`buffer`: the decoded character and the remainder of the buffer
+following the sequence encoding the character. --/
 
 def decodes_first_scalar (buffer : List UInt8)
     (output : Char × List UInt8) : Prop :=
@@ -459,8 +459,9 @@ def decodes_first_scalar (buffer : List UInt8)
 def replacement_char : Char := '\uFFFD'
 
 /-- The output decodes an invalid sequence at the beginning of the
-buffer: the Unicode replacement character, and the remainder of the
-buffer following the maximal subpart of the invalid sequence. -/
+buffer: resulting in the Unicode replacement character, and the
+remainder of the buffer following the maximal subpart of the invalid
+sequence. -/
 
 def decodes_first_replaced (buffer : List UInt8)
     (output : Char × List UInt8) : Prop :=
@@ -469,44 +470,45 @@ def decodes_first_replaced (buffer : List UInt8)
     subpart ++ rest = buffer ∧
     output = (replacement_char, rest)
 
--- Decoding the first code point of the non-empty `buffer`
--- gives `output`: the scalar of the valid sequence at the front of the
--- buffer and the bytes after it, or, when the buffer doesn't begin with
--- a valid sequence, the replacement character and the remaining bytes.
+/-- The output decodes the first character of the input {name}`buffer`: either the Unicode scalar for a valid sequence or the replacement character for an invalid sequence. -/
 
-def decodes_first_nonempty (buffer : List UInt8)
+def decodes_first_character (buffer : List UInt8)
     (output : Char × List UInt8) : Prop :=
   decodes_first_scalar buffer output ∨
   decodes_first_replaced buffer output
 
-/-- The result is {lit}`none` when no output satisfies the relation for
-decoding the first code point. -/
+/-- Our result is {lit}`none` when no output satisfies the relation for
+decoding the first character for this buffer. -/
 
 def decodes_first_none (buffer : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
   (¬ ∃ output : Char × List UInt8,
-    decodes_first_nonempty buffer output) ∧
+    decodes_first_character buffer output) ∧
   result = none
 
-/-- The result contains the output of decoding the first code point. -/
+/-- Our {name}`result` is {lit}`some output` for an output which does
+decode the first character of our input {name}`buffer`. -/
 
 def decodes_first_some (buffer : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
   ∃ output : Char × List UInt8,
-    decodes_first_nonempty buffer output ∧
+    decodes_first_character buffer output ∧
     result = some output
 
-/-- Decoding the first code point of a complete buffer gives either
-{lit}`none` or a character and the remaining bytes. -/
+/-- Decoding the first character of a complete buffer gives either
+{lit}`none` or the character and the remaining bytes. -/
 
 def decodes_first (buffer : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
-  decodes_first_none buffer result ∨ decodes_first_some buffer result
+  decodes_first_none buffer result ∨
+  decodes_first_some buffer result
 
--- Now we add some checks for our definition.
+/-!
+Now we add some checks for our definition.
+-/
 
-/-- *_LAW_*: Every buffer has exactly one result for decoding its
-first code point, counting {lit}`none` as the result for an empty buffer. -/
+/-- *_LAW_*: Every buffer produces exactly one result for
+{name}`decodes_first`. -/
 
 def exactly_one_first_decoding : Prop :=
   ∀ bytes : List UInt8,

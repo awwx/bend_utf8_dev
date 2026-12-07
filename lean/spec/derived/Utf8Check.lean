@@ -319,8 +319,8 @@ private theorem encoding_nonempty (cp : UInt32) (s : List UInt8)
   have := Utf8SpecCheck.encoding_cases cp s h
   rcases this with ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ <;> simp
 
-private theorem decodes_first_nonempty_nil (output : Char × List UInt8) :
-    ¬ decodes_first_nonempty [] output := by
+private theorem decodes_first_character_nil (output : Char × List UInt8) :
+    ¬ decodes_first_character [] output := by
   rintro (⟨c, rest, ⟨seq, henc, hseq⟩, _⟩ | ⟨s, rest, hmax, hbuf, _⟩)
   · exact encoding_nonempty c.val seq henc.2 (List.append_eq_nil_iff.mp hseq).1
   · have hs := (List.append_eq_nil_iff.mp hbuf).1
@@ -328,10 +328,10 @@ private theorem decodes_first_nonempty_nil (output : Char × List UInt8) :
     rcases hmax with h | ⟨_, _, h, _⟩ <;> exact h
 
 theorem decodes_first_nil_none : decodes_first [] none :=
-  Or.inl ⟨fun ⟨output, h⟩ => decodes_first_nonempty_nil output h, rfl⟩
+  Or.inl ⟨fun ⟨output, h⟩ => decodes_first_character_nil output h, rfl⟩
 
 theorem decodes_first_some_iff {buffer : List UInt8} {output : Char × List UInt8} :
-    decodes_first buffer (some output) ↔ decodes_first_nonempty buffer output := by
+    decodes_first buffer (some output) ↔ decodes_first_character buffer output := by
   constructor
   · rintro (⟨_, h⟩ | ⟨candidate, h, he⟩)
     · cases h
@@ -349,7 +349,7 @@ private theorem decodes_first_results_eq {bytes : List UInt8}
   · exact (hn1 ⟨o2, h2⟩).elim
   · exact (hn2 ⟨o1, h1⟩).elim
   · cases bytes with
-    | nil => exact (decodes_first_nonempty_nil o1 h1).elim
+    | nil => exact (decodes_first_character_nil o1 h1).elim
     | cons b1 more =>
       rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
       rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
@@ -365,7 +365,7 @@ private theorem decodes_first_results_eq {bytes : List UInt8}
         rw [List.append_cancel_left (he1.trans he2.symm)]
 
 private theorem decodes_first_output_exists (b : UInt8) (more : List UInt8) :
-    ∃ output, decodes_first_nonempty (b :: more) output := by
+    ∃ output, decodes_first_character (b :: more) output := by
   classical
   by_cases h : begins_with_valid_sequence (b :: more)
   · obtain ⟨cp, rest, seq, he, hs⟩ := h
@@ -400,7 +400,7 @@ private theorem first_progress (bytes : List UInt8) (cp : Char) (rest : List UIn
     (h : decodes_first bytes (some (cp, rest))) : rest.length < bytes.length := by
   have h := decodes_first_some_iff.mp h
   cases bytes with
-  | nil => exact (decodes_first_nonempty_nil (cp, rest) h).elim
+  | nil => exact (decodes_first_character_nil (cp, rest) h).elim
   | cons b more =>
     rcases h with ⟨c, r, ⟨s, he, hs⟩, hr⟩ | ⟨s, r, hmax, hs, hr⟩
     · cases hr
