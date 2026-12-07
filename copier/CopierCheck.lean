@@ -4,6 +4,23 @@ import Utf8Check
 namespace Copier
 open Utf8Pure
 
+private theorem toByteArray_toList (bytes : Bytes) :
+    bytes.toByteArray.toList = bytes := by
+  simpa [ByteArray.toList] using loop bytes 0 []
+where
+  loop (bytes : Bytes) (i : Nat) (acc : Bytes) :
+      ByteArray.toList.loop bytes.toByteArray i acc = acc.reverse ++ bytes.drop i := by
+    rw [ByteArray.toList.loop.eq_def]
+    split
+    · rename_i h
+      have hi : i < bytes.length := by simpa using h
+      rw [loop bytes (i + 1)]
+      simp [ByteArray.get!, List.getElem?_eq_getElem hi, List.append_assoc]
+    · rename_i h
+      have hi : bytes.length ≤ i := by simpa using h
+      simp [List.drop_eq_nil_of_le hi]
+  termination_by bytes.length - i
+
 theorem encodeText_append (left right : Text) :
     encodeText (left ++ right) = encodeText left ++ encodeText right := by
   simp [encodeText, List.flatMap_append]
@@ -42,14 +59,15 @@ theorem textEvents_scalar (D : Decoder) (bs : List Bytes) (s : D.State) :
   exact (is_unicode_scalar_matches_char_proved c.val).2 c.valid
 
 private theorem textEvents_flatten (D : Decoder) (bs : List Bytes) (s : D.State) :
-    (textEvents D bs s).flatten = decoded.text D (feed D bs s) := by
+    (textEvents D bs s).flatten =
+      (decoded.text D (feed D (bs.map List.toByteArray) s)).toList := by
   induction bs generalizing s with
   | nil => simp [textEvents, decoded.text, feed]
   | cons b bs ih =>
-    cases h : D.decode_buffer s b with
+    cases h : D.decode_buffer s b.toByteArray with
     | mk state text =>
-      simp only [textEvents, h, List.flatten_cons, ih, feed, feed.then]
-      cases feed D bs state
+      simp only [textEvents, h, List.flatten_cons, ih, List.map_cons, feed, feed.then]
+      cases feed D (bs.map List.toByteArray) state
       simp [decoded.text, feed.prepend, List.append_assoc]
 
 private theorem good_deliveries (D : Decoder) (bs : List Bytes) :
@@ -64,7 +82,8 @@ def rank (m : Machine) : Nat :=
     (if m.done then 0 else 1)
 
 theorem step_rank {m n : Machine} (h : Step m n) : rank n < rank m := by
-  cases h <;> simp [rank] <;> omega
+  cases h <;> simp [rank]
+  omega
 
 theorem execution_remaining {start : Machine} (e : Execution start) (i : Nat) :
     remaining (e.state i) = remaining start := by
@@ -207,7 +226,9 @@ theorem good_copy {D : Decoder} (hnode : node_characterization D)
   rw [completed_output e i hd, good_deliveries, textEvents_flatten]
   apply valid_roundtrip hv
   rw [← hp.1]
-  exact hnode.1 bs
+  simpa [decodes_string, decoded, List.map_map, Function.comp_def,
+    toByteArray_toList] using
+    hnode.1 (bs.map List.toByteArray)
 
 private theorem witness_valid : Valid witnessBytes := by
   refine ⟨['©'], [0xC2, 0xA9], [], ?_, rfl, rfl⟩
@@ -242,8 +263,11 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
 
 private theorem singleton_toString {D : Decoder} (h : utf8_decodes D)
     (b : UInt8) (hb : 128 ≤ b.toNat) :
-    toString D (.buffer [b]) = [replacement_char] :=
-  (exactly_one_decoding_proved [b]).unique (h [[b]]) (decode_non_ascii_singleton b hb)
+    toString D (.buffer [b]) = [replacement_char] := by
+  have hdecode : decodes [b] (toString D (.buffer [b])) := by
+    simpa [decodes_string, toString, toByteArray_toList] using
+      h [[b].toByteArray]
+  exact (exactly_one_decoding_proved [b]).unique hdecode (decode_non_ascii_singleton b hb)
 
 /-- The split of C2 A9 exposes two independently finalized invalid buffers. -/
 theorem bad_counterexample {D : Decoder} (hnode : node_characterization D) :

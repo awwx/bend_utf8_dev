@@ -1,5 +1,7 @@
 import StreamModel
 
+set_option warn.sorry false
+
 namespace Copier
 
 theorem valid_roundtrip {bytes : Bytes} {text : Text}

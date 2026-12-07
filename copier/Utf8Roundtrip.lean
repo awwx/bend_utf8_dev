@@ -2,6 +2,8 @@ import Utf8Laws
 
 namespace Copier
 
+abbrev Text := List Char
+
 /-- Encoding each complete scalar separately models a UTF-8 string write. -/
 def encodeText (text : Text) : List UInt8 :=
   text.flatMap (fun c => (encoding c.val).getD [])

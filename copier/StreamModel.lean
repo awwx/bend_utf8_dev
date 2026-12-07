@@ -10,10 +10,10 @@ def Partition (bytes : Bytes) (buffers : List Bytes) : Prop :=
 /-- Stateful read-stream delivery. Empty emissions are retained as harmless empty deliveries; the final entry
 is decoder finalization, before input close. Entries contain whole scalars. -/
 def textEvents (D : Decoder) : List Bytes → D.State → List Text
-  | [], s => [D.decode_done s]
+  | [], s => [(D.decode_done s).toList]
   | b :: bs, s =>
-    let (state, text) := D.decode_buffer s b
-    text :: textEvents D bs state
+    let (state, text) := D.decode_buffer s b.toByteArray
+    text.toList :: textEvents D bs state
 
 inductive ReadEncoding where | buffers | utf8 deriving DecidableEq
 inductive WriteEncoding where | utf8 deriving DecidableEq
@@ -36,7 +36,7 @@ inductive Argument where | buffer (b : Bytes) | text (t : Text)
 /-- A fresh singleton run gives the complete-buffer decoding for `toString`
 when `D` satisfies `utf8_decodes`. This models its result. -/
 def toString (D : Decoder) : Argument → Text
-  | .buffer b => decoded D [b]
+  | .buffer b => (decoded D [b.toByteArray]).toList
   | .text t => t
 /-- The local binding has the value returned by toString. Callback execution is
 atomic and ordered; the returned text is the argument of output.write. -/
