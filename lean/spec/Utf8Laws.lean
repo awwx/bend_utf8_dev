@@ -522,15 +522,14 @@ def decodes_first_none_iff_empty : Prop :=
     decodes_first buffer result →
     (result = none ↔ buffer = [])
 
--- Decoding the first characters of `bytes` gives `text` and leaves
--- `remaining` bytes. Decode each character with the following bytes
--- still present, so they can determine where a maximal subpart ends.
+/-- Decoding the first characters of {name}`buffer` gives {lit}`text`
+and leaves {lit}`remaining` bytes. -/
 
-def decodes_prefix (bytes : List UInt8) : List Char → List UInt8 → Prop
-  | [], remaining => bytes = remaining
+def decodes_prefix (buffer : List UInt8) : List Char → List UInt8 → Prop
+  | [], remaining => buffer = remaining
   | c :: more, remaining =>
     ∃ rest : List UInt8,
-      decodes_first bytes (some (c, rest)) ∧ decodes_prefix rest more remaining
+      decodes_first buffer (some (c, rest)) ∧ decodes_prefix rest more remaining
 
 /-- Decoding the complete buffer gives the text and consumes every byte. -/
 
