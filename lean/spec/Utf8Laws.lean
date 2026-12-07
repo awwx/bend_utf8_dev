@@ -658,20 +658,15 @@ We specify the requirements for a streaming decoder:
   complete them.
 -/
 
--- `D.start` is the decoder state before any input.
---
--- `D.decode_buffer state buffer` takes the next buffer of bytes and
--- returns the new state and the text that is now fully resolved.
---
--- `D.decode_done state` returns the remaining text at the end of input.
---
--- The implementation chooses `D.State`. The laws describe the text
--- returned by the decoder.
-
 structure Decoder where
+  /-- The internal state type chosen by the implementation. -/
   State : Type
+  /-- The decoder state before any input has been read. -/
   start : State
+  /-- Consume the next buffer of bytes and return the new state and
+  the text that is now fully resolved. -/
   decode_buffer : State → ByteArray → State × String
+  /-- Return the remaining text at the end of input. -/
   decode_done : State → String
 
 -- We'll show that regardless of how the input is split into buffers,
