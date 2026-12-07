@@ -463,11 +463,19 @@ def replacement_char : Char :=
 -- `bytes` begins with a valid sequence, and `output` is the scalar that
 -- it encodes and the bytes after it.
 
-def decodes_first_scalar (bytes : List UInt8)
+/-- The output decodes the first scalar from the input {name}`buffer`:
+the decoded character and the remainder of the buffer following the
+sequence encoding the character. --/
+
+def decodes_first_scalar (buffer : List UInt8)
     (output : Char × List UInt8) : Prop :=
   ∃ c : Char, ∃ rest : List UInt8,
-    begins_with_encoding_of_scalar bytes c.val rest ∧
+    begins_with_encoding_of_scalar buffer c.val rest ∧
     output = (c, rest)
+
+/-- The output decodes an invalid sequence at the beginning of the
+buffer: the Unicode replacement character, and the remainder of the
+buffer following the maximal subpart of the invalid sequence. -/
 
 def decodes_first_replaced (b1 : UInt8) (more : List UInt8)
     (output : Char × List UInt8) : Prop :=
