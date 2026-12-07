@@ -624,19 +624,39 @@ def decodes_matches_lean : Prop :=
     decodes buffer text ∧
     (buffer.toByteArray.utf8Decode?).map Array.toList = some text
 
--- ### From text to strings
+/-! Decoding to strings
 
--- The streaming laws use strings with the same byte-level decoding rules.
+Using {lit}`List Char` was convenient for our specification for
+decoding character by character, but as we move on to stream decoding
+it will be more helpful to decode straight to strings.
+-/
+
+/-- {name}`buffer` decodes to {name}`text` followed by the
+{name}`remaining` bytes in the buffer. -/
 
 def decodes_string_prefix (buffer : List UInt8) (text : String)
     (remaining : List UInt8) : Prop :=
   decodes_prefix buffer text.toList remaining
 
+/-- The complete {name}`buffer` decodes to {name}`text`. -/
+
 def decodes_string (buffer : List UInt8) (text : String) : Prop :=
   decodes buffer text.toList
 
 
--- ### Stream decoding
+/-!
+# Stream decoding
+
+We specify the requirements for a streaming decoder:
+
+* Regardless of how the input is split into buffers, concatenating the
+  result of decoding each buffer gives the same result as decoding the
+  complete input.
+
+* We can require partial or complete promptness: decoded characters
+  should be delivered as soon as sufficient input has been provided to
+  complete them.
+-/
 
 -- `D.start` is the decoder state before any input.
 --
