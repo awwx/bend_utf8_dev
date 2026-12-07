@@ -325,10 +325,10 @@ theorem run_decodes (bytes : List UInt8) : ∀ p, Pending p →
   | nil =>
     intro p hp
     rcases hp with rfl | ⟨hp, hpv⟩
-    · exact decodes_first_nil_none
+    · rfl
     · have hne : p ≠ [] := by rintro rfl; cases hp
       simp only [run, List.append_nil, List.nil_append, decodeDone_pending p hne]
-      exact decodes_cons _ _ _ [] (df_pending_end p hne hp hpv) decodes_first_nil_none
+      exact decodes_cons _ _ _ [] (df_pending_end p hne hp hpv) rfl
   | cons b r ih =>
     have fresh : decodes (b :: r)
         ((stepFresh b).2 ++ ((run (stepFresh b).1 r).2 ++ decodeDone (run (stepFresh b).1 r).1)) := by

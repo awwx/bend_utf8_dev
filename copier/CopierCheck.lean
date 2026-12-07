@@ -31,7 +31,7 @@ private theorem encoding_roundtrip {bytes : Bytes} {text : Text}
   | nil =>
     change bytes = [] at h
     subst bytes
-    exact ⟨decodes_first_nil_none, rfl⟩
+    exact ⟨rfl, rfl⟩
   | cons c more ih =>
     obtain ⟨seq, rest, hseq, rfl, hrest⟩ := h
     obtain ⟨hdecodes, hencode⟩ := ih hrest
@@ -254,8 +254,7 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
       intro ⟨tail, h⟩
       simp at h
     · exact Or.inl ⟨hnone, hv, rfl⟩
-  exact ⟨[], decodes_first_some_iff.mpr (Or.inr ⟨[b], [], hmax, rfl, rfl⟩),
-    decodes_first_nil_none⟩
+  exact ⟨[], decodes_first_some_iff.mpr (Or.inr ⟨[b], [], hmax, rfl, rfl⟩), rfl⟩
 
 private theorem singleton_toString {D : Decoder} (h : utf8_decodes D)
     (b : UInt8) (hb : 128 ≤ b.toNat) :

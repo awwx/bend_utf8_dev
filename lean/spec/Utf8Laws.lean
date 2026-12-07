@@ -522,20 +522,6 @@ def decodes_first_none_iff_empty : Prop :=
     decodes_first buffer result →
     (result = none ↔ buffer = [])
 
--- Decoding the complete buffer `bytes` gives the text `text`: empty if
--- there is nothing to decode, otherwise the code point that
--- `decodes_first` gives followed by the text from decoding the bytes
--- after it.
---
--- The recursion is on `text`, which shrinks at each step.
-
-def decodes (bytes : List UInt8) : List Char → Prop
-  | [] =>
-    decodes_first bytes none
-  | c :: more =>
-    ∃ rest : List UInt8,
-      decodes_first bytes (some (c, rest)) ∧ decodes rest more
-
 -- Decoding the first characters of `bytes` gives `text` and leaves
 -- `remaining` bytes. Decode each character with the following bytes
 -- still present, so they can determine where a maximal subpart ends.
@@ -545,6 +531,11 @@ def decodes_prefix (bytes : List UInt8) : List Char → List UInt8 → Prop
   | c :: more, remaining =>
     ∃ rest : List UInt8,
       decodes_first bytes (some (c, rest)) ∧ decodes_prefix rest more remaining
+
+/-- Decoding the complete buffer gives the text and consumes every byte. -/
+
+def decodes (bytes : List UInt8) (text : List Char) : Prop :=
+  decodes_prefix bytes text []
 
 /-- *_LAW_*: Every buffer decodes to exactly one text. -/
 

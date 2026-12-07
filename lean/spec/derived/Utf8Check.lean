@@ -430,11 +430,16 @@ private theorem decodes_texts_eq {bytes : List UInt8} {t1 t2 : List Char}
     | nil => rfl
     | cons c t2 =>
       obtain ⟨_, h, _⟩ := h2
-      cases (exactly_one_first_decoding_proved bytes).unique h1 h
+      change bytes = [] at h1
+      subst bytes
+      exact (decodes_first_character_nil _ (decodes_first_some_iff.mp h)).elim
   | cons c t1 ih =>
     obtain ⟨rest1, d1, g1⟩ := h1
     cases t2 with
-    | nil => cases (exactly_one_first_decoding_proved bytes).unique d1 h2
+    | nil =>
+      change bytes = [] at h2
+      subst bytes
+      exact (decodes_first_character_nil _ (decodes_first_some_iff.mp d1)).elim
     | cons c2 t2 =>
       obtain ⟨rest2, d2, g2⟩ := h2
       have e := (exactly_one_first_decoding_proved bytes).unique d1 d2
@@ -449,7 +454,8 @@ theorem exactly_one_decoding_proved : exactly_one_decoding := by
   | ind n ih =>
     obtain ⟨result, hr⟩ := (exactly_one_first_decoding_proved bytes).exists
     cases result with
-    | none => exact ⟨[], hr⟩
+    | none =>
+      exact ⟨[], (decodes_first_none_iff_empty_proved bytes none hr).mp rfl⟩
     | some result =>
       obtain ⟨cp, rest⟩ := result
       obtain ⟨text, ht⟩ := ih rest.length (by have := first_progress bytes cp rest hr; omega) rest rfl
@@ -481,7 +487,7 @@ private theorem encodes_text_agrees (bytes : List UInt8) (text : List Char)
   | nil =>
     change bytes = [] at h
     subst bytes
-    exact ⟨decodes_first_nil_none, rfl⟩
+    exact ⟨rfl, rfl⟩
   | cons c more ih =>
     obtain ⟨seq, rest, hseq, rfl, hrest⟩ := h
     obtain ⟨hdecodes, hencode⟩ := ih rest hrest
@@ -712,23 +718,23 @@ theorem text_string_interop_proved : text_string_interop :=
 theorem decodes_examples_proved : decodes_examples := by
   unfold decodes_examples
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact decodes_first_nil_none
-  · exact ⟨[66], example_ascii_A_B, ⟨[], example_ascii_B, decodes_first_nil_none⟩⟩
-  · exact ⟨[], example_copyright, decodes_first_nil_none⟩
-  · exact ⟨[65], example_lead_then_ascii, ⟨[], example_ascii_A, decodes_first_nil_none⟩⟩
-  · exact ⟨[128], example_overlong_lead, ⟨[], example_continuation, decodes_first_nil_none⟩⟩
-  · exact ⟨[], example_unfinished_two, decodes_first_nil_none⟩
-  · exact ⟨[194, 169], example_restarted_two, ⟨[], example_copyright, decodes_first_nil_none⟩⟩
-  · exact ⟨[194, 169, 255], example_ascii_H, ⟨[255], example_copyright_then_bad, ⟨[], example_bad_byte, decodes_first_nil_none⟩⟩⟩
-  · exact ⟨[], example_euro, decodes_first_nil_none⟩
-  · exact ⟨[], example_grinning_face, decodes_first_nil_none⟩
-  · exact ⟨[], example_unfinished_three, decodes_first_nil_none⟩
-  · exact ⟨[65], example_three_then_ascii, ⟨[], example_ascii_A, decodes_first_nil_none⟩⟩
-  · exact ⟨[], example_unfinished_four, decodes_first_nil_none⟩
-  · exact ⟨[65], example_four_then_ascii, ⟨[], example_ascii_A, decodes_first_nil_none⟩⟩
-  · exact ⟨[128, 128], example_overlong_three, ⟨[128], example_two_continuations, ⟨[], example_continuation, decodes_first_nil_none⟩⟩⟩
-  · exact ⟨[160, 128], example_surrogate, ⟨[128], example_surrogate_tail, ⟨[], example_continuation, decodes_first_nil_none⟩⟩⟩
-  · exact ⟨[144, 128, 128], example_above_unicode, ⟨[128, 128], example_above_unicode_tail, ⟨[128], example_two_continuations, ⟨[], example_continuation, decodes_first_nil_none⟩⟩⟩⟩
+  · exact rfl
+  · exact ⟨[66], example_ascii_A_B, ⟨[], example_ascii_B, rfl⟩⟩
+  · exact ⟨[], example_copyright, rfl⟩
+  · exact ⟨[65], example_lead_then_ascii, ⟨[], example_ascii_A, rfl⟩⟩
+  · exact ⟨[128], example_overlong_lead, ⟨[], example_continuation, rfl⟩⟩
+  · exact ⟨[], example_unfinished_two, rfl⟩
+  · exact ⟨[194, 169], example_restarted_two, ⟨[], example_copyright, rfl⟩⟩
+  · exact ⟨[194, 169, 255], example_ascii_H, ⟨[255], example_copyright_then_bad, ⟨[], example_bad_byte, rfl⟩⟩⟩
+  · exact ⟨[], example_euro, rfl⟩
+  · exact ⟨[], example_grinning_face, rfl⟩
+  · exact ⟨[], example_unfinished_three, rfl⟩
+  · exact ⟨[65], example_three_then_ascii, ⟨[], example_ascii_A, rfl⟩⟩
+  · exact ⟨[], example_unfinished_four, rfl⟩
+  · exact ⟨[65], example_four_then_ascii, ⟨[], example_ascii_A, rfl⟩⟩
+  · exact ⟨[128, 128], example_overlong_three, ⟨[128], example_two_continuations, ⟨[], example_continuation, rfl⟩⟩⟩
+  · exact ⟨[160, 128], example_surrogate, ⟨[128], example_surrogate_tail, ⟨[], example_continuation, rfl⟩⟩⟩
+  · exact ⟨[144, 128, 128], example_above_unicode, ⟨[128, 128], example_above_unicode_tail, ⟨[128], example_two_continuations, ⟨[], example_continuation, rfl⟩⟩⟩⟩
 
 theorem utf8_decode_buffer_prompt_with_delay_zero_proved :
     utf8_decode_buffer_prompt_with_delay_zero := by
