@@ -278,7 +278,7 @@ def begins_with_encoding_of_scalar
 buffer does begin with a valid sequence, the scalar and the bytes
 after it are unique. -/
 
-def begins_with_scalar_unique : Prop :=
+def begins_with_encoding_of_scalar_unique : Prop :=
   ∀ (bytes : List UInt8)
     (scalar1 : UInt32) (rest1 : List UInt8)
     (scalar2 : UInt32) (rest2 : List UInt8),

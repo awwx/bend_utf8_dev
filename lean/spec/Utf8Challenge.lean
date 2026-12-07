@@ -10,7 +10,8 @@ namespace Utf8Pure
 
 theorem is_surrogate_code_point_examples_proved : is_surrogate_code_point_examples := by sorry
 theorem is_unicode_scalar_matches_char_proved : is_unicode_scalar_matches_char := by sorry
-theorem begins_with_scalar_unique_proved : begins_with_scalar_unique := by sorry
+theorem begins_with_encoding_of_scalar_unique_proved :
+    begins_with_encoding_of_scalar_unique := by sorry
 theorem not_valid_sequence_prefix_extended_proved : not_valid_sequence_prefix_extended := by sorry
 theorem maximal_subpart_unique_proved : maximal_subpart_unique := by sorry
 theorem maximal_subpart_exists_proved : maximal_subpart_exists := by sorry

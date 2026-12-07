@@ -187,7 +187,8 @@ namespace Utf8Pure
 theorem is_surrogate_code_point_examples_proved : is_surrogate_code_point_examples := by
   unfold is_surrogate_code_point_examples; decide
 
-theorem begins_with_scalar_unique_proved : begins_with_scalar_unique := by
+theorem begins_with_encoding_of_scalar_unique_proved :
+    begins_with_encoding_of_scalar_unique := by
   intro bytes cp1 r1 cp2 r2 ⟨s1, e1, h1⟩ ⟨s2, e2, h2⟩
   obtain ⟨rfl, rfl⟩ := Utf8SpecCheck.encoding_front cp1 cp2 s1 s2 r1 r2 e1.2 e2.2 (h1.trans h2.symm)
   exact ⟨rfl, List.append_cancel_left (h1.trans h2.symm)⟩
@@ -363,7 +364,8 @@ theorem decodes_first_unique_proved : decodes_first_unique := by
   | cons b1 more =>
     rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨hn1, s1, rest1, hs1, he1, rfl⟩ <;>
     rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨hn2, s2, rest2, hs2, he2, rfl⟩
-    · obtain ⟨hc, rfl⟩ := begins_with_scalar_unique_proved _ _ _ _ _ hb1 hb2
+    · obtain ⟨hc, rfl⟩ :=
+        begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
       rw [Char.ext hc]
     · exact (hn2 ⟨_, _, hb1⟩).elim
     · exact (hn1 ⟨_, _, hb2⟩).elim

@@ -24,7 +24,8 @@ EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
  Each file's header lists its own exports.
 
 SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
-  is_surrogate_code_point_examples_proved begins_with_scalar_unique_proved
+  is_surrogate_code_point_examples_proved
+  begins_with_encoding_of_scalar_unique_proved
   not_valid_sequence_prefix_extended_proved maximal_subpart_exists_proved
   maximal_subpart_unique_proved decodes_first_exists_proved
   decodes_first_unique_proved decodes_first_empty_proved
