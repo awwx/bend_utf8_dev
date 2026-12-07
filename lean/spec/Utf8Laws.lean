@@ -656,7 +656,21 @@ We specify the requirements for a streaming decoder:
 * We can require partial or complete promptness: decoded characters
   should be delivered as soon as sufficient input has been provided to
   complete them.
--/
+
+We model a decoder as having an internal state, a {lit}`decode_buffer`
+function which is fed each input buffer as it becomes available, and a
+{lit}`decode_done` function which is called at the end when the
+complete input has been provided.
+
+{lit}`decode_buffer` takes the decoder's current state and a buffer to
+decode, and returns an updated state and the text that was able to be
+resolved from that buffer.
+
+{lit}`decode_done` takes the decoder's state and returns any final
+text that the decoder generates.  (For UTF-8 decoding this would be a
+replacement character if the previous buffer had an incomplete
+sequence at the end; end of input means the sequence won't be
+completed.)  -/
 
 structure Decoder where
   /-- The internal state type chosen by the implementation. -/
