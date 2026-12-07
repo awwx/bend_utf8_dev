@@ -477,7 +477,7 @@ def decodes_first_replaced (buffer : List UInt8)
 def decodes_first_nonempty (buffer : List UInt8)
     (output : Char × List UInt8) : Prop :=
   decodes_first_scalar buffer output ∨
-    decodes_first_replaced buffer output
+  decodes_first_replaced buffer output
 
 -- Decoding the first code point of the complete buffer `bytes` gives
 -- `result`: none if `bytes` is empty, otherwise the code point and the
@@ -486,8 +486,8 @@ def decodes_first_nonempty (buffer : List UInt8)
 def decodes_first : List UInt8 → Option (Char × List UInt8) → Prop
   | [], result =>
     result = none
-  | b1 :: more, some output =>
-    decodes_first_nonempty (b1 :: more) output
+  | buffer, some output =>
+    decodes_first_nonempty buffer output
   | _ :: _, none =>
     False
 
