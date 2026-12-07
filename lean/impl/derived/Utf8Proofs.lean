@@ -290,7 +290,7 @@ theorem feed_eq (bufs : List ByteArray) (s : State) :
   induction bufs generalizing s with
   | nil => rfl
   | cons buf rest ih =>
-    simp only [feed, feed.then, RefDecoder, decodeByteArray_start]
+    simp only [feed, RefDecoder, decodeByteArray_start]
     change (let (next, more) := feed RefDecoder rest (run s buf.toList).1
       (next, String.ofList (run s buf.toList).2 ++ more)) = _
     rw [ih, List.map_cons, List.flatten_cons, run_append, ofList_append]

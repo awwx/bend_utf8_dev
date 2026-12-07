@@ -61,7 +61,7 @@ private theorem textEvents_flatten (D : Decoder) (bs : List Bytes) (s : D.State)
   | cons b bs ih =>
     cases h : D.decode_buffer s b.toByteArray with
     | mk state text =>
-      simp only [textEvents, h, List.flatten_cons, ih, List.map_cons, feed, feed.then]
+      simp only [textEvents, h, List.flatten_cons, ih, List.map_cons, feed]
       cases feed D (bs.map List.toByteArray) state
       simp [decoded.text, List.append_assoc]
 

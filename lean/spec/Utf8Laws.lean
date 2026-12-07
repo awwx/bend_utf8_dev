@@ -680,23 +680,17 @@ structure Decoder where
 -- decoder state that we need to pass to the decoder functions and the
 -- concatenated text returned so far.
 
-def feed.then (D : Decoder) (result : D.State × String)
-    (rest : D.State → D.State × String) :
-    D.State × String :=
-  match result with
-  | (state, text) =>
-    let (next, more) := rest state
-    (next, text ++ more)
-
 -- Give `buffers` to `D.decode_buffer` in order, starting from `state`,
 -- and join the text that the calls return.
 
-def feed (D : Decoder) : List ByteArray → D.State → D.State × String
-  | [], state =>
-    (state, "")
-  | buffer :: rest, state =>
-    feed.then D (D.decode_buffer state buffer)
-      (fun s => feed D rest s)
+def feed (D : Decoder) (buffers : List ByteArray) (state : D.State) :
+    D.State × String :=
+  match buffers with
+  | [] => (state, "")
+  | buffer :: rest =>
+    let (next, text) := D.decode_buffer state buffer
+    let (finalState, moreText) := feed D rest next
+    (finalState, text ++ moreText)
 
 -- The text returned for `buffers`, without calling `D.decode_done`.
 

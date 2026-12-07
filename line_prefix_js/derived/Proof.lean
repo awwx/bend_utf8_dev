@@ -313,7 +313,7 @@ private theorem emissions_join (D : Decoder) (state : D.State)
   | cons buffer more ih =>
     cases h : D.decode_buffer state buffer with
     | mk next text =>
-      simp only [emissions, h, String.join_cons, ih, feed, feed.then]
+      simp only [emissions, h, String.join_cons, ih, feed]
       cases feed D more next
       simp [decoded.text, String.append_assoc]
 
