@@ -446,20 +446,9 @@ def maximal_subpart_unique : Prop :=
     s1 = s2
 
 
--- ### Decoding a complete buffer.
-
--- We start by specifying how a complete buffer is decoded, and later
--- we'll require that stream decoding must have the same result.
-
-
--- ## Unicode replacement character
-
--- Ill-formed input is replaced as the Unicode Standard recommends (§3.9,
--- "U+FFFD Substitution of Maximal Subparts"): each maximal subpart, the
--- longest run of bytes that is a valid sequence prefix or else a single
--- byte, becomes one U+FFFD.
-
--- U+FFFD REPLACEMENT CHARACTER.
+/-!
+# Unicode replacement character
+-/
 
 def replacement_char : Char :=
   '\uFFFD'
