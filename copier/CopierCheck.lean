@@ -230,7 +230,7 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
       change cp.toNat % 256 = b.toNat at hbyte
       omega
     all_goals simp at hbytes
-  have hmax : maximal_subpart b [] [b] := by
+  have hmax : maximal_subpart [b] [b] := by
     by_cases hv : is_valid_sequence_prefix [b]
     · refine Or.inr ⟨hnone, ⟨[], rfl⟩, hv, ?_⟩
       intro c extra
