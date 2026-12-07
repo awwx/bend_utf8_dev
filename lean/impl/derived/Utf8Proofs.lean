@@ -37,7 +37,7 @@ STREAMING
 
 SUPPORTING LEMMAS
   table:   encodes_iff (encodes seq cp <-> isVS seq ∧ cp = cpOf seq),
-           isVS_iff (is_valid_sequence), is_incomplete_sequence_iff,
+           isVS_iff (valid_sequence), is_incomplete_sequence_iff,
            encodes_one/two/three/four (ranges + shift/mask value per length),
            is_unicode_scalar_iff (toNat form), cpOf_one..four (toNat form),
            secondOk_iff, isCont_iff, isLead1..4_iff, lead1_not..lead3_not, isVS_isVSP, isVSP_prefix, isVS_not_proper,
@@ -66,7 +66,7 @@ namespace Utf8Pure
 
 /-! ## Spec predicates ⇔ table predicates -/
 
-theorem isVS_iff (seq : List UInt8) : is_valid_sequence seq ↔ isVS seq = true :=
+theorem isVS_iff (seq : List UInt8) : valid_sequence seq ↔ isVS seq = true :=
   ⟨fun ⟨_, h⟩ => (isVS_of_encodes _ _ h).1, fun h => ⟨_, encodes_of_isVS _ h⟩⟩
 
 theorem is_incomplete_sequence_iff (l : List UInt8) :

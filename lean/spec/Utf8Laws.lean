@@ -249,7 +249,7 @@ Unicode scalar.
 
 /-- True when {name}`seq` is the encoding of some valid scalar. -/
 
-def is_valid_sequence (seq : List UInt8) : Prop :=
+def valid_sequence (seq : List UInt8) : Prop :=
   ∃ scalar : UInt32, encodes seq scalar
 
 /-!
@@ -309,7 +309,7 @@ def is_incomplete_sequence (seq : List UInt8) : Prop :=
   seq ≠ [] ∧
   ∃ rest : List UInt8,
     rest ≠ [] ∧
-    is_valid_sequence (seq ++ rest)
+    valid_sequence (seq ++ rest)
 
 /-- *_LAW_*: If appending bytes to a nonempty sequence gives an
 incomplete sequence, the original sequence was already incomplete. -/
