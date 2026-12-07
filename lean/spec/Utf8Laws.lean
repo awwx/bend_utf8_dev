@@ -389,7 +389,7 @@ This means that the result of our example is {lit}`U+FFFD` followed by
 doesn't begin with either a valid sequence or a valid sequence prefix.
 The maximal subpart is then the first byte alone. -/
 
-def maximal_subpart_single_byte (buffer subpart : List UInt8) : Prop :=
+def maximal_subpart_single_byte (subpart buffer : List UInt8) : Prop :=
   match buffer with
   | [] => False
   | b1 :: _ =>
@@ -401,7 +401,7 @@ def maximal_subpart_single_byte (buffer subpart : List UInt8) : Prop :=
 with a valid sequence but does begin with a valid sequence prefix.  We
 take the longest valid sequence prefix as the maximal subpart. -/
 
-def maximal_subpart_sequence_prefix (buffer subpart : List UInt8) :
+def maximal_subpart_sequence_prefix (subpart buffer : List UInt8) :
     Prop :=
   ¬ begins_with_valid_sequence buffer ∧
   is_prefix subpart buffer ∧
@@ -415,9 +415,9 @@ def maximal_subpart_sequence_prefix (buffer subpart : List UInt8) :
 /-- The maximal subpart at the front of a non-empty buffer that does
 not begin with a valid sequence. -/
 
-def maximal_subpart (buffer subpart : List UInt8) : Prop :=
-  maximal_subpart_single_byte buffer subpart ∨
-  maximal_subpart_sequence_prefix buffer subpart
+def maximal_subpart (subpart buffer : List UInt8) : Prop :=
+  maximal_subpart_single_byte subpart buffer ∨
+  maximal_subpart_sequence_prefix subpart buffer
 
 /-!
 Now we'll check our definition of "maximal subpart".
@@ -433,7 +433,7 @@ sequence, a maximal subpart _exists_ which satisfies our definition of
 def maximal_subpart_exists : Prop :=
   ∀ (b1 : UInt8) (more : List UInt8),
     ¬ begins_with_valid_sequence (b1 :: more) →
-    ∃ subpart : List UInt8, maximal_subpart (b1 :: more) subpart
+    ∃ subpart : List UInt8, maximal_subpart subpart (b1 :: more)
 
 /-- *_LAW_*: For any non-empty buffer that doesn't begin with a valid
 sequence, our definition of "maximal subpart" results in a _unique_
@@ -441,8 +441,8 @@ maximal subpart. -/
 
 def maximal_subpart_unique : Prop :=
   ∀ (b1 : UInt8) (more : List UInt8) (s1 s2 : List UInt8),
-    maximal_subpart (b1 :: more) s1 →
-    maximal_subpart (b1 :: more) s2 →
+    maximal_subpart s1 (b1 :: more) →
+    maximal_subpart s2 (b1 :: more) →
     s1 = s2
 
 
@@ -481,7 +481,7 @@ def decodes_first_scalar (bytes : List UInt8)
 def decodes_first_replaced (b1 : UInt8) (more : List UInt8)
     (output : Char × List UInt8) : Prop :=
   ∃ subpart : List UInt8, ∃ rest : List UInt8,
-    maximal_subpart (b1 :: more) subpart ∧
+    maximal_subpart subpart (b1 :: more) ∧
     subpart ++ rest = b1 :: more ∧
     output = (replacement_char, rest)
 

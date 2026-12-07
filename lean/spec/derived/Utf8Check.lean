@@ -199,20 +199,20 @@ theorem not_valid_sequence_prefix_extended_proved : not_valid_sequence_prefix_ex
   exact ⟨extra ++ rest, by simpa [List.append_assoc] using hr⟩
 
 private theorem maximal_subpart_is_prefix {b1 : UInt8} {more s : List UInt8}
-    (h : maximal_subpart (b1 :: more) s) : is_prefix s (b1 :: more) := by
+    (h : maximal_subpart s (b1 :: more)) : is_prefix s (b1 :: more) := by
   rcases h with ⟨_, _, rfl⟩ | ⟨_, hp, _, _⟩
   · exact ⟨more, rfl⟩
   · exact hp
 
 private theorem maximal_subpart_excludes_valid_sequence
-    {b1 : UInt8} {more s : List UInt8} (h : maximal_subpart (b1 :: more) s) :
+    {b1 : UInt8} {more s : List UInt8} (h : maximal_subpart s (b1 :: more)) :
     ¬ begins_with_valid_sequence (b1 :: more) := by
   rcases h with h | h
   · exact h.1
   · exact h.1
 
 private theorem maximal_subpart_nonempty {b1 : UInt8} {more s : List UInt8}
-    (h : maximal_subpart (b1 :: more) s) : s ≠ [] := by
+    (h : maximal_subpart s (b1 :: more)) : s ≠ [] := by
   intro hs
   subst s
   rcases h with ⟨_, _, h⟩ | ⟨_, _, h, _⟩
@@ -220,8 +220,8 @@ private theorem maximal_subpart_nonempty {b1 : UInt8} {more s : List UInt8}
   · exact h
 
 theorem maximal_subpart_lt (b1 : UInt8) (more s : List UInt8) (x : UInt8) (e : List UInt8)
-    (h1 : maximal_subpart (b1 :: more) s)
-    (h2 : maximal_subpart (b1 :: more) (s ++ x :: e)) : False := by
+    (h1 : maximal_subpart s (b1 :: more))
+    (h2 : maximal_subpart (s ++ x :: e) (b1 :: more)) : False := by
   rcases h2 with ⟨_, _, he⟩ | ⟨_, hp, hv, _⟩
   · have hlen := congrArg List.length he
     have hpos := List.length_pos_iff.mpr (maximal_subpart_nonempty h1)
@@ -485,7 +485,7 @@ private theorem scalar_certificate (cp : Char) (seq rest : List UInt8)
 
 private theorem replacement_certificate (b : UInt8) (more s rest : List UInt8)
     (heq : s ++ rest = b :: more)
-    (hs : (¬ begins_with_valid_sequence (b :: more)) → maximal_subpart (b :: more) s)
+    (hs : (¬ begins_with_valid_sequence (b :: more)) → maximal_subpart s (b :: more))
     (hn : ¬ begins_with_valid_sequence (b :: more)) :
     decodes_first (b :: more) (some (replacement_char, rest)) :=
   Or.inr ⟨s, rest, hs hn, heq, rfl⟩
