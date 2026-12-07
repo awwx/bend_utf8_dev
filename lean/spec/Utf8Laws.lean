@@ -419,15 +419,25 @@ def maximal_subpart (b1 : UInt8) (more : List UInt8)
   maximal_subpart_single_byte b1 more subpart ∨
   maximal_subpart_sequence_prefix b1 more subpart
 
--- Now we check our definition of "maximal subpart".
---
--- Given a non-empty buffer that doesn't begin with a valid sequence, a
--- maximal subpart both exists and is unique.
+/-!
+Now we'll check our definition of "maximal subpart".
+
+Given a non-empty buffer that doesn't begin with a valid sequence, a
+maximal subpart both exists and is unique.
+-/
+
+/-- *_LAW_*: For any non-empty buffer that doesn't begin with a valid
+sequence, a maximal subpart _exists_ which satisfies our definition of
+"maximal subpart". -/
 
 def maximal_subpart_exists : Prop :=
   ∀ (b1 : UInt8) (more : List UInt8),
     ¬ begins_with_valid_sequence (b1 :: more) →
     ∃ subpart : List UInt8, maximal_subpart b1 more subpart
+
+/-- *_LAW_*: For any non-empty buffer that doesn't begin with a valid
+sequence, our definition of "maximal subpart" results in a _unique_
+maximal subpart. -/
 
 def maximal_subpart_unique : Prop :=
   ∀ (b1 : UInt8) (more : List UInt8) (s1 s2 : List UInt8),
