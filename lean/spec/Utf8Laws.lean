@@ -305,7 +305,7 @@ also a valid sequence prefix.
 Later we may find out that the actual input doesn't describe a valid
 sequence, so this says that if we've only seen these bytes so far,
 they _could_ be the start of a legal encoding (including being
-themselves a complete valid sequence).
+itself a complete valid sequence).
 -/
 
 /-- True when the bytes are a valid sequence prefix. -/
