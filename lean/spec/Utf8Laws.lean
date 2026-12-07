@@ -604,16 +604,15 @@ We can however show that our spec agrees with Lean's implementation
 for valid buffers.
 -/
 
--- A complete, valid encoding consists of one valid byte sequence per
--- character, in order, with no bytes left over.
+/-- {name}`buffer` encodes {name}`text`. -/
 
 def encodes_text (text : List Char) (buffer : List UInt8) : Prop :=
   match text with
   | [] => buffer = []
   | c :: more =>
     ∃ seq rest : List UInt8,
+      buffer = seq ++ rest ∧
       encodes seq c.val ∧
-      seq ++ rest = buffer ∧
       encodes_text more rest
 
 -- Lean's decoder and our specification agree on complete, valid buffers.

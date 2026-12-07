@@ -489,7 +489,7 @@ private theorem encodes_text_agrees (bytes : List UInt8) (text : List Char)
     subst bytes
     exact ⟨rfl, rfl⟩
   | cons c more ih =>
-    obtain ⟨seq, rest, hseq, rfl, hrest⟩ := h
+    obtain ⟨seq, rest, rfl, hseq, hrest⟩ := h
     obtain ⟨hdecodes, hencode⟩ := ih rest hrest
     have hfirst : decodes_first (seq ++ rest) (some (c, rest)) := by
       exact decodes_first_some_iff.mpr (Or.inl ⟨c, rest, ⟨seq, hseq, rfl⟩, rfl⟩)

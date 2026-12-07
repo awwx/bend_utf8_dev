@@ -33,7 +33,7 @@ private theorem encoding_roundtrip {bytes : Bytes} {text : Text}
     subst bytes
     exact ⟨rfl, rfl⟩
   | cons c more ih =>
-    obtain ⟨seq, rest, hseq, rfl, hrest⟩ := h
+    obtain ⟨seq, rest, rfl, hseq, hrest⟩ := h
     obtain ⟨hdecodes, hencode⟩ := ih hrest
     have hfirst : decodes_first (seq ++ rest) (some (c, rest)) := by
       exact decodes_first_some_iff.mpr (Or.inl ⟨c, rest, ⟨seq, hseq, rfl⟩, rfl⟩)
@@ -226,7 +226,7 @@ theorem good_copy {D : Decoder} (hnode : node_characterization D)
     hnode.1 (bs.map List.toByteArray)
 
 private theorem witness_valid : Valid witnessBytes := by
-  refine ⟨['©'], [0xC2, 0xA9], [], ?_, rfl, rfl⟩
+  refine ⟨['©'], [0xC2, 0xA9], [], rfl, ?_, rfl⟩
   unfold encodes
   decide
 

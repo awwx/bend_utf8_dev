@@ -339,7 +339,7 @@ theorem encodeText_valid (text : String) : encodes_text text.toList (encodeText 
   induction text.toList with
   | nil => rfl
   | cons c more ih =>
-    exact ⟨_, _, encodes_char c, rfl, ih⟩
+    exact ⟨_, _, rfl, encodes_char c, ih⟩
 
 private theorem encodeText_chunks (chunks : List String) :
     (chunks.map encodeText).flatten = encodeText (String.join chunks) := by
