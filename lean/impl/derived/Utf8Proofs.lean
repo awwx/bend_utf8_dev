@@ -108,7 +108,8 @@ theorem df_replaced (b1 : UInt8) (more s rest : List UInt8) (hs : s ++ rest = b1
     have := (encodes_iff _ _).1 enc
     rw [hno seq rest' eq] at this; cases this.1
   refine Or.inr ⟨hn, s, rest, ?_, hs, rfl⟩
-  have hmax : maximal_subpart.longer_not_valid_prefix s (b1 :: more) := by
+  have hmax : ∀ c extra, is_prefix (s ++ c :: extra) (b1 :: more) →
+      ¬ is_valid_sequence_prefix (s ++ c :: extra) := by
     intro c extra hp
     rw [isVSP_iff, hlong c extra hp]
     simp

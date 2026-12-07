@@ -279,7 +279,9 @@ theorem maximal_subpart_exists_proved : maximal_subpart_exists := by
       ⟨1, by simp, [b], rfl, ⟨more, rfl⟩, hb⟩
     obtain ⟨n, _, ⟨s, hs, hp, hv⟩, hm⟩ := bounded_max P (b :: more).length hne
     refine ⟨s, Or.inr ⟨hn, hp, hv, ?_⟩⟩
-    intro c extra he hevalid
+    intro c extra
+    dsimp only
+    intro he hevalid
     obtain ⟨r, hr⟩ := he
     have hl := congrArg List.length hr
     simp only [List.length_append, List.length_cons] at hl
@@ -481,7 +483,9 @@ private theorem example_lead_then_ascii : decodes_first [194, 65] (some (replace
   · intro hn
     refine Or.inr ⟨hn, ⟨[65], rfl⟩, ?_, ?_⟩
     · exact ⟨[128], 128, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -508,7 +512,9 @@ private theorem example_unfinished_two : decodes_first [194] (some (replacement_
   · intro hn
     refine Or.inr ⟨hn, ⟨[], rfl⟩, ?_, ?_⟩
     · exact ⟨[128], 128, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -517,7 +523,9 @@ private theorem example_restarted_two : decodes_first [194, 194, 169] (some (rep
   · intro hn
     refine Or.inr ⟨hn, ⟨[194, 169], rfl⟩, ?_, ?_⟩
     · exact ⟨[128], 128, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -542,7 +550,9 @@ private theorem example_unfinished_three : decodes_first [226, 130] (some (repla
   · intro hn
     refine Or.inr ⟨hn, ⟨[], rfl⟩, ?_, ?_⟩
     · exact ⟨[172], 8364, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -551,7 +561,9 @@ private theorem example_three_then_ascii : decodes_first [226, 130, 65] (some (r
   · intro hn
     refine Or.inr ⟨hn, ⟨[65], rfl⟩, ?_, ?_⟩
     · exact ⟨[172], 8364, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -560,7 +572,9 @@ private theorem example_unfinished_four : decodes_first [240, 159, 152] (some (r
   · intro hn
     refine Or.inr ⟨hn, ⟨[], rfl⟩, ?_, ?_⟩
     · exact ⟨[128], 128512, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -569,7 +583,9 @@ private theorem example_four_then_ascii : decodes_first [240, 159, 152, 65] (som
   · intro hn
     refine Or.inr ⟨hn, ⟨[65], rfl⟩, ?_, ?_⟩
     · exact ⟨[128], 128512, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -578,7 +594,9 @@ private theorem example_overlong_three : decodes_first [224, 128, 128] (some (re
   · intro hn
     refine Or.inr ⟨hn, ⟨[128, 128], rfl⟩, ?_, ?_⟩
     · exact ⟨[160, 128], 2048, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -595,7 +613,9 @@ private theorem example_surrogate : decodes_first [237, 160, 128] (some (replace
   · intro hn
     refine Or.inr ⟨hn, ⟨[160, 128], rfl⟩, ?_, ?_⟩
     · exact ⟨[128, 128], 53248, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he
@@ -612,7 +632,9 @@ private theorem example_above_unicode : decodes_first [244, 144, 128, 128] (some
   · intro hn
     refine Or.inr ⟨hn, ⟨[144, 128, 128], rfl⟩, ?_, ?_⟩
     · exact ⟨[128, 128, 128], 1048576, by unfold encodes; decide⟩
-    · intro c extra ⟨tail, htail⟩ ⟨suffix, cp, he⟩
+    · intro c extra
+      dsimp only
+      intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
   · intro cp rest ⟨seq, he, hseq⟩
     exclude_encoding he

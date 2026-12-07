@@ -386,22 +386,6 @@ This means that the result of our example is {lit}`U+FFFD` followed by
 {lit}`"A"` ({lit}`41`).
 -/
 
-/--
-If {name}`buffer_prefix` is a prefix of {name}`buffer`, true when
-adding one or more of the following bytes from {name}`buffer` to the
-prefix will _not_ produce a valid sequence prefix.
-
-Note that this doesn't say whether {name}`buffer_prefix` _itself_ is a
-valid sequence prefix, only that no longer prefix of {name}`buffer` is
-a valid prefix.
--/
-
-def maximal_subpart.longer_not_valid_prefix
-    (buffer_prefix : List UInt8) (buffer : List UInt8) : Prop :=
-  ∀ (c : UInt8) (extra : List UInt8),
-    is_prefix (buffer_prefix ++ c :: extra) buffer →
-    ¬ is_valid_sequence_prefix (buffer_prefix ++ c :: extra)
-
 /-- The first case for a maximal subpart: the buffer doesn't begin
 with either a valid sequence or a valid sequence prefix.  The maximal
 subpart is then the first byte alone. -/
@@ -418,10 +402,15 @@ take the longest valid sequence prefix as the maximal subpart. -/
 
 def maximal_subpart_sequence_prefix (b1 : UInt8) (more : List UInt8)
     (subpart : List UInt8) : Prop :=
-  no_valid_sequence (b1 :: more) ∧
-  is_prefix subpart (b1 :: more) ∧
+  let buffer := b1 :: more
+  no_valid_sequence buffer ∧
+  is_prefix subpart buffer ∧
   is_valid_sequence_prefix subpart ∧
-  maximal_subpart.longer_not_valid_prefix subpart (b1 :: more)
+  ∀ (another_subpart_byte : UInt8) (more_subpart_bytes : List UInt8),
+    let longer_subpart :=
+      subpart ++ (another_subpart_byte :: more_subpart_bytes)
+    is_prefix longer_subpart buffer →
+    ¬ is_valid_sequence_prefix longer_subpart
 
 /-- The maximal subpart at the front of a non-empty buffer that does
 not begin with a valid sequence. -/
