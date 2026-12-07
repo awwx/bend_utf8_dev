@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
+status=0
+for checker in \
+  ./lean/spec/check \
+  ./lean/impl/check \
+  ./line_prefix_js/check \
+  ./line_prefix_js/check.sh \
+  ./copier/check.sh
+do
+  printf '\nRunning %s\n' "$checker"
+  if ! "$checker"; then
+    printf '%s failed\n' "$checker" >&2
+    status=1
+  fi
+done
+
+exit "$status"
