@@ -1,4 +1,5 @@
 import Mathlib.Basic.ExistsUnique
+import Mathlib.Data.Set.Subsingleton
 
 /-!
 UTF-8 specification in Lean. Laws are definitions of type {lean}`Prop`.
@@ -276,17 +277,12 @@ def begins_with_encoding_of_scalar
     encodes seq scalar ∧
     seq ++ rest = buffer
 
-/-- *_LAW_*: A buffer begins with at most one valid sequence: if the
-buffer does begin with a valid sequence, the scalar and the bytes
-after it are unique. -/
+/-- *_LAW_*: A buffer begins with at most one valid sequence. -/
 
 def begins_with_encoding_of_scalar_unique : Prop :=
-  ∀ (bytes : List UInt8)
-    (scalar1 : UInt32) (rest1 : List UInt8)
-    (scalar2 : UInt32) (rest2 : List UInt8),
-    begins_with_encoding_of_scalar bytes scalar1 rest1 →
-    begins_with_encoding_of_scalar bytes scalar2 rest2 →
-    scalar1 = scalar2 ∧ rest1 = rest2
+  ∀ buffer : List UInt8,
+    Set.Subsingleton {output : UInt32 × List UInt8 |
+      begins_with_encoding_of_scalar buffer output.1 output.2}
 
 /-- True when {name}`buffer` begins with the encoding of a valid scalar. -/
 

@@ -26,7 +26,7 @@ private theorem prefixAfter_spec (input : String) :
   unfold prefix_lines
   rw [String.toList_ofList]
   refine ⟨prefixPieces none input.toList, ?_, rfl, ?_⟩
-  · simp [prefixPieces, Nat.min_eq_right]
+  · simp [prefixPieces]
   intro position more
   obtain ⟨pos, valid⟩ := position
   change pos < input.toList.length at more

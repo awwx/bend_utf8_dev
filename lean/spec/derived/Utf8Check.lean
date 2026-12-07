@@ -189,9 +189,10 @@ theorem is_surrogate_code_point_examples_proved : is_surrogate_code_point_exampl
 
 theorem begins_with_encoding_of_scalar_unique_proved :
     begins_with_encoding_of_scalar_unique := by
-  intro bytes cp1 r1 cp2 r2 ⟨s1, e1, h1⟩ ⟨s2, e2, h2⟩
+  rintro buffer ⟨cp1, r1⟩ ⟨s1, e1, h1⟩ ⟨cp2, r2⟩ ⟨s2, e2, h2⟩
   obtain ⟨rfl, rfl⟩ := Utf8SpecCheck.encoding_front cp1 cp2 s1 s2 r1 r2 e1.2 e2.2 (h1.trans h2.symm)
-  exact ⟨rfl, List.append_cancel_left (h1.trans h2.symm)⟩
+  have hrest : r1 = r2 := List.append_cancel_left (h1.trans h2.symm)
+  rw [hrest]
 
 theorem not_incomplete_sequence_extended_proved : not_incomplete_sequence_extended := by
   intro b more extra h ⟨_, rest, hrest, hr⟩
@@ -356,8 +357,9 @@ private theorem decodes_first_results_eq {bytes : List UInt8}
     | cons b1 more =>
       rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
       rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
-      · obtain ⟨hc, rfl⟩ :=
-          begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
+      · have h : (cp1.val, rest1) = (cp2.val, rest2) :=
+          begins_with_encoding_of_scalar_unique_proved (b1 :: more) hb1 hb2
+        obtain ⟨hc, rfl⟩ := Prod.mk.inj h
         rw [Char.ext hc]
       · exact (maximal_subpart_excludes_valid_sequence hs2 ⟨_, _, hb1⟩).elim
       · exact (maximal_subpart_excludes_valid_sequence hs1 ⟨_, _, hb2⟩).elim

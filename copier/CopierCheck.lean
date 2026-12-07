@@ -102,8 +102,7 @@ theorem rank_nonincreasing {start : Machine} (e : Execution start) {i j : Nat}
     · have hj : i ≤ j := by omega
       apply Nat.le_trans _ (ih hj)
       rcases e.transition j with he | he
-      · rw [he]
-        exact Nat.le_refl _
+      · exact Nat.le_of_eq (congrArg rank he)
       · exact Nat.le_of_lt (step_rank he)
 
 theorem eventually_done {start : Machine} (e : Execution start) :
