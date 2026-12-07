@@ -29,7 +29,7 @@ SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
   not_valid_sequence_prefix_extended_proved maximal_subpart_exists_proved
   maximal_subpart_unique_proved decodes_first_exists_proved
   decodes_first_unique_proved decodes_first_empty_proved
-  decodes_first_nonempty_proved decodes_exists_proved decodes_unique_proved
+  decodes_first_nonempty_is_some_proved decodes_exists_proved decodes_unique_proved
   decodes_examples_proved
 STREAMING
   utf8_decodes_RefDecoder utf8_decode_buffer_safe_RefDecoder

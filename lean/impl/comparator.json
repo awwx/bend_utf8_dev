@@ -11,7 +11,7 @@
     "Utf8Pure.decodes_first_exists_proved",
     "Utf8Pure.decodes_exists_proved",
     "Utf8Pure.decodes_first_empty_proved",
-    "Utf8Pure.decodes_first_nonempty_proved",
+    "Utf8Pure.decodes_first_nonempty_is_some_proved",
     "Utf8Pure.decodes_first_unique_proved",
     "Utf8Pure.decodes_unique_proved",
     "Utf8Pure.decodes_matches_lean_proved",

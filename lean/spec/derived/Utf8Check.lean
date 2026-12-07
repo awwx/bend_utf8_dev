@@ -360,7 +360,8 @@ theorem decodes_exists_proved : decodes_exists := by
 theorem decodes_first_empty_proved : decodes_first_empty :=
   fun _ h => h
 
-theorem decodes_first_nonempty_proved : decodes_first_nonempty := by
+theorem decodes_first_nonempty_is_some_proved :
+    decodes_first_nonempty_is_some := by
   intro b1 more result h
   rcases h with ⟨_, _, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;> rfl
 

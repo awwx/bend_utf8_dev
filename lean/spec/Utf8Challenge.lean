@@ -18,7 +18,8 @@ theorem maximal_subpart_exists_proved : maximal_subpart_exists := by sorry
 theorem decodes_first_exists_proved : decodes_first_exists := by sorry
 theorem decodes_exists_proved : decodes_exists := by sorry
 theorem decodes_first_empty_proved : decodes_first_empty := by sorry
-theorem decodes_first_nonempty_proved : decodes_first_nonempty := by sorry
+theorem decodes_first_nonempty_is_some_proved :
+    decodes_first_nonempty_is_some := by sorry
 theorem decodes_first_unique_proved : decodes_first_unique := by sorry
 theorem decodes_unique_proved : decodes_unique := by sorry
 theorem decodes_matches_lean_proved : decodes_matches_lean := by sorry

@@ -460,7 +460,7 @@ def replacement_char : Char :=
 
 -- For use with a non-empty buffer (the first byte `b1` and the
 -- remaining bytes `more`) that doesn't begin with a valid sequence,
--- `decodes_first.replaced` is a relation which states that, for some
+-- `decodes_first_replaced` is a relation which states that, for some
 -- `subpart` and `rest`:
 --
 -- * `subpart` is the maximal subpart at the front of the buffer;
@@ -472,13 +472,13 @@ def replacement_char : Char :=
 -- `bytes` begins with a valid sequence, and `result` is the scalar that
 -- it encodes and the bytes after it.
 
-def decodes_first.scalar (bytes : List UInt8)
+def decodes_first_scalar (bytes : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
   ∃ c : Char, ∃ rest : List UInt8,
     begins_with_encoding_of_scalar bytes c.val rest ∧
     result = some (c, rest)
 
-def decodes_first.replaced (b1 : UInt8) (more : List UInt8)
+def decodes_first_replaced (b1 : UInt8) (more : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
   ∃ subpart : List UInt8, ∃ rest : List UInt8,
     maximal_subpart b1 more subpart ∧
@@ -490,10 +490,10 @@ def decodes_first.replaced (b1 : UInt8) (more : List UInt8)
 -- buffer and the bytes after it, or, when the buffer doesn't begin with
 -- a valid sequence, the replaced result.
 
-def decodes_first.nonempty (b1 : UInt8) (more : List UInt8)
+def decodes_first_nonempty (b1 : UInt8) (more : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
-  decodes_first.scalar (b1 :: more) result ∨
-    decodes_first.replaced b1 more result
+  decodes_first_scalar (b1 :: more) result ∨
+    decodes_first_replaced b1 more result
 
 -- Decoding the first code point of the complete buffer `bytes` gives
 -- `result`: none if `bytes` is empty, otherwise the code point and the
@@ -503,7 +503,7 @@ def decodes_first : List UInt8 → Option (Char × List UInt8) → Prop
   | [], result =>
     result = none
   | b1 :: more, result =>
-    decodes_first.nonempty b1 more result
+    decodes_first_nonempty b1 more result
 
 -- Now we add some checks for our definition.
 
@@ -538,7 +538,7 @@ def decodes_first_empty : Prop :=
 -- Check that decoding the first code point of any non-empty buffer
 -- always gives some.
 
-def decodes_first_nonempty : Prop :=
+def decodes_first_nonempty_is_some : Prop :=
   ∀ (b1 : UInt8) (more : List UInt8) (result : Option (Char × List UInt8)),
     decodes_first (b1 :: more) result →
     result.isSome = true
