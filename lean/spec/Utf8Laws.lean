@@ -469,15 +469,15 @@ def decodes_first_replaced (buffer : List UInt8)
     subpart ++ rest = buffer ∧
     output = (replacement_char, rest)
 
--- Decoding the first code point of the non-empty buffer `b1 :: more`
+-- Decoding the first code point of the non-empty `buffer`
 -- gives `output`: the scalar of the valid sequence at the front of the
 -- buffer and the bytes after it, or, when the buffer doesn't begin with
 -- a valid sequence, the replacement character and the remaining bytes.
 
-def decodes_first_nonempty (b1 : UInt8) (more : List UInt8)
+def decodes_first_nonempty (buffer : List UInt8)
     (output : Char × List UInt8) : Prop :=
-  decodes_first_scalar (b1 :: more) output ∨
-    decodes_first_replaced (b1 :: more) output
+  decodes_first_scalar buffer output ∨
+    decodes_first_replaced buffer output
 
 -- Decoding the first code point of the complete buffer `bytes` gives
 -- `result`: none if `bytes` is empty, otherwise the code point and the
@@ -487,7 +487,7 @@ def decodes_first : List UInt8 → Option (Char × List UInt8) → Prop
   | [], result =>
     result = none
   | b1 :: more, some output =>
-    decodes_first_nonempty b1 more output
+    decodes_first_nonempty (b1 :: more) output
   | _ :: _, none =>
     False
 
