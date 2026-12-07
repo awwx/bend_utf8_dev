@@ -291,7 +291,8 @@ theorem feed_eq (bufs : List ByteArray) (s : State) :
   | nil => rfl
   | cons buf rest ih =>
     simp only [feed, feed.then, RefDecoder, decodeByteArray_start]
-    change feed.prepend RefDecoder _ (feed RefDecoder rest (run s buf.toList).1) = _
+    change (let (next, more) := feed RefDecoder rest (run s buf.toList).1
+      (next, String.ofList (run s buf.toList).2 ++ more)) = _
     rw [ih, List.map_cons, List.flatten_cons, run_append, ofList_append]
     rfl
 

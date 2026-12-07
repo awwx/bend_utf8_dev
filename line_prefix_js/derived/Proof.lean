@@ -315,7 +315,7 @@ private theorem emissions_join (D : Decoder) (state : D.State)
     | mk next text =>
       simp only [emissions, h, String.join_cons, ih, feed, feed.then]
       cases feed D more next
-      simp [decoded.text, feed.prepend, String.append_assoc]
+      simp [decoded.text, String.append_assoc]
 
 private theorem encodes_char (c : Char) : encodes ((encoding c.val).getD []) c.val := by
   refine ⟨(Utf8Pure.is_unicode_scalar_matches_char_proved c.val).2 c.valid, ?_⟩

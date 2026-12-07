@@ -685,16 +685,13 @@ structure Decoder where
 -- decoder state that we need to pass to the decoder functions and the
 -- concatenated text returned so far.
 
-def feed.prepend (D : Decoder) (text : String) (result : D.State × String) :
-    D.State × String :=
-  match result with
-  | (state, more) => (state, text ++ more)
-
 def feed.then (D : Decoder) (result : D.State × String)
     (rest : D.State → D.State × String) :
     D.State × String :=
   match result with
-  | (state, text) => feed.prepend D text (rest state)
+  | (state, text) =>
+    let (next, more) := rest state
+    (next, text ++ more)
 
 -- Give `buffers` to `D.decode_buffer` in order, starting from `state`,
 -- and join the text that the calls return.

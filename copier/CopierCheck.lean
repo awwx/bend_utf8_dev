@@ -63,7 +63,7 @@ private theorem textEvents_flatten (D : Decoder) (bs : List Bytes) (s : D.State)
     | mk state text =>
       simp only [textEvents, h, List.flatten_cons, ih, List.map_cons, feed, feed.then]
       cases feed D (bs.map List.toByteArray) state
-      simp [decoded.text, feed.prepend, List.append_assoc]
+      simp [decoded.text, List.append_assoc]
 
 private theorem good_deliveries (D : Decoder) (bs : List Bytes) :
     deliveries D good bs = textEvents D bs D.start := by
