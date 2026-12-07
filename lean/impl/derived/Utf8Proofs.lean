@@ -103,19 +103,20 @@ theorem df_replaced (b1 : UInt8) (more s rest : List UInt8) (hs : s ++ rest = b1
     (hlong : ∀ c extra, is_prefix (s ++ c :: extra) (b1 :: more) → isVSP (s ++ c :: extra) = false)
     (hno : ∀ seq rest', seq ++ rest' = b1 :: more → isVS seq = false) :
     decodes_first (b1 :: more) (some (replacement_char, rest)) := by
-  refine Or.inr ⟨?_, s, rest, ?_, hs, rfl⟩
-  · intro cp rest' ⟨seq, enc, eq⟩
+  have hn : no_valid_sequence (b1 :: more) := by
+    intro cp rest' ⟨seq, enc, eq⟩
     have := (encodes_iff _ _).1 enc
     rw [hno seq rest' eq] at this; cases this.1
-  · have hmax : maximal_subpart.longer_not_valid_prefix s (b1 :: more) := by
-      intro c extra hp
-      rw [isVSP_iff, hlong c extra hp]
-      simp
-    rcases hv with hv | rfl
-    · exact Or.inr ⟨⟨rest, hs⟩, (isVSP_iff _).mpr hv, hmax⟩
-    · by_cases hb : is_valid_sequence_prefix [b1]
-      · exact Or.inr ⟨⟨rest, hs⟩, hb, hmax⟩
-      · exact Or.inl ⟨hb, rfl⟩
+  refine Or.inr ⟨hn, s, rest, ?_, hs, rfl⟩
+  have hmax : maximal_subpart.longer_not_valid_prefix s (b1 :: more) := by
+    intro c extra hp
+    rw [isVSP_iff, hlong c extra hp]
+    simp
+  rcases hv with hv | rfl
+  · exact Or.inr ⟨hn, ⟨rest, hs⟩, (isVSP_iff _).mpr hv, hmax⟩
+  · by_cases hb : is_valid_sequence_prefix [b1]
+    · exact Or.inr ⟨hn, ⟨rest, hs⟩, hb, hmax⟩
+    · exact Or.inl ⟨hn, hb, rfl⟩
 
 theorem charOf_val_of_isVS (q : List UInt8) (h : isVS q = true) :
     (charOf q).val = cpOf q := by
