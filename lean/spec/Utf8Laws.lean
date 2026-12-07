@@ -1,5 +1,7 @@
+import Mathlib.Basic.ExistsUnique
+
 /-!
-UTF-8 specification in core Lean. Laws are definitions of type {lean}`Prop`.
+UTF-8 specification in Lean. Laws are definitions of type {lean}`Prop`.
 Bytes are {name}`UInt8` values. Byte shapes operate on {name}`UInt32` values,
 including values outside the Unicode scalar range.
 -/
@@ -427,23 +429,12 @@ maximal subpart both exists and is unique.
 -/
 
 /-- *_LAW_*: For any non-empty buffer that doesn't begin with a valid
-sequence, a maximal subpart _exists_ which satisfies our definition of
-"maximal subpart". -/
+sequence, there is exactly one maximal subpart. -/
 
-def maximal_subpart_exists : Prop :=
-  ∀ (b1 : UInt8) (more : List UInt8),
-    ¬ begins_with_valid_sequence (b1 :: more) →
-    ∃ subpart : List UInt8, maximal_subpart subpart (b1 :: more)
-
-/-- *_LAW_*: For any non-empty buffer that doesn't begin with a valid
-sequence, our definition of "maximal subpart" results in a _unique_
-maximal subpart. -/
-
-def maximal_subpart_unique : Prop :=
-  ∀ (b1 : UInt8) (more : List UInt8) (s1 s2 : List UInt8),
-    maximal_subpart s1 (b1 :: more) →
-    maximal_subpart s2 (b1 :: more) →
-    s1 = s2
+def exactly_one_maximal_subpart : Prop :=
+  ∀ (buffer : List UInt8),
+    (buffer ≠ [] ∧ ¬ begins_with_valid_sequence buffer) →
+    ∃! subpart : List UInt8, maximal_subpart subpart buffer
 
 
 /-!
@@ -509,24 +500,12 @@ def decodes_first : List UInt8 → Option (Char × List UInt8) → Prop
 
 -- Now we add some checks for our definition.
 
--- We check that for any buffer, decodes_first implies that a result
--- exists. (That is, we haven't created a definition for which there is
--- some buffer that no `result` value at all satisfies the definition.)
--- The result itself can be none or some, we just require that there is
--- one.
+/-- *_LAW_*: Every buffer has exactly one result for decoding its
+first code point, counting {lit}`none` as the result for an empty buffer. -/
 
-def decodes_first_exists : Prop :=
+def exactly_one_first_decoding : Prop :=
   ∀ bytes : List UInt8,
-    ∃ result : Option (Char × List UInt8), decodes_first bytes result
-
--- We also check for uniqueness: for any buffer, there is only one
--- `result` value which satisfies our definition.
-
-def decodes_first_unique : Prop :=
-  ∀ (bytes : List UInt8) (r1 r2 : Option (Char × List UInt8)),
-    decodes_first bytes r1 →
-    decodes_first bytes r2 →
-    r1 = r2
+    ∃! result : Option (Char × List UInt8), decodes_first bytes result
 
 -- Check that decoding the first code point of an empty buffer gives
 -- none.  This is trivial given our decodes_first def above, but we
@@ -569,19 +548,11 @@ def decodes_prefix (bytes : List UInt8) : List Char → List UInt8 → Prop
     ∃ rest : List UInt8,
       decodes_first bytes (some (c, rest)) ∧ decodes_prefix rest more remaining
 
--- Every buffer decodes to some text.
+/-- *_LAW_*: Every buffer decodes to exactly one text. -/
 
-def decodes_exists : Prop :=
+def exactly_one_decoding : Prop :=
   ∀ bytes : List UInt8,
-    ∃ text : List Char, decodes bytes text
-
--- A buffer decodes to only one text.
-
-def decodes_unique : Prop :=
-  ∀ (bytes : List UInt8) (t1 t2 : List Char),
-    decodes bytes t1 →
-    decodes bytes t2 →
-    t1 = t2
+    ∃! text : List Char, decodes bytes text
 
 -- Bytes in hex: 65 = 0x41 "A", 66 = 0x42 "B", 72 = 0x48 "H",
 -- 128 = 0x80, 130 = 0x82, 144 = 0x90, 152 = 0x98, 159 = 0x9F,
@@ -802,7 +773,7 @@ def utf8_decode_buffer_safe (D : Decoder) : Prop :=
 -- agrees that `c` comes immediately after the text returned so far.
 --
 -- (For UTF-8, every complete input has exactly one decoding, as we
--- stated by `decodes_exists` and `decodes_unique` above. Our
+-- stated by `exactly_one_decoding` above. Our
 -- definition of "promptness" doesn't depend on this, so our
 -- promptness law will quantify over all possible decodings.)
 

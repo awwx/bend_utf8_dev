@@ -231,8 +231,9 @@ theorem maximal_subpart_lt (b1 : UInt8) (more s : List UInt8) (x : UInt8) (e : L
     · exact not_valid_sequence_prefix_extended_proved b1 [] (x :: e) hn hv
     · exact hmax x e hp hv
 
-theorem maximal_subpart_unique_proved : maximal_subpart_unique := by
-  intro b1 more s1 s2 h1 h2
+private theorem maximal_subparts_eq {b1 : UInt8} {more s1 s2 : List UInt8}
+    (h1 : maximal_subpart s1 (b1 :: more))
+    (h2 : maximal_subpart s2 (b1 :: more)) : s1 = s2 := by
   obtain ⟨t1, ht1⟩ := maximal_subpart_is_prefix h1
   obtain ⟨t2, ht2⟩ := maximal_subpart_is_prefix h2
   rcases List.append_eq_append_iff.mp (ht1.trans ht2.symm) with ⟨a, hs, _⟩ | ⟨c, hs, _⟩
@@ -278,9 +279,14 @@ private theorem bounded_max (P : Nat → Prop) (bound : Nat)
         subst m
         exact (h hmp).elim
 
-theorem maximal_subpart_exists_proved : maximal_subpart_exists := by
+theorem exactly_one_maximal_subpart_proved :
+    exactly_one_maximal_subpart := by
   classical
-  intro b more hn
+  intro buffer ⟨h_nonempty, hn⟩
+  obtain ⟨b, more, rfl⟩ := List.exists_cons_of_ne_nil h_nonempty
+  suffices ∃ s, maximal_subpart s (b :: more) by
+    obtain ⟨s, hs⟩ := this
+    exact ExistsUnique.intro s hs (fun _ h => maximal_subparts_eq h hs)
   by_cases hb : is_valid_sequence_prefix [b]
   · let P := fun n => ∃ s : List UInt8, s.length = n ∧ is_prefix s (b :: more) ∧
       is_valid_sequence_prefix s
@@ -308,9 +314,35 @@ theorem is_unicode_scalar_matches_char_proved : is_unicode_scalar_matches_char :
     UInt32.le_iff_toNat_le, UInt32.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
   omega
 
-theorem decodes_first_exists_proved : decodes_first_exists := by
+private theorem decodes_first_results_eq {bytes : List UInt8}
+    {r1 r2 : Option (Char × List UInt8)} (h1 : decodes_first bytes r1)
+    (h2 : decodes_first bytes r2) : r1 = r2 := by
+  cases bytes with
+  | nil => exact h1.trans h2.symm
+  | cons b1 more =>
+    cases r1 with
+    | none => exact h1.elim
+    | some output1 =>
+      cases r2 with
+      | none => exact h2.elim
+      | some output2 =>
+        rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
+        rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
+        · obtain ⟨hc, rfl⟩ :=
+            begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
+          rw [Char.ext hc]
+        · exact (maximal_subpart_excludes_valid_sequence hs2 ⟨_, _, hb1⟩).elim
+        · exact (maximal_subpart_excludes_valid_sequence hs1 ⟨_, _, hb2⟩).elim
+        · have h := exactly_one_maximal_subpart_proved (b1 :: more)
+            ⟨by simp, maximal_subpart_excludes_valid_sequence hs1⟩
+          have hs := h.unique hs1 hs2
+          subst hs
+          rw [List.append_cancel_left (he1.trans he2.symm)]
+
+theorem exactly_one_first_decoding_proved : exactly_one_first_decoding := by
   classical
   intro bytes
+  refine existsUnique_of_exists_of_unique ?_ (fun _ _ => decodes_first_results_eq)
   cases bytes with
   | nil => exact ⟨none, rfl⟩
   | cons b more =>
@@ -318,9 +350,20 @@ theorem decodes_first_exists_proved : decodes_first_exists := by
     · obtain ⟨cp, rest, seq, he, hs⟩ := h
       let c : Char := ⟨cp, (is_unicode_scalar_matches_char_proved cp).mp he.1⟩
       exact ⟨some (c, rest), Or.inl ⟨c, rest, ⟨seq, he, hs⟩, rfl⟩⟩
-    · obtain ⟨s, hs⟩ := maximal_subpart_exists_proved b more h
+    · obtain ⟨s, hs⟩ :=
+        (exactly_one_maximal_subpart_proved (b :: more) ⟨by simp, h⟩).exists
       obtain ⟨rest, hr⟩ := maximal_subpart_is_prefix hs
       exact ⟨some (replacement_char, rest), Or.inr ⟨s, rest, hs, hr, rfl⟩⟩
+
+theorem decodes_first_empty_proved : decodes_first_empty :=
+  fun _ h => h
+
+theorem decodes_first_nonempty_is_some_proved :
+    decodes_first_nonempty_is_some := by
+  intro b1 more result h
+  cases result with
+  | none => exact h.elim
+  | some _ => rfl
 
 private theorem encoding_nonempty (cp : UInt32) (s : List UInt8)
     (h : encoding cp = some s) : s ≠ [] := by
@@ -346,69 +389,38 @@ private theorem first_progress (bytes : List UInt8) (cp : Char) (rest : List UIn
       simp only [List.length_append, List.length_cons] at hl ⊢
       omega
 
-theorem decodes_exists_proved : decodes_exists := by
-  intro bytes
-  induction hn : bytes.length using Nat.strongRecOn generalizing bytes with
-  | ind n ih =>
-    obtain ⟨result, hr⟩ := decodes_first_exists_proved bytes
-    cases result with
-    | none => exact ⟨[], hr⟩
-    | some result =>
-      obtain ⟨cp, rest⟩ := result
-      obtain ⟨text, ht⟩ := ih rest.length (by have := first_progress bytes cp rest hr; omega) rest rfl
-      exact ⟨cp :: text, rest, hr, ht⟩
-
-theorem decodes_first_empty_proved : decodes_first_empty :=
-  fun _ h => h
-
-theorem decodes_first_nonempty_is_some_proved :
-    decodes_first_nonempty_is_some := by
-  intro b1 more result h
-  cases result with
-  | none => exact h.elim
-  | some _ => rfl
-
-theorem decodes_first_unique_proved : decodes_first_unique := by
-  intro bytes r1 r2 h1 h2
-  cases bytes with
-  | nil => exact h1.trans h2.symm
-  | cons b1 more =>
-    cases r1 with
-    | none => exact h1.elim
-    | some output1 =>
-      cases r2 with
-      | none => exact h2.elim
-      | some output2 =>
-        rcases h1 with ⟨cp1, rest1, hb1, rfl⟩ | ⟨s1, rest1, hs1, he1, rfl⟩ <;>
-        rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨s2, rest2, hs2, he2, rfl⟩
-        · obtain ⟨hc, rfl⟩ :=
-            begins_with_encoding_of_scalar_unique_proved _ _ _ _ _ hb1 hb2
-          rw [Char.ext hc]
-        · exact (maximal_subpart_excludes_valid_sequence hs2 ⟨_, _, hb1⟩).elim
-        · exact (maximal_subpart_excludes_valid_sequence hs1 ⟨_, _, hb2⟩).elim
-        · have := maximal_subpart_unique_proved _ _ _ _ hs1 hs2
-          subst this
-          rw [List.append_cancel_left (he1.trans he2.symm)]
-
-theorem decodes_unique_proved : decodes_unique := by
-  intro bytes t1 t2 h1 h2
+private theorem decodes_texts_eq {bytes : List UInt8} {t1 t2 : List Char}
+    (h1 : decodes bytes t1) (h2 : decodes bytes t2) : t1 = t2 := by
   induction t1 generalizing bytes t2 with
   | nil =>
     cases t2 with
     | nil => rfl
     | cons c t2 =>
       obtain ⟨_, h, _⟩ := h2
-      cases decodes_first_unique_proved _ _ _ h1 h
+      cases (exactly_one_first_decoding_proved bytes).unique h1 h
   | cons c t1 ih =>
     obtain ⟨rest1, d1, g1⟩ := h1
     cases t2 with
-    | nil => cases decodes_first_unique_proved _ _ _ d1 h2
+    | nil => cases (exactly_one_first_decoding_proved bytes).unique d1 h2
     | cons c2 t2 =>
       obtain ⟨rest2, d2, g2⟩ := h2
-      have e := decodes_first_unique_proved _ _ _ d1 d2
+      have e := (exactly_one_first_decoding_proved bytes).unique d1 d2
       simp only [Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨rfl, rfl⟩ := e
-      rw [ih rest1 t2 g1 g2]
+      rw [ih g1 g2]
+
+theorem exactly_one_decoding_proved : exactly_one_decoding := by
+  intro bytes
+  refine existsUnique_of_exists_of_unique ?_ (fun _ _ => decodes_texts_eq)
+  induction hn : bytes.length using Nat.strongRecOn generalizing bytes with
+  | ind n ih =>
+    obtain ⟨result, hr⟩ := (exactly_one_first_decoding_proved bytes).exists
+    cases result with
+    | none => exact ⟨[], hr⟩
+    | some result =>
+      obtain ⟨cp, rest⟩ := result
+      obtain ⟨text, ht⟩ := ih rest.length (by have := first_progress bytes cp rest hr; omega) rest rfl
+      exact ⟨cp :: text, rest, hr, ht⟩
 
 
 /-! # Agreement with Lean's decoder on complete, valid buffers -/

@@ -49,7 +49,6 @@ theorem cpOf_two (b1 b2 : UInt8) :
     UInt32.toNat_ofNat, Nat.shiftLeft_eq]
   simp only [Nat.reducePow, Nat.reduceMod, and_mask_31, and_mask_63]
   rw [Nat.mod_eq_of_lt (by omega), nat_or_add _ _ 6 (by simp only [Nat.reducePow]; omega) (by simp only [Nat.reducePow]; omega)]
-  all_goals omega
 
 theorem cpOf_three (b1 b2 b3 : UInt8) :
     (cpOf [b1, b2, b3]).toNat = b1.toNat % 16 * 4096 + b2.toNat % 64 * 64 + b3.toNat % 64 := by
@@ -73,8 +72,6 @@ theorem cpOf_four (b1 b2 b3 b4 : UInt8) :
     nat_or_add (b1.toNat % 8 * 262144) (b2.toNat % 64 * 4096) 18 (by simp only [Nat.reducePow]; omega) (by simp only [Nat.reducePow]; omega),
     nat_or_add (b1.toNat % 8 * 262144 + b2.toNat % 64 * 4096) (b3.toNat % 64 * 64) 12 (by simp only [Nat.reducePow]; omega) (by simp only [Nat.reducePow]; omega),
     nat_or_add (b1.toNat % 8 * 262144 + b2.toNat % 64 * 4096 + b3.toNat % 64 * 64) _ 6 (by simp only [Nat.reducePow]; omega) (by simp only [Nat.reducePow]; omega)]
-  all_goals omega
-
 
 /-! ## Byte classes as `toNat` ranges -/
 

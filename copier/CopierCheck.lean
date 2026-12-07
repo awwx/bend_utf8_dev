@@ -33,7 +33,7 @@ theorem valid_roundtrip {bytes : Bytes} {text : Text}
     (hv : Valid bytes) (hd : decodes bytes text) : encodeText text = bytes := by
   obtain ⟨original, h⟩ := hv
   obtain ⟨hdecode, hencode⟩ := encoding_roundtrip h
-  rw [decodes_unique_proved bytes text original hd hdecode]
+  rw [(exactly_one_decoding_proved bytes).unique hd hdecode]
   exact hencode
 
 theorem textEvents_scalar (D : Decoder) (bs : List Bytes) (s : D.State) :
@@ -243,7 +243,7 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
 private theorem singleton_toString {D : Decoder} (h : utf8_decodes D)
     (b : UInt8) (hb : 128 ≤ b.toNat) :
     toString D (.buffer [b]) = [replacement_char] :=
-  decodes_unique_proved [b] _ _ (h [[b]]) (decode_non_ascii_singleton b hb)
+  (exactly_one_decoding_proved [b]).unique (h [[b]]) (decode_non_ascii_singleton b hb)
 
 /-- The split of C2 A9 exposes two independently finalized invalid buffers. -/
 theorem bad_counterexample {D : Decoder} (hnode : node_characterization D) :

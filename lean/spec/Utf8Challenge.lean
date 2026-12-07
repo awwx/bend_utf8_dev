@@ -13,15 +13,13 @@ theorem is_unicode_scalar_matches_char_proved : is_unicode_scalar_matches_char :
 theorem begins_with_encoding_of_scalar_unique_proved :
     begins_with_encoding_of_scalar_unique := by sorry
 theorem not_valid_sequence_prefix_extended_proved : not_valid_sequence_prefix_extended := by sorry
-theorem maximal_subpart_unique_proved : maximal_subpart_unique := by sorry
-theorem maximal_subpart_exists_proved : maximal_subpart_exists := by sorry
-theorem decodes_first_exists_proved : decodes_first_exists := by sorry
-theorem decodes_exists_proved : decodes_exists := by sorry
+theorem exactly_one_maximal_subpart_proved :
+    exactly_one_maximal_subpart := by sorry
+theorem exactly_one_first_decoding_proved : exactly_one_first_decoding := by sorry
+theorem exactly_one_decoding_proved : exactly_one_decoding := by sorry
 theorem decodes_first_empty_proved : decodes_first_empty := by sorry
 theorem decodes_first_nonempty_is_some_proved :
     decodes_first_nonempty_is_some := by sorry
-theorem decodes_first_unique_proved : decodes_first_unique := by sorry
-theorem decodes_unique_proved : decodes_unique := by sorry
 theorem decodes_matches_lean_proved : decodes_matches_lean := by sorry
 theorem text_string_interop_proved : text_string_interop := by sorry
 

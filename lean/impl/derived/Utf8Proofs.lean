@@ -26,10 +26,9 @@ EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
 SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
   is_surrogate_code_point_examples_proved
   begins_with_encoding_of_scalar_unique_proved
-  not_valid_sequence_prefix_extended_proved maximal_subpart_exists_proved
-  maximal_subpart_unique_proved decodes_first_exists_proved
-  decodes_first_unique_proved decodes_first_empty_proved
-  decodes_first_nonempty_is_some_proved decodes_exists_proved decodes_unique_proved
+  not_valid_sequence_prefix_extended_proved exactly_one_maximal_subpart_proved
+  exactly_one_first_decoding_proved exactly_one_decoding_proved
+  decodes_first_empty_proved decodes_first_nonempty_is_some_proved
   decodes_examples_proved
 STREAMING
   utf8_decodes_RefDecoder utf8_decode_buffer_safe_RefDecoder
@@ -188,7 +187,7 @@ theorem df_pending_end (p : List UInt8) (hne : p ≠ [])
   apply df_replaced a p' (a :: p') [] (by simp) (Or.inl hp)
   · intro c extra ⟨t, ht⟩
     have := congrArg List.length ht
-    (simp at this) <;> omega
+    simp at this
   · intro seq rest' eq
     apply Bool.eq_false_iff.mpr; intro hs
     cases rest' with
@@ -378,7 +377,7 @@ theorem decodes_decodeAll (bytes : List UInt8) : decodes bytes (decodeAll bytes)
   simpa [decodeAll] using this
 
 theorem decodes_iff (bytes : List UInt8) (t : List Char) : decodes bytes t ↔ t = decodeAll bytes :=
-  ⟨fun h => decodes_unique_proved _ _ _ h (decodes_decodeAll bytes),
+  ⟨fun h => (exactly_one_decoding_proved bytes).unique h (decodes_decodeAll bytes),
    fun h => h ▸ decodes_decodeAll bytes⟩
 
 /-! ## The streaming laws for `RefDecoder` -/
@@ -436,7 +435,7 @@ theorem run_complete (r : List UInt8) : ∀ p : State, r ≠ [] → isVS (p ++ r
 theorem not_prefix_longer (o : List Char) (c : Char) : ¬ ∃ more : List Char, (o ++ [c]) ++ more = o := by
   intro ⟨m, h⟩
   have := congrArg List.length h
-  (simp at this) <;> omega
+  simp at this
 
 theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decode_buffer_prompt RefDecoder := by
   intro bufs agreed

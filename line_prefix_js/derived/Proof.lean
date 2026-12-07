@@ -367,7 +367,8 @@ private theorem output_correct (D : Decoder) (node : node_characterization D)
   refine ⟨⟨_, decodedByNode⟩, ?_⟩
   intro decodedText inputDecodes
   have sameText : String.join (emissions D D.start buffers) = decodedText :=
-    String.toList_injective (Utf8Pure.decodes_unique_proved _ _ _ decodedByNode inputDecodes)
+    String.toList_injective
+      ((Utf8Pure.exactly_one_decoding_proved bytes).unique decodedByNode inputDecodes)
   rw [delivery, sameText] at correct
   have outputBytes := encodeText_chunks writes
   exact ⟨correct, outputBytes, outputBytes ▸ encodeText_valid _⟩

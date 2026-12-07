@@ -147,11 +147,12 @@ arbitrary finite chunks.
    partition, then append `decode_done`. Show that joining these
    emissions agrees with `decoded D buffers`, and use the `utf8_decodes`
    conjunct of `node_characterization` to obtain `decodes_string bytes text`.
-   Use `decodes_unique_proved` to identify the input text with any text
-   satisfying the independent decoding law. The delivery contract
-   preserves that concatenation and complete scalar boundaries. Lean's
-   own lossy decoder is outside this argument. The repository's decoder
-   laws document a difference in its handling of malformed input.
+   Use the uniqueness from `exactly_one_decoding_proved` to identify the
+   input text with any text satisfying the independent decoding law.
+   The delivery contract preserves that concatenation and complete scalar
+   boundaries. Lean's own lossy decoder is outside this argument. The
+   repository's decoder laws document a difference in its handling of
+   malformed input.
    [Decoder specification](../lean/spec/Utf8Laws.lean),
    [Checked decoder lemmas](../lean/spec/derived/Utf8Check.lean)
 4. **Runtime invariant.** For every successful script, track the prefix
