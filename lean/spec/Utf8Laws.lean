@@ -469,13 +469,6 @@ def replacement_char : Char :=
 --
 -- * `result` is the Unicode replacement character and `rest`.
 
-def decodes_first.replaced (b1 : UInt8) (more : List UInt8)
-    (result : Option (Char × List UInt8)) : Prop :=
-  ∃ subpart : List UInt8, ∃ rest : List UInt8,
-    maximal_subpart b1 more subpart ∧
-    subpart ++ rest = b1 :: more ∧
-    result = some (replacement_char, rest)
-
 -- `bytes` begins with a valid sequence, and `result` is the scalar that
 -- it encodes and the bytes after it.
 
@@ -484,6 +477,13 @@ def decodes_first.scalar (bytes : List UInt8)
   ∃ c : Char, ∃ rest : List UInt8,
     begins_with_encoding_of_scalar bytes c.val rest ∧
     result = some (c, rest)
+
+def decodes_first.replaced (b1 : UInt8) (more : List UInt8)
+    (result : Option (Char × List UInt8)) : Prop :=
+  ∃ subpart : List UInt8, ∃ rest : List UInt8,
+    maximal_subpart b1 more subpart ∧
+    subpart ++ rest = b1 :: more ∧
+    result = some (replacement_char, rest)
 
 -- Decoding the first code point of the non-empty buffer `b1 :: more`
 -- gives `result`: the scalar of the valid sequence at the front of the
