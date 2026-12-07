@@ -634,26 +634,25 @@ We model a decoder as having an internal state, a {lit}`decode_buffer`
 function which is fed each input buffer as it becomes available, and a
 {lit}`decode_done` function which is called at the end when the
 complete input has been provided.
+-/
 
-{lit}`decode_buffer` takes the decoder's current state and a buffer to
-decode, and returns an updated state and the text that was able to be
-resolved from that buffer.
-
-{lit}`decode_done` takes the decoder's state and returns any final
-text that the decoder generates.  (For UTF-8 decoding this would be a
-replacement character if the previous buffer had an incomplete
-sequence at the end; end of input means the sequence won't be
-completed.)  -/
+/-- The Decoder interface: -/
 
 structure Decoder where
-  /-- The internal state type chosen by the implementation. -/
+  /-- {lit}`State` is the internal state type chosen by the implementation. -/
   State : Type
-  /-- The decoder state before any input has been read. -/
+
+  /-- {lit}`start` is the decoder state before any input has been read. -/
   start : State
-  /-- Consume the next buffer of bytes and return the new state and
-  the text that is now fully resolved. -/
+
+  /-- {lit}`decode_buffer` takes the decoder's current state and the
+  next buffer to decode, and returns the new state and the text that
+  is now fully resolved. -/
   decode_buffer : State → ByteArray → State × String
-  /-- Return the remaining text at the end of input. -/
+
+  /-- {lit}`decode_done` takes the decoder's state and returns the
+  remaining text at the end of input. -/
+
   decode_done : State → String
 
 -- We'll show that regardless of how the input is split into buffers,
