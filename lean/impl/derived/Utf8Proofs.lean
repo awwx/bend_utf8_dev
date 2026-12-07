@@ -103,8 +103,8 @@ theorem df_replaced (b1 : UInt8) (more s rest : List UInt8) (hs : s ++ rest = b1
     (hlong : ∀ c extra, is_prefix (s ++ c :: extra) (b1 :: more) → isVSP (s ++ c :: extra) = false)
     (hno : ∀ seq rest', seq ++ rest' = b1 :: more → isVS seq = false) :
     decodes_first (b1 :: more) (some (replacement_char, rest)) := by
-  have hn : no_valid_sequence (b1 :: more) := by
-    intro cp rest' ⟨seq, enc, eq⟩
+  have hn : ¬ begins_with_valid_sequence (b1 :: more) := by
+    intro ⟨cp, rest', seq, enc, eq⟩
     have := (encodes_iff _ _).1 enc
     rw [hno seq rest' eq] at this; cases this.1
   refine Or.inr ⟨hn, s, rest, ?_, hs, rfl⟩

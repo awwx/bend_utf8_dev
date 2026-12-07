@@ -286,12 +286,11 @@ def begins_with_scalar_unique : Prop :=
     begins_with_scalar bytes scalar2 rest2 →
     scalar1 = scalar2 ∧ rest1 = rest2
 
-/-- Conversely, a {name}`buffer` doesn't begin with a valid sequence
-when it doesn't begin with the encoding of any valid scalar. -/
+/-- True when {name}`buffer` begins with the encoding of a valid scalar. -/
 
-def no_valid_sequence (buffer : List UInt8) : Prop :=
-  ∀ (scalar : UInt32) (rest : List UInt8),
-    ¬ begins_with_scalar buffer scalar rest
+def begins_with_valid_sequence (buffer : List UInt8) : Prop :=
+  ∃ (scalar : UInt32) (rest : List UInt8),
+    begins_with_scalar buffer scalar rest
 
 /-!
 # Valid sequence prefix
@@ -392,7 +391,7 @@ subpart is then the first byte alone. -/
 
 def maximal_subpart_single_byte (b1 : UInt8) (more : List UInt8)
     (subpart : List UInt8) : Prop :=
-  no_valid_sequence (b1 :: more) ∧
+  ¬ begins_with_valid_sequence (b1 :: more) ∧
   ¬ is_valid_sequence_prefix [b1] ∧
   subpart = [b1]
 
@@ -403,7 +402,7 @@ take the longest valid sequence prefix as the maximal subpart. -/
 def maximal_subpart_sequence_prefix (b1 : UInt8) (more : List UInt8)
     (subpart : List UInt8) : Prop :=
   let buffer := b1 :: more
-  no_valid_sequence buffer ∧
+  ¬ begins_with_valid_sequence buffer ∧
   is_prefix subpart buffer ∧
   is_valid_sequence_prefix subpart ∧
   ∀ (another_subpart_byte : UInt8) (more_subpart_bytes : List UInt8),
@@ -427,7 +426,7 @@ def maximal_subpart (b1 : UInt8) (more : List UInt8)
 
 def maximal_subpart_exists : Prop :=
   ∀ (b1 : UInt8) (more : List UInt8),
-    no_valid_sequence (b1 :: more) →
+    ¬ begins_with_valid_sequence (b1 :: more) →
     ∃ subpart : List UInt8, maximal_subpart b1 more subpart
 
 def maximal_subpart_unique : Prop :=
@@ -501,7 +500,8 @@ def decodes_first.scalar (bytes : List UInt8)
 def decodes_first.nonempty (b1 : UInt8) (more : List UInt8)
     (result : Option (Char × List UInt8)) : Prop :=
   decodes_first.scalar (b1 :: more) result ∨
-    (no_valid_sequence (b1 :: more) ∧ decodes_first.replaced b1 more result)
+    (¬ begins_with_valid_sequence (b1 :: more) ∧
+      decodes_first.replaced b1 more result)
 
 -- Decoding the first code point of the complete buffer `bytes` gives
 -- `result`: none if `bytes` is empty, otherwise the code point and the
@@ -876,7 +876,7 @@ def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
 def utf8_decode_buffer_prompt_for_next_valid_sequence (D : Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (remaining : List UInt8),
     decodes_string_prefix ((buffers.map ByteArray.toList).flatten) (decoded_so_far D buffers) remaining →
-    no_valid_sequence remaining
+    ¬ begins_with_valid_sequence remaining
 
 
 -- ## Characterizing Node's promptness

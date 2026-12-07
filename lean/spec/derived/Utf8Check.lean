@@ -305,14 +305,13 @@ theorem decodes_first_exists_proved : decodes_first_exists := by
   cases bytes with
   | nil => exact ⟨none, rfl⟩
   | cons b more =>
-    by_cases h : ∃ cp rest, begins_with_scalar (b :: more) cp rest
+    by_cases h : begins_with_valid_sequence (b :: more)
     · obtain ⟨cp, rest, seq, he, hs⟩ := h
       let c : Char := ⟨cp, (is_unicode_scalar_matches_char_proved cp).mp he.1⟩
       exact ⟨some (c, rest), Or.inl ⟨c, rest, ⟨seq, he, hs⟩, rfl⟩⟩
-    · have hn : no_valid_sequence (b :: more) := fun cp rest hp => h ⟨cp, rest, hp⟩
-      obtain ⟨s, hs⟩ := maximal_subpart_exists_proved b more hn
+    · obtain ⟨s, hs⟩ := maximal_subpart_exists_proved b more h
       obtain ⟨rest, hr⟩ := maximal_subpart_is_prefix hs
-      exact ⟨some (replacement_char, rest), Or.inr ⟨hn, s, rest, hs, hr, rfl⟩⟩
+      exact ⟨some (replacement_char, rest), Or.inr ⟨h, s, rest, hs, hr, rfl⟩⟩
 
 private theorem encoding_nonempty (cp : UInt32) (s : List UInt8)
     (h : encoding cp = some s) : s ≠ [] := by
@@ -366,8 +365,8 @@ theorem decodes_first_unique_proved : decodes_first_unique := by
     rcases h2 with ⟨cp2, rest2, hb2, rfl⟩ | ⟨hn2, s2, rest2, hs2, he2, rfl⟩
     · obtain ⟨hc, rfl⟩ := begins_with_scalar_unique_proved _ _ _ _ _ hb1 hb2
       rw [Char.ext hc]
-    · exact (hn2 _ _ hb1).elim
-    · exact (hn1 _ _ hb2).elim
+    · exact (hn2 ⟨_, _, hb1⟩).elim
+    · exact (hn1 ⟨_, _, hb2⟩).elim
     · have := maximal_subpart_unique_proved _ _ _ _ hs1 hs2
       subst this
       rw [List.append_cancel_left (he1.trans he2.symm)]
@@ -467,8 +466,8 @@ private theorem scalar_certificate (cp : Char) (seq rest : List UInt8)
 
 private theorem replacement_certificate (b : UInt8) (more s rest : List UInt8)
     (heq : s ++ rest = b :: more)
-    (hs : no_valid_sequence (b :: more) → maximal_subpart b more s)
-    (hn : no_valid_sequence (b :: more)) :
+    (hs : (¬ begins_with_valid_sequence (b :: more)) → maximal_subpart b more s)
+    (hn : ¬ begins_with_valid_sequence (b :: more)) :
     decodes_first (b :: more) (some (replacement_char, rest)) :=
   Or.inr ⟨hn, s, rest, hs hn, heq, rfl⟩
 
@@ -487,7 +486,7 @@ private theorem example_lead_then_ascii : decodes_first [194, 65] (some (replace
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_ascii_A : decodes_first [65] (some ('A', [])) := by
   exact scalar_certificate 'A' [65] [] (by decide) (by unfold encodes; decide)
@@ -497,7 +496,7 @@ private theorem example_overlong_lead : decodes_first [192, 128] (some (replacem
     refine Or.inl ⟨hn, ?_, rfl⟩
     intro ⟨suffix, cp, he⟩
     exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_continuation : decodes_first [128] (some (replacement_char, [])) := by
   apply replacement_certificate 128 [] [128] [] rfl
@@ -505,7 +504,7 @@ private theorem example_continuation : decodes_first [128] (some (replacement_ch
     refine Or.inl ⟨hn, ?_, rfl⟩
     intro ⟨suffix, cp, he⟩
     exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_unfinished_two : decodes_first [194] (some (replacement_char, [])) := by
   apply replacement_certificate 194 [] [194] [] rfl
@@ -516,7 +515,7 @@ private theorem example_unfinished_two : decodes_first [194] (some (replacement_
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_restarted_two : decodes_first [194, 194, 169] (some (replacement_char, [194, 169])) := by
   apply replacement_certificate 194 [194, 169] [194] [194, 169] rfl
@@ -527,7 +526,7 @@ private theorem example_restarted_two : decodes_first [194, 194, 169] (some (rep
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_ascii_H : decodes_first [72, 194, 169, 255] (some ('H', [194, 169, 255])) := by
   exact scalar_certificate 'H' [72] [194, 169, 255] (by decide) (by unfold encodes; decide)
@@ -539,7 +538,7 @@ private theorem example_bad_byte : decodes_first [255] (some (replacement_char, 
     refine Or.inl ⟨hn, ?_, rfl⟩
     intro ⟨suffix, cp, he⟩
     exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_euro : decodes_first [226, 130, 172] (some ('€', [])) := by
   exact scalar_certificate '€' [226, 130, 172] [] (by decide) (by unfold encodes; decide)
@@ -554,7 +553,7 @@ private theorem example_unfinished_three : decodes_first [226, 130] (some (repla
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_three_then_ascii : decodes_first [226, 130, 65] (some (replacement_char, [65])) := by
   apply replacement_certificate 226 [130, 65] [226, 130] [65] rfl
@@ -565,7 +564,7 @@ private theorem example_three_then_ascii : decodes_first [226, 130, 65] (some (r
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_unfinished_four : decodes_first [240, 159, 152] (some (replacement_char, [])) := by
   apply replacement_certificate 240 [159, 152] [240, 159, 152] [] rfl
@@ -576,7 +575,7 @@ private theorem example_unfinished_four : decodes_first [240, 159, 152] (some (r
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_four_then_ascii : decodes_first [240, 159, 152, 65] (some (replacement_char, [65])) := by
   apply replacement_certificate 240 [159, 152, 65] [240, 159, 152] [65] rfl
@@ -587,7 +586,7 @@ private theorem example_four_then_ascii : decodes_first [240, 159, 152, 65] (som
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_overlong_three : decodes_first [224, 128, 128] (some (replacement_char, [128, 128])) := by
   apply replacement_certificate 224 [128, 128] [224] [128, 128] rfl
@@ -598,7 +597,7 @@ private theorem example_overlong_three : decodes_first [224, 128, 128] (some (re
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_two_continuations : decodes_first [128, 128] (some (replacement_char, [128])) := by
   apply replacement_certificate 128 [128] [128] [128] rfl
@@ -606,7 +605,7 @@ private theorem example_two_continuations : decodes_first [128, 128] (some (repl
     refine Or.inl ⟨hn, ?_, rfl⟩
     intro ⟨suffix, cp, he⟩
     exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_surrogate : decodes_first [237, 160, 128] (some (replacement_char, [160, 128])) := by
   apply replacement_certificate 237 [160, 128] [237] [160, 128] rfl
@@ -617,7 +616,7 @@ private theorem example_surrogate : decodes_first [237, 160, 128] (some (replace
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_surrogate_tail : decodes_first [160, 128] (some (replacement_char, [128])) := by
   apply replacement_certificate 160 [128] [160] [128] rfl
@@ -625,7 +624,7 @@ private theorem example_surrogate_tail : decodes_first [160, 128] (some (replace
     refine Or.inl ⟨hn, ?_, rfl⟩
     intro ⟨suffix, cp, he⟩
     exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_above_unicode : decodes_first [244, 144, 128, 128] (some (replacement_char, [144, 128, 128])) := by
   apply replacement_certificate 244 [144, 128, 128] [244] [144, 128, 128] rfl
@@ -636,7 +635,7 @@ private theorem example_above_unicode : decodes_first [244, 144, 128, 128] (some
       dsimp only
       intro ⟨tail, htail⟩ ⟨suffix, cp, he⟩
       exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 private theorem example_above_unicode_tail : decodes_first [144, 128, 128] (some (replacement_char, [128, 128])) := by
   apply replacement_certificate 144 [128, 128] [144] [128, 128] rfl
@@ -644,7 +643,7 @@ private theorem example_above_unicode_tail : decodes_first [144, 128, 128] (some
     refine Or.inl ⟨hn, ?_, rfl⟩
     intro ⟨suffix, cp, he⟩
     exclude_encoding he
-  · intro cp rest ⟨seq, he, hseq⟩
+  · intro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
 
 theorem text_string_interop_proved : text_string_interop :=

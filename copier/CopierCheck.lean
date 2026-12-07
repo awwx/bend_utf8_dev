@@ -221,8 +221,8 @@ private theorem witness_partition : Partition witnessBytes witnessBuffers := by
 -- finalized on its own, it is the only possible maximal subpart.
 private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
     decodes [b] replacement_char_string := by
-  have hnone : no_valid_sequence [b] := by
-    intro cp rest ⟨seq, he, hbytes⟩
+  have hnone : ¬ begins_with_valid_sequence [b] := by
+    intro ⟨cp, rest, seq, he, hbytes⟩
     rcases Utf8SpecCheck.encoding_cases _ _ he.2 with
       ⟨hsmall, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
     · simp only [List.cons_append, List.nil_append, List.cons.injEq] at hbytes
@@ -231,9 +231,13 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
       omega
     all_goals simp at hbytes
   have hmax : maximal_subpart b [] [b] := by
-    refine ⟨⟨[], rfl⟩, Or.inr rfl, ?_⟩
-    intro c extra ⟨tail, h⟩
-    simp at h
+    by_cases hv : is_valid_sequence_prefix [b]
+    · refine Or.inr ⟨hnone, ⟨[], rfl⟩, hv, ?_⟩
+      intro c extra
+      dsimp only
+      intro ⟨tail, h⟩
+      simp at h
+    · exact Or.inl ⟨hnone, hv, rfl⟩
   exact ⟨[], Or.inr ⟨hnone, [b], [], hmax, rfl, rfl⟩, rfl⟩
 
 private theorem singleton_toString {D : Decoder} (h : utf8_decodes D)
