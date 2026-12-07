@@ -449,10 +449,9 @@ def replacement_char : Char :=
 -- These relations are on complete buffers: an incomplete sequence at
 -- the end of the buffer results in a replacement character.
 
--- For use with a non-empty buffer (the first byte `b1` and the
--- remaining bytes `more`) that doesn't begin with a valid sequence,
--- `decodes_first_replaced` is a relation which states that, for some
--- `subpart` and `rest`:
+-- For a non-empty buffer that doesn't begin with a valid sequence,
+-- `decodes_first_replaced` relates `buffer` to `output` when there
+-- are `subpart` and `rest` such that:
 --
 -- * `subpart` is the maximal subpart at the front of the buffer;
 --
@@ -477,11 +476,11 @@ def decodes_first_scalar (buffer : List UInt8)
 buffer: the Unicode replacement character, and the remainder of the
 buffer following the maximal subpart of the invalid sequence. -/
 
-def decodes_first_replaced (b1 : UInt8) (more : List UInt8)
+def decodes_first_replaced (buffer : List UInt8)
     (output : Char × List UInt8) : Prop :=
   ∃ subpart : List UInt8, ∃ rest : List UInt8,
-    maximal_subpart subpart (b1 :: more) ∧
-    subpart ++ rest = b1 :: more ∧
+    maximal_subpart subpart buffer ∧
+    subpart ++ rest = buffer ∧
     output = (replacement_char, rest)
 
 -- Decoding the first code point of the non-empty buffer `b1 :: more`
@@ -492,7 +491,7 @@ def decodes_first_replaced (b1 : UInt8) (more : List UInt8)
 def decodes_first_nonempty (b1 : UInt8) (more : List UInt8)
     (output : Char × List UInt8) : Prop :=
   decodes_first_scalar (b1 :: more) output ∨
-    decodes_first_replaced b1 more output
+    decodes_first_replaced (b1 :: more) output
 
 -- Decoding the first code point of the complete buffer `bytes` gives
 -- `result`: none if `bytes` is empty, otherwise the code point and the
