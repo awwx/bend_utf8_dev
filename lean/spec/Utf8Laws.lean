@@ -250,7 +250,7 @@ Unicode scalar.
 /-- True when {name}`seq` is the encoding of some valid scalar. -/
 
 def is_valid_sequence (seq : List UInt8) : Prop :=
-  ∃ cp : UInt32, encodes seq cp
+  ∃ scalar : UInt32, encodes seq scalar
 
 /-!
 ## Byte prefix
