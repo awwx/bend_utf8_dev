@@ -400,8 +400,8 @@ theorem decoded_eq (bufs : List ByteArray) :
 
 theorem decoded_so_far_eq (bufs : List ByteArray) :
     decoded_so_far RefDecoder bufs = String.ofList (run [] (bufs.map ByteArray.toList).flatten).2 := by
-  show decoded_so_far.text RefDecoder (feed RefDecoder bufs []) = _
-  rw [feed_eq]; rfl
+  show (feed RefDecoder bufs []).2 = _
+  rw [feed_eq]
 
 theorem decodeAll_append (xs ys : List UInt8) :
     decodeAll (xs ++ ys) = (run [] xs).2 ++ ((run (run [] xs).1 ys).2 ++

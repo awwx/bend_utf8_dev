@@ -694,12 +694,8 @@ def feed (D : Decoder) (buffers : List ByteArray) (state : D.State) :
 
 -- The text returned for `buffers`, without calling `D.decode_done`.
 
-def decoded_so_far.text (D : Decoder) (fed : D.State × String) : String :=
-  match fed with
-  | (_state, text) => text
-
 def decoded_so_far (D : Decoder) (buffers : List ByteArray) : String :=
-  decoded_so_far.text D (feed D buffers D.start)
+  (feed D buffers D.start).2
 
 -- The text returned for `buffers`, including calling `D.decode_done`.
 
