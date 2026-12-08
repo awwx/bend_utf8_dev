@@ -705,15 +705,18 @@ def decoded (D : Decoder) (buffers : List ByteArray) : String :=
   decode.run' D.start_state
 
 
--- ## Running the decoder satisfies `decodes_string`
+/-!
+## Running a decoder satisfies {name}`decodes_string`
+-/
 
--- In whatever way the input is split into buffers, giving them in
--- order to `D.decode_buffer` and then calling `D.decode_done`
--- gives what their concatenation decodes to.
+/-- In whatever way the input is split into buffers, giving them in
+order to {lit}`D.decode_buffer` and then calling {lit}`D.decode_done`
+gives what their concatenation decodes to. -/
 
 def utf8_decodes (D : Decoder) : Prop :=
   ∀ buffers : List ByteArray,
     decodes_string ((buffers.map ByteArray.toList).flatten) (decoded D buffers)
+
 
 -- `pre` is a prefix of `text`.
 
