@@ -784,7 +784,8 @@ def utf8_decode_buffer_prompt (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ buffers : List ByteArray,
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
-        next_char_to_be_decoded_is (concat_buffer_bytes buffers) rest (decoded_so_far D buffers) c)
+        next_char_to_be_decoded_is (concat_buffer_bytes buffers) rest
+          (decoded_so_far D buffers) c)
 
 -- ## Promptness with a bounded delay
 
