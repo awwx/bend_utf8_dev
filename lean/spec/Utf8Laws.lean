@@ -756,6 +756,14 @@ We start with a strict definition of promptness: the decoder always
 immediately returns a character as soon as it's settled, both for
 valid input sequences and for generating replacement chars for
 invalid sequences.
+
+Suppose every complete decoding of every possible continuation of the
+buffers processed so far has {lit}`c` immediately after the text
+returned up to this point. This means that the decoder could have
+returned {lit}`c` already!  We describe the decoder as being "prompt"
+when there is no such character: the decoder immediately returns all
+characters as soon as they are fixed and future input can't change
+them.
 -/
 
 /-- For the bytes {name}`bytes` followed by {name}`rest`, every
@@ -772,19 +780,11 @@ def next_char_to_be_decoded_is (bytes rest : List UInt8)
   ∀ (full : { text : String // decodes_utf8 (bytes ++ rest) text }),
     is_text_prefix (returned ++ String.singleton c) full.val
 
--- Suppose every complete decoding of every possible continuation has
--- `c` immediately after the text returned so far.  This means that the
--- decoder could have returned `c` already!  We describe the decoder as being
--- "prompt" when there is no such character: the decoder immediately
--- returns all characters as soon as they are fixed and future input
--- can't change them.
-
 def utf8_decode_buffer_prompt (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ buffers : List ByteArray,
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
         next_char_to_be_decoded_is (concat_buffer_bytes buffers) rest (decoded_so_far D buffers) c)
-
 
 -- ## Promptness with a bounded delay
 
