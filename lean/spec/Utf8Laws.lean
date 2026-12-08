@@ -787,14 +787,16 @@ def utf8_decodes_strictly_promptly (D : UTF8_Streaming_Decoder) : Prop :=
         next_char_to_be_decoded_is (concat_buffer_bytes buffers) rest
           (decoded_so_far D buffers) c)
 
--- ## Promptness with a bounded delay
+/-!
+## Promptness with a bounded delay
 
--- Here's a looser definition of promptness: a character will have
--- been delivered after at most N additional bytes have been seen, or
--- the end of input.
---
--- Note that this doesn't require that delivery be delayed!  It simply
--- states that there is a maximum delay.
+Here's a looser definition of promptness: a character will have
+been delivered after at most N additional bytes have been seen, or
+the end of input.
+
+Note that this doesn't require that delivery be delayed!  It simply
+states that there is a _maximum_ delay.
+-/
 
 def utf8_decode_buffer_prompt_with_delay (D : UTF8_Streaming_Decoder) (delay : Nat) : Prop :=
   ∀ buffers : List ByteArray,
@@ -804,50 +806,56 @@ def utf8_decode_buffer_prompt_with_delay (D : UTF8_Streaming_Decoder) (delay : N
       ∀ rest : List UInt8,
         next_char_to_be_decoded_is earlier rest (decoded_so_far D buffers) c)
 
--- Here we check that a delay of zero gives the original promptness law.
+/-- Here we check that a delay of zero gives the original strictly
+prompt law. -/
 
 def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
   ∀ D : UTF8_Streaming_Decoder,
     utf8_decodes_strictly_promptly D ↔ utf8_decode_buffer_prompt_with_delay D 0
 
+/-!
+## Promptness for the next valid sequence
 
--- ## Promptness for the next valid sequence
+We can also have an implementation that promptly delivers characters
+for valid encoding, but might delay delivery of the Unicode
+replacement character for invalid encodings.
 
--- Here we specify that after the previous character has been
--- delivered, the next character will be delivered promptly if it
--- will be generated from a valid sequence.
---
--- The way we write that is that after accounting for the characters
--- already returned, the remaining bytes cannot begin with a complete
--- valid sequence (because if it did, it should have been returned
--- already).
---
--- This applies at the start of the stream and after a replacement has
--- been returned.  For example, with F5 41 the decoder may delay the
--- replacement and 'A' together. Once it returns the replacement, it
--- must also return 'A'.
+Here we specify that after the previous character has been
+delivered, the next character will be delivered promptly if it
+will be generated from a valid sequence.
+
+The way we write that is that after accounting for the characters
+already returned, the remaining bytes cannot begin with a complete
+valid sequence (because if it did, it should have been returned
+already).
+
+This applies at the start of the stream and after a replacement has
+been returned.  For example, with F5 41 the decoder may delay the
+replacement and 'A' together. Once it returns the replacement, it
+must also return 'A'.
+-/
 
 def utf8_decode_buffer_prompt_for_next_valid_sequence (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (remaining : List UInt8),
     decodes_string_prefix (concat_buffer_bytes buffers) (decoded_so_far D buffers) remaining →
     ¬ begins_with_valid_sequence remaining
 
+/-!
+## Characterizing Node's promptness
 
--- ## Characterizing Node's promptness
+From inspection, it looks like Node v26.13.1 promptly emits a
+character from a valid sequence once all preceding characters have
+been emitted.  It emits any determined character within three more
+input bytes, or at end of input if that comes first.
 
--- From inspection, it looks like Node v26.13.1 promptly emits a
--- character from a valid sequence once all preceding characters have
--- been emitted.  It emits any determined character within three more
--- input bytes, or at EOF if that comes first.
---
--- Note that Node is actually more prompt than this in various corner
--- cases, here we're saying "Node is at least this prompt", not that
--- we're completely characterizing Node's promptness.
---
--- And also note that nothing has been proved!  This characterizes
--- that I think Node is at least this prompt, not a proof that Node
--- actually is always this prompt.
+Note that Node is actually more prompt than this in various corner
+cases, here we're saying "Node is at least this prompt", not that
+we're completely characterizing Node's promptness.
 
+And also note that nothing has been proved!  This characterizes
+that we think Node is at least this prompt, not a proof that Node
+actually is always this prompt.
+-/
 
 def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_decodes D ∧
@@ -855,11 +863,9 @@ def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_decode_buffer_prompt_for_next_valid_sequence D ∧
   utf8_decode_buffer_prompt_with_delay D 3
 
-
--- ## Correct implementation
-
--- For our decoder implementation, a correct decoder satisfies all
--- three streaming laws.
+/-!
+## Correct and strictly prompt
+-/
 
 def UTF8_Streaming_Decoder.Correct (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_decodes D ∧
