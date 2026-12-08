@@ -9,7 +9,7 @@ def Partition (bytes : Bytes) (buffers : List Bytes) : Prop :=
 
 /-- Stateful read-stream delivery. Empty emissions are retained as harmless empty deliveries; the final entry
 is decoder finalization, before input close. Entries contain whole scalars. -/
-def textEvents (D : Decoder) : List Bytes → D.State → List Text
+def textEvents (D : UTF8_Streaming_Decoder) : List Bytes → D.State → List Text
   | [], s => [(D.decode_done s).toList]
   | b :: bs, s =>
     let (text, state) := D.decode_buffer s b.toByteArray
@@ -35,24 +35,24 @@ def writeEncoding (p : Program) := p.writeOption.getD .utf8
 inductive Argument where | buffer (b : Bytes) | text (t : Text)
 /-- A fresh singleton run gives the complete-buffer decoding for `toString`
 when `D` satisfies `utf8_decodes`. This models its result. -/
-def toString (D : Decoder) : Argument → Text
-  | .buffer b => (decoded D [b.toByteArray]).toList
+def toString (D : UTF8_Streaming_Decoder) : Argument → Text
+  | .buffer b => (run_decoder D [b.toByteArray]).toList
   | .text t => t
 /-- The local binding has the value returned by toString. Callback execution is
 atomic and ordered; the returned text is the argument of output.write. -/
-def callback (D : Decoder) (body : Body) (arg : Argument) : Text :=
+def callback (D : UTF8_Streaming_Decoder) (body : Body) (arg : Argument) : Text :=
   match body with
   | .writeArgument => match arg with | .text t => t | .buffer _ => []
   | .letTextToStringThenWrite => let text := toString D arg; text
 
-def arguments (D : Decoder) (p : Program) (bs : List Bytes) : List Argument :=
+def arguments (D : UTF8_Streaming_Decoder) (p : Program) (bs : List Bytes) : List Argument :=
   match readEncoding p with
   | .utf8 => (textEvents D bs D.start_state).map Argument.text
   | .buffers => bs.map Argument.buffer
 /-- Stream handles are bound, then the data and close listeners are registered,
 then delivery may start. This setup is atomic and has no asynchronous steps. The close listener calls output.close after these events.
 This is the elaboration of the tiny callback language into stream actions. -/
-def deliveries (D : Decoder) (p : Program) (bs : List Bytes) : List Text :=
+def deliveries (D : UTF8_Streaming_Decoder) (p : Program) (bs : List Bytes) : List Text :=
   (arguments D p bs).map (callback D p.dataBody)
 
 /-- Pending writes are FIFO chunks. A write's Boolean return is deliberately
@@ -65,7 +65,7 @@ structure Machine where
   done : Bool := false
   deriving DecidableEq
 
-def initial (D : Decoder) (p : Program) (bs : List Bytes) : Machine :=
+def initial (D : UTF8_Streaming_Decoder) (p : Program) (bs : List Bytes) : Machine :=
   ⟨deliveries D p bs, [], [], false, false⟩
 
 inductive Step : Machine → Machine → Prop where

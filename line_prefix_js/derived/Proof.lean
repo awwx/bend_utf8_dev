@@ -305,7 +305,7 @@ private theorem valid_run {chunks : List String} {script : List Step} {runtime :
     (run : NodeModel.run main chunks script = .ok runtime) : Valid chunks runtime :=
   valid_runFrom script .start run
 
-private theorem emissions_join (D : Decoder) (state : D.State)
+private theorem emissions_join (D : UTF8_Streaming_Decoder) (state : D.State)
     (buffers : List ByteArray) :
     String.join (emissions D state buffers) =
       let (text, next) := (feed D buffers).run state
@@ -353,20 +353,20 @@ private theorem encodeText_chunks (chunks : List String) :
     rw [ih]
 
 
-private theorem output_correct (D : Decoder) (node : node_characterization D)
+private theorem output_correct (D : UTF8_Streaming_Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks writes : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
     (correct : prefix_lines (String.join chunks) (String.join writes)) :
-    (∃ decodedText : String, decodes_string bytes decodedText) ∧
-    ∀ decodedText : String, decodes_string bytes decodedText →
+    (∃ decodedText : String, decodes_utf8 bytes decodedText) ∧
+    ∀ decodedText : String, decodes_utf8 bytes decodedText →
       prefix_lines decodedText (String.join writes) ∧
       (writes.map encodeText).flatten = encodeText (String.join writes) ∧
       encodes_text (String.join writes).toList (writes.map encodeText).flatten := by
   have decodedByNode :
-      decodes_string bytes (String.join (emissions D D.start_state buffers)) := by
+      decodes_utf8 bytes (String.join (emissions D D.start_state buffers)) := by
     rw [emissions_join]
-    change decodes_string bytes (decoded D buffers)
+    change decodes_utf8 bytes (run_decoder D buffers)
     have inputPartition : bytes.toByteArray.toList = (buffers.map ByteArray.toList).flatten :=
       (Utf8SpecCheck.toByteArray_toList bytes).trans partition.symm
     simpa only [Utf8SpecCheck.toByteArray_toList] using
@@ -382,7 +382,7 @@ private theorem output_correct (D : Decoder) (node : node_characterization D)
 
 /-- Once the run has requested close, all input was delivered and the ordered
     submissions through that request are the required output. -/
-theorem correct_at_close (D : Decoder) (node : node_characterization D)
+theorem correct_at_close (D : UTF8_Streaming_Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
@@ -391,8 +391,8 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
     runtime.inputPhase = .closed ∧ runtime.remainingInput = [] ∧
     ∃ writes : List String,
       submissions runtime.trace = writes.map OutputOperation.write ++ [.close] ∧
-      (∃ decodedText : String, decodes_string bytes decodedText) ∧
-      ∀ decodedText : String, decodes_string bytes decodedText →
+      (∃ decodedText : String, decodes_utf8 bytes decodedText) ∧
+      ∀ decodedText : String, decodes_utf8 bytes decodedText →
         prefix_lines decodedText (String.join writes) ∧
         (writes.map encodeText).flatten = encodeText (String.join writes) ∧
         encodes_text (String.join writes).toList (writes.map encodeText).flatten := by
@@ -410,7 +410,7 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
     exact ⟨rfl, rfl, _, submission.trans (by rw [writes]), correct⟩
 
 /-- At exit the output has closed and all submitted writes have completed in order. -/
-theorem correct_at_exit (D : Decoder) (node : node_characterization D)
+theorem correct_at_exit (D : UTF8_Streaming_Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
@@ -418,8 +418,8 @@ theorem correct_at_exit (D : Decoder) (node : node_characterization D)
     (idle : runtime.hasOutstandingWork = false) :
     runtime.outputPhase = .closed ∧
     submissions runtime.trace = runtime.completedWrites.map OutputOperation.write ++ [.close] ∧
-    (∃ decodedText : String, decodes_string bytes decodedText) ∧
-    ∀ decodedText : String, decodes_string bytes decodedText →
+    (∃ decodedText : String, decodes_utf8 bytes decodedText) ∧
+    ∀ decodedText : String, decodes_utf8 bytes decodedText →
       prefix_lines decodedText runtime.output ∧
       (runtime.completedWrites.map encodeText).flatten = encodeText runtime.output ∧
       encodes_text runtime.output.toList (runtime.completedWrites.map encodeText).flatten := by

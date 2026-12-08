@@ -52,7 +52,7 @@ files containing malformed UTF-8. Allow any ordered partition into
 nonempty raw buffers whose concatenation is the input. Valid UTF-8
 sequences and malformed sequences can cross raw buffer boundaries.
 
-Model decoding with a `Decoder` satisfying `node_characterization`.
+Model decoding with a `UTF8_Streaming_Decoder` satisfying `node_characterization`.
 Apply `decode_buffer` to the raw buffers in order, threading its state,
 and include the text returned by `decode_done` at end of input. Derive
 that the concatenated decoder emissions satisfy the independent

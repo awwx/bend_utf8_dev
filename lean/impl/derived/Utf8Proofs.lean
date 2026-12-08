@@ -14,7 +14,7 @@ EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
   State := List UInt8         pending bytes ([] or a VSP that is not a VS)
   stepFresh, step : State -> UInt8 -> State x List Char
   decodeByteArray, decodeDone
-  RefDecoder : Decoder
+  RefDecoder : UTF8_Streaming_Decoder
  (Utf8Proofs.lean)
   run       list-based model of decodeByteArray
   decodeAll pure whole-buffer decoder (decodes_iff)
@@ -33,7 +33,7 @@ SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
 STREAMING
   utf8_decodes_RefDecoder utf8_decode_buffer_safe_RefDecoder
   utf8_decode_buffer_prompt_RefDecoder
-  RefDecoder_correct : Decoder.Correct RefDecoder
+  RefDecoder_correct : UTF8_Streaming_Decoder.Correct RefDecoder
 
 SUPPORTING LEMMAS
   table:   encodes_iff (encodes seq cp <-> isVS seq ∧ cp = cpOf seq),
@@ -398,7 +398,8 @@ theorem decodes_iff (bytes : List UInt8) (t : List Char) : decodes bytes t ↔ t
 /-! ## The streaming laws for `RefDecoder` -/
 
 theorem decoded_eq (bufs : List ByteArray) :
-    decoded RefDecoder bufs = String.ofList (decodeAll (bufs.map ByteArray.toList).flatten) := by
+    run_decoder RefDecoder bufs =
+      String.ofList (decodeAll (bufs.map ByteArray.toList).flatten) := by
   change (let (text, state) := (feed RefDecoder bufs).run RefDecoder.start_state
     text ++ RefDecoder.decode_done state) = _
   rw [feed_eq bufs RefDecoder.start_state, decodeAll, ofList_append]
@@ -418,7 +419,7 @@ theorem decodeAll_append (xs ys : List UInt8) :
 theorem utf8_decodes_RefDecoder : utf8_decodes RefDecoder := by
   intro input bufs partition
   rw [partition]
-  simpa [decoded_eq, decodes_string] using decodes_decodeAll (bufs.map ByteArray.toList).flatten
+  simpa [decoded_eq, decodes_utf8] using decodes_decodeAll (bufs.map ByteArray.toList).flatten
 
 theorem utf8_decode_buffer_safe_RefDecoder : utf8_decode_buffer_safe RefDecoder := by
   intro bufs rest full h
@@ -464,9 +465,9 @@ theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decode_buffer_prompt RefDeco
         ((decoded_so_far RefDecoder bufs).toList ++ [c]) ++ more =
           decodeAll ((bufs.map ByteArray.toList).flatten ++ rest) by
     obtain ⟨rest, notPrefix⟩ := this
-    have decodedOutput : decodes_string ((bufs.map ByteArray.toList).flatten ++ rest)
+    have decodedOutput : decodes_utf8 ((bufs.map ByteArray.toList).flatten ++ rest)
         (String.ofList (decodeAll ((bufs.map ByteArray.toList).flatten ++ rest))) := by
-      simpa [decodes_string] using decodes_decodeAll ((bufs.map ByteArray.toList).flatten ++ rest)
+      simpa [decodes_utf8] using decodes_decodeAll ((bufs.map ByteArray.toList).flatten ++ rest)
     obtain ⟨more, h⟩ := agreed rest ⟨_, decodedOutput⟩
     apply notPrefix
     refine ⟨more.toList, ?_⟩
@@ -501,7 +502,7 @@ theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decode_buffer_prompt RefDeco
     simp at h
     exact hc h.1
 
-theorem RefDecoder_correct : Decoder.Correct RefDecoder :=
+theorem RefDecoder_correct : UTF8_Streaming_Decoder.Correct RefDecoder :=
   ⟨utf8_decodes_RefDecoder, utf8_decode_buffer_safe_RefDecoder, utf8_decode_buffer_prompt_RefDecoder⟩
 
 
@@ -593,7 +594,7 @@ theorem decodeDone_out_scalar (s : State) :
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
 theorem decoded_scalar (bufs : List ByteArray) :
-    ∀ c ∈ (decoded RefDecoder bufs).toList, is_unicode_scalar c.val = true :=
+    ∀ c ∈ (run_decoder RefDecoder bufs).toList, is_unicode_scalar c.val = true :=
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
 end Utf8Pure

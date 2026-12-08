@@ -32,12 +32,12 @@ theorem valid_roundtrip {bytes : Bytes} {text : Text}
   rw [(exactly_one_decoding_proved bytes).unique hd hdecode]
   exact hencode
 
-theorem textEvents_scalar (D : Decoder) (bs : List Bytes) (s : D.State) :
+theorem textEvents_scalar (D : UTF8_Streaming_Decoder) (bs : List Bytes) (s : D.State) :
     ∀ t ∈ textEvents D bs s, ∀ c ∈ t, is_unicode_scalar c.val = true := by
   intro _ _ c _
   exact (is_unicode_scalar_matches_char_proved c.val).2 c.valid
 
-private theorem textEvents_flatten (D : Decoder) (bs : List Bytes) (s : D.State) :
+private theorem textEvents_flatten (D : UTF8_Streaming_Decoder) (bs : List Bytes) (s : D.State) :
     (textEvents D bs s).flatten =
       (let (text, state) := (feed D (bs.map List.toByteArray)).run s
        text ++ D.decode_done state).toList := by
@@ -50,7 +50,7 @@ private theorem textEvents_flatten (D : Decoder) (bs : List Bytes) (s : D.State)
       cases (feed D (bs.map List.toByteArray)).run state
       simp [List.append_assoc]
 
-private theorem good_deliveries (D : Decoder) (bs : List Bytes) :
+private theorem good_deliveries (D : UTF8_Streaming_Decoder) (bs : List Bytes) :
     deliveries D good bs = textEvents D bs D.start_state := by
   simp [deliveries, arguments, readEncoding, good, callback, List.map_map, Function.comp_def]
 
@@ -121,7 +121,7 @@ theorem done_empty {start : Machine} (e : Execution start)
         cases hs <;> simp_all
       exact hh _ _ h hd
 
-theorem completed_output {D : Decoder} {p : Program} {bs : List Bytes}
+theorem completed_output {D : UTF8_Streaming_Decoder} {p : Program} {bs : List Bytes}
     (e : Execution (initial D p bs))
     (i : Nat) (hd : (e.state i).done = true) :
     (e.state i).output = encodeText (deliveries D p bs).flatten := by
@@ -190,13 +190,13 @@ def eager (start : Machine) (hw : WellFormed start) : Execution start where
     intro i hd
     exact ⟨i, Nat.le_refl _, next_step _ (eager_wellFormed hw i) hd⟩
 
-theorem executions_exist (D : Decoder) (p : Program) (bs : List Bytes) :
+theorem executions_exist (D : UTF8_Streaming_Decoder) (p : Program) (bs : List Bytes) :
     Nonempty (Execution (initial D p bs)) :=
   ⟨eager _ (by simp [WellFormed, initial])⟩
 
 /-- Every valid partition and every successful fair execution eventually finishes
 with exactly the input bytes. The decoding guarantee at EOF suffices. -/
-theorem good_copy {D : Decoder} (hnode : node_characterization D)
+theorem good_copy {D : UTF8_Streaming_Decoder} (hnode : node_characterization D)
     {bytes : Bytes} (hv : Valid bytes) {bs : List Bytes}
     (hp : Partition bytes bs) (e : Execution (initial D good bs)) :
     ∃ i, (e.state i).done = true ∧ (e.state i).output = bytes := by
@@ -204,11 +204,11 @@ theorem good_copy {D : Decoder} (hnode : node_characterization D)
   refine ⟨i, hd, ?_⟩
   rw [completed_output e i hd, good_deliveries, textEvents_flatten]
   apply valid_roundtrip hv
-  change decodes bytes (decoded D (bs.map List.toByteArray)).toList
+  change decodes bytes (run_decoder D (bs.map List.toByteArray)).toList
   have partition : bytes.toByteArray.toList =
       ((bs.map List.toByteArray).map ByteArray.toList).flatten := by
     simpa [List.map_map, Function.comp_def, toByteArray_toList] using hp.1.symm
-  simpa only [decodes_string, toByteArray_toList] using
+  simpa only [decodes_utf8, toByteArray_toList] using
     hnode.1 bytes.toByteArray (bs.map List.toByteArray) partition
 
 private theorem witness_valid : Valid witnessBytes := by
@@ -242,16 +242,16 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
     · exact Or.inl ⟨hnone, hv, rfl⟩
   exact ⟨[], decodes_first_some_iff.mpr (Or.inr ⟨[b], [], hmax, rfl, rfl⟩), rfl⟩
 
-private theorem singleton_toString {D : Decoder} (h : utf8_decodes D)
+private theorem singleton_toString {D : UTF8_Streaming_Decoder} (h : utf8_decodes D)
     (b : UInt8) (hb : 128 ≤ b.toNat) :
     toString D (.buffer [b]) = [replacement_char] := by
   have hdecode : decodes [b] (toString D (.buffer [b])) := by
-    simpa [decodes_string, toString, toByteArray_toList] using
+    simpa [decodes_utf8, toString, toByteArray_toList] using
       h [b].toByteArray [[b].toByteArray] (by simp)
   exact (exactly_one_decoding_proved [b]).unique hdecode (decode_non_ascii_singleton b hb)
 
 /-- The split of C2 A9 exposes two independently finalized invalid buffers. -/
-theorem bad_counterexample {D : Decoder} (hnode : node_characterization D) :
+theorem bad_counterexample {D : UTF8_Streaming_Decoder} (hnode : node_characterization D) :
     Valid witnessBytes ∧ Partition witnessBytes witnessBuffers ∧
     toString D (.buffer [0xC2]) = [replacement_char] ∧
     toString D (.buffer [0xA9]) = [replacement_char] ∧

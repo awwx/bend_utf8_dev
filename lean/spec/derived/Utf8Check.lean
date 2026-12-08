@@ -23,7 +23,7 @@ where
   termination_by bytes.length - i
 
 /-- Running `feed` on a nonempty list decodes its first buffer before the rest. -/
-theorem feed_cons (D : Decoder) (buffer : ByteArray) (rest : List ByteArray) (s : D.State) :
+theorem feed_cons (D : UTF8_Streaming_Decoder) (buffer : ByteArray) (rest : List ByteArray) (s : D.State) :
     (feed D (buffer :: rest)).run s =
       let (text, next) := D.decode_buffer s buffer
       let (more, finalState) := (feed D rest).run next

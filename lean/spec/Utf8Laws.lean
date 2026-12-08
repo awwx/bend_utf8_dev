@@ -617,7 +617,7 @@ def decodes_string_prefix (buffer : List UInt8) (text : String)
 
 /-- The complete {name}`buffer` decodes to {name}`text`. -/
 
-def decodes_string (buffer : List UInt8) (text : String) : Prop :=
+def decodes_utf8 (buffer : List UInt8) (text : String) : Prop :=
   decodes buffer text.toList
 
 
@@ -640,9 +640,9 @@ function which is fed each input buffer as it becomes available, and a
 complete input has been provided.
 -/
 
-/-- The Decoder interface: -/
+/-- The UTF8_Streaming_Decoder interface: -/
 
-structure Decoder where
+structure UTF8_Streaming_Decoder where
   /-- {lit}`State` is the internal state type chosen by the implementation. -/
   State : Type
 
@@ -671,19 +671,20 @@ for us.
 /-- Decode one buffer, return the resolved text, and carry the updated
 state to the next action. -/
 
-def Decoder.feed_buffer (D : Decoder) (buffer : ByteArray) :
-    StateM D.State String :=
+def UTF8_Streaming_Decoder.feed_buffer (D : UTF8_Streaming_Decoder)
+    (buffer : ByteArray) : StateM D.State String :=
   StateT.modifyGet fun state => D.decode_buffer state buffer
 
 /-- Return the remaining text at the end of input. -/
 
-def Decoder.finish (D : Decoder) : StateM D.State String := do
+def UTF8_Streaming_Decoder.finish (D : UTF8_Streaming_Decoder) :
+    StateM D.State String := do
   return D.decode_done (← get)
 
 /-- Decode the buffers in order and concatenate the text they
 return. Note this doesn't call {lit}`decode_done`. -/
 
-def feed (D : Decoder) (buffers : List ByteArray) :
+def feed (D : UTF8_Streaming_Decoder) (buffers : List ByteArray) :
     StateM D.State String := do
   let texts ← buffers.mapM D.feed_buffer
   return String.join texts
@@ -691,13 +692,15 @@ def feed (D : Decoder) (buffers : List ByteArray) :
 /-- Return the text emitted while feeding the buffers, without yet
 calling {lit}`decode_done`. -/
 
-def decoded_so_far (D : Decoder) (buffers : List ByteArray) : String :=
+def decoded_so_far (D : UTF8_Streaming_Decoder)
+    (buffers : List ByteArray) : String :=
   (feed D buffers).run' D.start_state
 
 /-- A complete decode run: return the text emitted while feeding the
 buffers, followed by the final text emitted at end of input. -/
 
-def decoded (D : Decoder) (buffers : List ByteArray) : String :=
+def run_decoder (D : UTF8_Streaming_Decoder) (buffers : List ByteArray) :
+    String :=
   let decode : StateM D.State String := do
     let text ← feed D buffers
     let finalText ← D.finish
@@ -706,16 +709,16 @@ def decoded (D : Decoder) (buffers : List ByteArray) : String :=
 
 
 /-!
-## Running a decoder satisfies {name}`decodes_string`
+## Running a decoder satisfies {name}`decodes_utf8`
 -/
 
 /-- For every input and every partition of that input into buffers,
 running the decoder on those buffers gives the decoding of the input. -/
 
-def utf8_decodes (D : Decoder) : Prop :=
+def utf8_decodes (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (input : ByteArray) (buffers : List ByteArray),
     input.toList = (buffers.map ByteArray.toList).flatten →
-    decodes_string input.toList (decoded D buffers)
+    decodes_utf8 input.toList (run_decoder D buffers)
 
 
 -- `pre` is a prefix of `text`.
@@ -730,9 +733,9 @@ def is_text_prefix (pre : String) (text : String) : Prop :=
 -- begins with the text returned so far.  Later bytes cannot change
 -- anything already returned.
 
-def utf8_decode_buffer_safe (D : Decoder) : Prop :=
+def utf8_decode_buffer_safe (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (rest : List UInt8) (full : String),
-    decodes_string ((buffers.map ByteArray.toList).flatten ++ rest) full →
+    decodes_utf8 ((buffers.map ByteArray.toList).flatten ++ rest) full →
     is_text_prefix (decoded_so_far D buffers) full
 
 -- ## Strictly prompt
@@ -752,7 +755,7 @@ def utf8_decode_buffer_safe (D : Decoder) : Prop :=
 
 def next_char_to_be_decoded_is (bytes rest : List UInt8)
     (returned : String) (c : Char) : Prop :=
-  ∀ (full : { text : String // decodes_string (bytes ++ rest) text }),
+  ∀ (full : { text : String // decodes_utf8 (bytes ++ rest) text }),
     is_text_prefix (returned ++ String.singleton c) full.val
 
 -- Suppose every complete decoding of every possible continuation has
@@ -762,7 +765,7 @@ def next_char_to_be_decoded_is (bytes rest : List UInt8)
 -- returns all characters as soon as they are fixed and future input
 -- can't change them.
 
-def utf8_decode_buffer_prompt (D : Decoder) : Prop :=
+def utf8_decode_buffer_prompt (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ buffers : List ByteArray,
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
@@ -778,7 +781,7 @@ def utf8_decode_buffer_prompt (D : Decoder) : Prop :=
 -- Note that this doesn't require that delivery be delayed!  It simply
 -- states that there is a maximum delay.
 
-def utf8_decode_buffer_prompt_with_delay (D : Decoder) (delay : Nat) : Prop :=
+def utf8_decode_buffer_prompt_with_delay (D : UTF8_Streaming_Decoder) (delay : Nat) : Prop :=
   ∀ buffers : List ByteArray,
     let bytes := (buffers.map ByteArray.toList).flatten
     let earlier := bytes.take (bytes.length - delay)
@@ -789,7 +792,7 @@ def utf8_decode_buffer_prompt_with_delay (D : Decoder) (delay : Nat) : Prop :=
 -- Here we check that a delay of zero gives the original promptness law.
 
 def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
-  ∀ D : Decoder,
+  ∀ D : UTF8_Streaming_Decoder,
     utf8_decode_buffer_prompt D ↔ utf8_decode_buffer_prompt_with_delay D 0
 
 
@@ -809,7 +812,7 @@ def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
 -- replacement and 'A' together. Once it returns the replacement, it
 -- must also return 'A'.
 
-def utf8_decode_buffer_prompt_for_next_valid_sequence (D : Decoder) : Prop :=
+def utf8_decode_buffer_prompt_for_next_valid_sequence (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (remaining : List UInt8),
     decodes_string_prefix ((buffers.map ByteArray.toList).flatten) (decoded_so_far D buffers) remaining →
     ¬ begins_with_valid_sequence remaining
@@ -831,7 +834,7 @@ def utf8_decode_buffer_prompt_for_next_valid_sequence (D : Decoder) : Prop :=
 -- actually is always this prompt.
 
 
-def node_characterization (D : Decoder) : Prop :=
+def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_decodes D ∧
   utf8_decode_buffer_safe D ∧
   utf8_decode_buffer_prompt_for_next_valid_sequence D ∧
@@ -843,7 +846,7 @@ def node_characterization (D : Decoder) : Prop :=
 -- For our decoder implementation, a correct decoder satisfies all
 -- three streaming laws.
 
-def Decoder.Correct (D : Decoder) : Prop :=
+def UTF8_Streaming_Decoder.Correct (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_decodes D ∧
   utf8_decode_buffer_safe D ∧
   utf8_decode_buffer_prompt D

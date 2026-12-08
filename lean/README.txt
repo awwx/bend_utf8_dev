@@ -8,7 +8,7 @@ a check failure; the script has no unsandboxed fallback.
 Reviewed inputs
 ---------------
 Utf8Laws.lean is the specification. Utf8Challenge.lean declares the 11
-specification obligations and a Decoder-valued implementation hole with
+specification obligations and a UTF8_Streaming_Decoder implementation hole with
 its correctness obligation. The challenge's proof holes are intentional;
 they are never accepted as solution proofs. Review the challenge and the
 comparator JSON files alongside the specification. The checker script,

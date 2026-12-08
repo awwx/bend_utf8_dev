@@ -97,7 +97,7 @@ def decodeByteArray (buf : ByteArray) (i : Nat) (state : State) (text : String) 
     (state, text)
 termination_by buf.size - i
 
-def RefDecoder : Decoder where
+def RefDecoder : UTF8_Streaming_Decoder where
   State := State
   start_state := []
   decode_buffer s buf := (decodeByteArray buf 0 s "").swap
