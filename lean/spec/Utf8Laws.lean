@@ -835,9 +835,11 @@ replacement and 'A' together. Once it returns the replacement, it
 must also return 'A'.
 -/
 
-def utf8_decode_buffer_prompt_for_next_valid_sequence (D : UTF8_Streaming_Decoder) : Prop :=
+def utf8_decode_buffer_prompt_for_next_valid_sequence
+    (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (remaining : List UInt8),
-    decodes_string_prefix (concat_buffer_bytes buffers) (decoded_so_far D buffers) remaining →
+    decodes_string_prefix (concat_buffer_bytes buffers)
+      (decoded_so_far D buffers) remaining →
     ¬ begins_with_valid_sequence remaining
 
 /-!
