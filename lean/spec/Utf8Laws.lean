@@ -712,12 +712,17 @@ def run_decoder (D : UTF8_Streaming_Decoder) (buffers : List ByteArray) :
 ## Running a decoder satisfies {name}`decodes_utf8`
 -/
 
+/-- Concatenate the bytes of the buffers in order. -/
+
+def concat_buffer_bytes (buffers : List ByteArray) : List UInt8 :=
+  (buffers.map ByteArray.toList).flatten
+
 /-- For every input and every partition of that input into buffers,
 running the decoder on those buffers gives the decoding of the input. -/
 
 def utf8_decodes (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (input : ByteArray) (buffers : List ByteArray),
-    input.toList = (buffers.map ByteArray.toList).flatten →
+    input.toList = concat_buffer_bytes buffers →
     decodes_utf8 input.toList (run_decoder D buffers)
 
 /-- {name}`pre` is a prefix of {name}`text`. -/
@@ -732,7 +737,7 @@ cannot change any text already returned. -/
 
 def utf8_decode_buffer_safe (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (rest : List UInt8) (full : String),
-    decodes_utf8 ((buffers.map ByteArray.toList).flatten ++ rest) full →
+    decodes_utf8 (concat_buffer_bytes buffers ++ rest) full →
     is_text_prefix (decoded_so_far D buffers) full
 
 /-!
@@ -778,7 +783,7 @@ def utf8_decode_buffer_prompt (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ buffers : List ByteArray,
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
-        next_char_to_be_decoded_is ((buffers.map ByteArray.toList).flatten) rest (decoded_so_far D buffers) c)
+        next_char_to_be_decoded_is (concat_buffer_bytes buffers) rest (decoded_so_far D buffers) c)
 
 
 -- ## Promptness with a bounded delay
@@ -792,7 +797,7 @@ def utf8_decode_buffer_prompt (D : UTF8_Streaming_Decoder) : Prop :=
 
 def utf8_decode_buffer_prompt_with_delay (D : UTF8_Streaming_Decoder) (delay : Nat) : Prop :=
   ∀ buffers : List ByteArray,
-    let bytes := (buffers.map ByteArray.toList).flatten
+    let bytes := concat_buffer_bytes buffers
     let earlier := bytes.take (bytes.length - delay)
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
@@ -823,7 +828,7 @@ def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
 
 def utf8_decode_buffer_prompt_for_next_valid_sequence (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (remaining : List UInt8),
-    decodes_string_prefix ((buffers.map ByteArray.toList).flatten) (decoded_so_far D buffers) remaining →
+    decodes_string_prefix (concat_buffer_bytes buffers) (decoded_so_far D buffers) remaining →
     ¬ begins_with_valid_sequence remaining
 
 

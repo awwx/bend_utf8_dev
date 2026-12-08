@@ -247,7 +247,7 @@ private theorem singleton_toString {D : UTF8_Streaming_Decoder} (h : utf8_decode
     toString D (.buffer [b]) = [replacement_char] := by
   have hdecode : decodes [b] (toString D (.buffer [b])) := by
     simpa [decodes_utf8, toString, toByteArray_toList] using
-      h [b].toByteArray [[b].toByteArray] (by simp)
+      h [b].toByteArray [[b].toByteArray] (by simp [concat_buffer_bytes])
   exact (exactly_one_decoding_proved [b]).unique hdecode (decode_non_ascii_singleton b hb)
 
 /-- The split of C2 A9 exposes two independently finalized invalid buffers. -/
