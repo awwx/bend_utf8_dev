@@ -659,40 +659,41 @@ structure Decoder where
 
   decode_done : State → String
 
--- We'll show that regardless of how the input is split into buffers,
--- the result of the stream decoding (all of the text returned by
--- `decode_buffer` and `decode_done`, concatenated together)
--- satisfies our specification for decoding a complete input (all the
--- buffers concatenated together).
 
--- We'll also show that each call to `decode_buffer` returns all of the
--- text that *can* be returned based on the input buffers seen so far.
--- (Otherwise, for example, an implementation could keep all the input
--- buffers in the state and then deliver the entire decoded text from
--- the call to `decode_done`.)
+/-!
+## Running the decoder
 
--- ## Running the decoder
+Since the decoder state is opaque to us, this is a perfect time to use
+a state monad!  The monad will take care of passing the state along
+for us.
+-/
 
--- StateM passes the decoder state from one action to the next.
+/-- Decode one buffer, return the resolved text, and carry the updated state to the next action. -/
 
-/-- Decode one buffer and carry the updated state to the next action. -/
 def Decoder.feed_buffer (D : Decoder) (buffer : ByteArray) : StateM D.State String :=
   StateT.modifyGet fun state => D.decode_buffer state buffer
 
 /-- Return the remaining text at the end of input. -/
+
 def Decoder.finish (D : Decoder) : StateM D.State String := do
   return D.decode_done (← get)
 
-/-- Decode the buffers in order and concatenate the text they return. -/
+/-- Decode the buffers in order and concatenate the text they
+return. Note this doesn't call {lit}`decode_done`. -/
+
 def feed (D : Decoder) (buffers : List ByteArray) : StateM D.State String := do
   let texts ← buffers.mapM D.feed_buffer
   return String.join texts
 
-/-- Return the text emitted while feeding the buffers. -/
+/-- Return the text emitted while feeding the buffers, without yet
+calling {lit}`decode_done`. -/
+
 def decoded_so_far (D : Decoder) (buffers : List ByteArray) : String :=
   (feed D buffers).run' D.start_state
 
-/-- Return the text emitted while feeding the buffers, followed by the final text. -/
+/-- A complete decode run: return the text emitted while feeding the
+buffers, followed by the final text emitted at end of input. -/
+
 def decoded (D : Decoder) (buffers : List ByteArray) : String :=
   let decode : StateM D.State String := do
     let text ← feed D buffers
