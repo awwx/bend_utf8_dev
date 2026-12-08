@@ -277,12 +277,23 @@ def begins_with_encoding_of_scalar
     encodes seq scalar ∧
     seq ++ rest = buffer
 
+/-- {lit}`∃≤1 x : T, p` means that at most one value of type {lit}`T`
+satisfies {lit}`p`. -/
+
+local syntax "∃≤1 " ident (" : " term)? ", " term : term
+
+macro_rules
+  | `(∃≤1 $x:ident : $type, $p) =>
+    `(Set.Subsingleton (Set.ofPred (fun ($x : $type) => $p)))
+  | `(∃≤1 $x:ident, $p) =>
+    `(Set.Subsingleton (Set.ofPred (fun $x => $p)))
+
 /-- *_LAW_*: A buffer begins with at most one valid sequence. -/
 
 def begins_with_encoding_of_scalar_unique : Prop :=
   ∀ buffer : List UInt8,
-    Set.Subsingleton {output : UInt32 × List UInt8 |
-      begins_with_encoding_of_scalar buffer output.1 output.2}
+    ∃≤1 output : UInt32 × List UInt8,
+      begins_with_encoding_of_scalar buffer output.1 output.2
 
 /-- True when {name}`buffer` begins with the encoding of a valid scalar. -/
 
