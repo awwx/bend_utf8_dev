@@ -3,3 +3,6 @@ docstrings_as_text = true
 
 [[targets]]
 module = "Utf8Laws"
+
+[[targets]]
+module = "at_most_one"
