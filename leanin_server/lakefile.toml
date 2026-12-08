@@ -9,6 +9,7 @@ rev = "leanin-native"
 [[lean_lib]]
 name = "Utf8Laws"
 srcDir = "../lean/spec"
+roots = ["Utf8Laws", "at_most_one"]
 
 [[lean_lib]]
 name = "Utf8Decoder"

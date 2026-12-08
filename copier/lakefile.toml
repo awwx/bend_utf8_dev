@@ -5,7 +5,7 @@ defaultTargets = ["Copier"]
 [[lean_lib]]
 name = "Utf8Spec"
 srcDir = "spec"
-roots = ["Utf8Laws", "Utf8Check"]
+roots = ["Utf8Laws", "at_most_one", "Utf8Check"]
 allowNonModules = true
 
 [[lean_lib]]

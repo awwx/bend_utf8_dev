@@ -15,7 +15,7 @@ elan toolchain install leanprover/lean4:v4.35.0
 ./check.sh
 ```
 
-The checker refreshes its local copies of `Utf8Laws.lean` and
+The checker refreshes its local copies of `Utf8Laws.lean`, `at_most_one.lean`, and
 `derived/Utf8Check.lean` from `lean/spec` and runs Lean's sandboxed comparator.
 The comparator checks the statements against `CopierChallenge.lean`,
 checks the proofs in Lean's kernel, and permits only `propext`,
