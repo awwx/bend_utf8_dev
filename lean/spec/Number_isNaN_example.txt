@@ -1,0 +1,7 @@
+21.1.2.4 Number.isNaN (number)
+
+This function performs the following steps when called:
+
+    1. If number is not a Number, return false.
+    2. If number is NaN, return true.
+    3. Return false.
