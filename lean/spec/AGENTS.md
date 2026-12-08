@@ -8,3 +8,6 @@ reference alogorithm.
 We check our specification by showing for example as applicable that
 the outcome as constrained by our properties has exactly one outcome,
 or at most one outcome, etc.
+
+Running the `check` script in the repo root checks the projects that
+use `Utf8Laws.lean`.
