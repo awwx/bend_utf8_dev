@@ -3,23 +3,7 @@ import Utf8Check
 
 namespace Copier
 open Utf8Pure
-
-private theorem toByteArray_toList (bytes : Bytes) :
-    bytes.toByteArray.toList = bytes := by
-  simpa [ByteArray.toList] using loop bytes 0 []
-where
-  loop (bytes : Bytes) (i : Nat) (acc : Bytes) :
-      ByteArray.toList.loop bytes.toByteArray i acc = acc.reverse ++ bytes.drop i := by
-    rw [ByteArray.toList.loop.eq_def]
-    split
-    · rename_i h
-      have hi : i < bytes.length := by simpa using h
-      rw [loop bytes (i + 1)]
-      simp [ByteArray.get!, List.getElem?_eq_getElem hi, List.append_assoc]
-    · rename_i h
-      have hi : bytes.length ≤ i := by simpa using h
-      simp [List.drop_eq_nil_of_le hi]
-  termination_by bytes.length - i
+open Utf8SpecCheck (toByteArray_toList)
 
 theorem encodeText_append (left right : Text) :
     encodeText (left ++ right) = encodeText left ++ encodeText right := by
@@ -220,11 +204,12 @@ theorem good_copy {D : Decoder} (hnode : node_characterization D)
   refine ⟨i, hd, ?_⟩
   rw [completed_output e i hd, good_deliveries, textEvents_flatten]
   apply valid_roundtrip hv
-  rw [← hp.1]
-  change decodes bs.flatten (decoded D (bs.map List.toByteArray)).toList
-  simpa [decodes_string, List.map_map, Function.comp_def,
-    toByteArray_toList] using
-    hnode.1 (bs.map List.toByteArray)
+  change decodes bytes (decoded D (bs.map List.toByteArray)).toList
+  have partition : bytes.toByteArray.toList =
+      ((bs.map List.toByteArray).map ByteArray.toList).flatten := by
+    simpa [List.map_map, Function.comp_def, toByteArray_toList] using hp.1.symm
+  simpa only [decodes_string, toByteArray_toList] using
+    hnode.1 bytes.toByteArray (bs.map List.toByteArray) partition
 
 private theorem witness_valid : Valid witnessBytes := by
   refine ⟨['©'], [0xC2, 0xA9], [], rfl, ?_, rfl⟩
@@ -262,7 +247,7 @@ private theorem singleton_toString {D : Decoder} (h : utf8_decodes D)
     toString D (.buffer [b]) = [replacement_char] := by
   have hdecode : decodes [b] (toString D (.buffer [b])) := by
     simpa [decodes_string, toString, toByteArray_toList] using
-      h [[b].toByteArray]
+      h [b].toByteArray [[b].toByteArray] (by simp)
   exact (exactly_one_decoding_proved [b]).unique hdecode (decode_non_ascii_singleton b hb)
 
 /-- The split of C2 A9 exposes two independently finalized invalid buffers. -/

@@ -416,7 +416,8 @@ theorem decodeAll_append (xs ys : List UInt8) :
   simp [decodeAll, run_append, List.append_assoc]
 
 theorem utf8_decodes_RefDecoder : utf8_decodes RefDecoder := by
-  intro bufs
+  intro input bufs partition
+  rw [partition]
   simpa [decoded_eq, decodes_string] using decodes_decodeAll (bufs.map ByteArray.toList).flatten
 
 theorem utf8_decode_buffer_safe_RefDecoder : utf8_decode_buffer_safe RefDecoder := by

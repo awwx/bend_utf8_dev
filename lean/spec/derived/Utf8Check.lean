@@ -5,6 +5,23 @@ import Utf8Laws
 
 namespace Utf8SpecCheck
 
+theorem toByteArray_toList (bytes : List UInt8) :
+    bytes.toByteArray.toList = bytes := by
+  simpa [ByteArray.toList] using loop bytes 0 []
+where
+  loop (bytes : List UInt8) (i : Nat) (acc : List UInt8) :
+      ByteArray.toList.loop bytes.toByteArray i acc = acc.reverse ++ bytes.drop i := by
+    rw [ByteArray.toList.loop.eq_def]
+    split
+    · rename_i h
+      have hi : i < bytes.length := by simpa using h
+      rw [loop bytes (i + 1)]
+      simp [ByteArray.get!, List.getElem?_eq_getElem hi, List.append_assoc]
+    · rename_i h
+      have hi : bytes.length ≤ i := by simpa using h
+      simp [List.drop_eq_nil_of_le hi]
+  termination_by bytes.length - i
+
 /-- Running `feed` on a nonempty list decodes its first buffer before the rest. -/
 theorem feed_cons (D : Decoder) (buffer : ByteArray) (rest : List ByteArray) (s : D.State) :
     (feed D (buffer :: rest)).run s =

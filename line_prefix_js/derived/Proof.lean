@@ -365,8 +365,12 @@ private theorem output_correct (D : Decoder) (node : node_characterization D)
       encodes_text (String.join writes).toList (writes.map encodeText).flatten := by
   have decodedByNode :
       decodes_string bytes (String.join (emissions D D.start_state buffers)) := by
-    rw [emissions_join, ← partition]
-    exact node.1 buffers
+    rw [emissions_join]
+    change decodes_string bytes (decoded D buffers)
+    have inputPartition : bytes.toByteArray.toList = (buffers.map ByteArray.toList).flatten :=
+      (Utf8SpecCheck.toByteArray_toList bytes).trans partition.symm
+    simpa only [Utf8SpecCheck.toByteArray_toList] using
+      node.1 bytes.toByteArray buffers inputPartition
   refine ⟨⟨_, decodedByNode⟩, ?_⟩
   intro decodedText inputDecodes
   have sameText : String.join (emissions D D.start_state buffers) = decodedText :=
