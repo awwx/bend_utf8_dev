@@ -25,9 +25,4 @@ theorem decodes_examples_proved : decodes_examples := by sorry
 theorem utf8_decode_buffer_prompt_with_delay_zero_proved :
     utf8_decode_buffer_prompt_with_delay_zero := by sorry
 
--- The solution supplies this definition; no implementation is trusted here.
-def RefDecoder : UTF8_Streaming_Decoder := by sorry
-
-theorem RefDecoder_correct : UTF8_Streaming_Decoder.Correct RefDecoder := by sorry
-
 end Utf8Pure

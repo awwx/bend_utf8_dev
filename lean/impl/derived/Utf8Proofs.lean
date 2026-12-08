@@ -2,9 +2,9 @@
 Utf8Proofs.lean -- main file of the shared pure layer (namespace `Utf8Pure`).
 
 Specification checks: Utf8Laws -> Utf8Check.
-Implementation proofs: Utf8Bits -> Utf8Ref -> Utf8Table -> Utf8Proofs.
+Implementation proofs: Utf8Bits -> Utf8Decoder -> Utf8Table -> Utf8Proofs.
 
-EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
+EXPORTED DEFINITIONS (Utf8Decoder.lean; stable)
   isCont isLead1 isLead2 isLead3 isLead4 : UInt8 -> Bool   byte-range classes
   secondOk b1 b2 : Bool       restricted second byte after E0/ED/F0/F4
   isVS  : List UInt8 -> Bool  whole valid sequence (Unicode Table 3-7)
@@ -14,7 +14,7 @@ EXPORTED DEFINITIONS (Utf8Ref.lean; stable)
   State := List UInt8         pending bytes ([] or a VSP that is not a VS)
   stepFresh, step : State -> UInt8 -> State x List Char
   decodeByteArray, decodeDone
-  RefDecoder : UTF8_Streaming_Decoder
+  decoder : UTF8_Streaming_Decoder
  (Utf8Proofs.lean)
   run       list-based model of decodeByteArray
   decodeAll pure whole-buffer decoder (decodes_iff)
@@ -31,9 +31,9 @@ SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
   decodes_first_none_iff_empty_proved
   decodes_examples_proved
 STREAMING
-  utf8_decodes_RefDecoder utf8_decode_buffer_safe_RefDecoder
-  utf8_decode_buffer_prompt_RefDecoder
-  RefDecoder_correct : UTF8_Streaming_Decoder.Correct RefDecoder
+  utf8_decodes_decoder utf8_decode_buffer_safe_decoder
+  utf8_decode_buffer_prompt_decoder
+  decoder_correct : UTF8_Streaming_Decoder.Correct decoder
 
 SUPPORTING LEMMAS
   table:   encodes_iff (encodes seq cp <-> isVS seq ∧ cp = cpOf seq),
@@ -283,17 +283,17 @@ private theorem decodeByteArray_start (buf : ByteArray) (s : State) :
       ((run s buf.toList).1, String.ofList (run s buf.toList).2) := by
   simp [decodeByteArray_eq, ByteArray.toList]
 
-theorem feed_eq (bufs : List ByteArray) (s : RefDecoder.State) :
-    (feed RefDecoder bufs).run s =
+theorem feed_eq (bufs : List ByteArray) (s : decoder.State) :
+    (feed decoder bufs).run s =
       (String.ofList (run s (bufs.map ByteArray.toList).flatten).2,
         (run s (bufs.map ByteArray.toList).flatten).1) := by
   induction bufs generalizing s with
   | nil => rfl
   | cons buf rest ih =>
-    have h : RefDecoder.decode_buffer s buf =
+    have h : decoder.decode_buffer s buf =
         (String.ofList (run s buf.toList).2, (run s buf.toList).1) :=
       congrArg Prod.swap (decodeByteArray_start buf s)
-    rw [Utf8SpecCheck.feed_cons RefDecoder buf rest s, h]
+    rw [Utf8SpecCheck.feed_cons decoder buf rest s, h]
     dsimp only
     rw [ih (run s buf.toList).1, List.map_cons, List.flatten_cons,
       run_append buf.toList s (rest.map ByteArray.toList).flatten]
@@ -395,20 +395,20 @@ theorem decodes_iff (bytes : List UInt8) (t : List Char) : decodes bytes t ↔ t
   ⟨fun h => (exactly_one_decoding_proved bytes).unique h (decodes_decodeAll bytes),
    fun h => h ▸ decodes_decodeAll bytes⟩
 
-/-! ## The streaming laws for `RefDecoder` -/
+/-! ## The streaming laws for `decoder` -/
 
 theorem decoded_eq (bufs : List ByteArray) :
-    run_decoder RefDecoder bufs =
+    run_decoder decoder bufs =
       String.ofList (decodeAll (bufs.map ByteArray.toList).flatten) := by
-  change (let (text, state) := (feed RefDecoder bufs).run RefDecoder.start_state
-    text ++ RefDecoder.decode_done state) = _
-  rw [feed_eq bufs RefDecoder.start_state, decodeAll, ofList_append]
+  change (let (text, state) := (feed decoder bufs).run decoder.start_state
+    text ++ decoder.decode_done state) = _
+  rw [feed_eq bufs decoder.start_state, decodeAll, ofList_append]
   rfl
 
 theorem decoded_so_far_eq (bufs : List ByteArray) :
-    decoded_so_far RefDecoder bufs = String.ofList (run [] (bufs.map ByteArray.toList).flatten).2 := by
-  show ((feed RefDecoder bufs).run RefDecoder.start_state).1 = _
-  rw [feed_eq bufs RefDecoder.start_state]
+    decoded_so_far decoder bufs = String.ofList (run [] (bufs.map ByteArray.toList).flatten).2 := by
+  show ((feed decoder bufs).run decoder.start_state).1 = _
+  rw [feed_eq bufs decoder.start_state]
   rfl
 
 theorem decodeAll_append (xs ys : List UInt8) :
@@ -416,13 +416,13 @@ theorem decodeAll_append (xs ys : List UInt8) :
       decodeDone (run (run [] xs).1 ys).1) := by
   simp [decodeAll, run_append, List.append_assoc]
 
-theorem utf8_decodes_RefDecoder : utf8_decodes RefDecoder := by
+theorem utf8_decodes_decoder : utf8_decodes decoder := by
   intro input bufs partition
   rw [partition]
   simpa [decoded_eq, decodes_utf8, concat_buffer_bytes] using
     decodes_decodeAll (bufs.map ByteArray.toList).flatten
 
-theorem utf8_decode_buffer_safe_RefDecoder : utf8_decode_buffer_safe RefDecoder := by
+theorem utf8_decode_buffer_safe_decoder : utf8_decode_buffer_safe decoder := by
   intro bufs rest full h
   change decodes _ full.toList at h
   rw [decodes_iff, decodeAll_append] at h
@@ -458,12 +458,12 @@ theorem not_prefix_longer (o : List Char) (c : Char) : ¬ ∃ more : List Char, 
   have := congrArg List.length h
   simp at this
 
-theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decodes_strictly_promptly RefDecoder := by
+theorem utf8_decode_buffer_prompt_decoder : utf8_decodes_strictly_promptly decoder := by
   intro bufs agreed
   obtain ⟨c, agreed⟩ := agreed
   suffices ∃ rest : List UInt8,
       ¬ ∃ more : List Char,
-        ((decoded_so_far RefDecoder bufs).toList ++ [c]) ++ more =
+        ((decoded_so_far decoder bufs).toList ++ [c]) ++ more =
           decodeAll ((bufs.map ByteArray.toList).flatten ++ rest) by
     obtain ⟨rest, notPrefix⟩ := this
     have decodedOutput : decodes_utf8 ((bufs.map ByteArray.toList).flatten ++ rest)
@@ -503,8 +503,8 @@ theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decodes_strictly_promptly Re
     simp at h
     exact hc h.1
 
-theorem RefDecoder_correct : UTF8_Streaming_Decoder.Correct RefDecoder :=
-  ⟨utf8_decodes_RefDecoder, utf8_decode_buffer_safe_RefDecoder, utf8_decode_buffer_prompt_RefDecoder⟩
+theorem decoder_correct : UTF8_Streaming_Decoder.Correct decoder :=
+  ⟨utf8_decodes_decoder, utf8_decode_buffer_safe_decoder, utf8_decode_buffer_prompt_decoder⟩
 
 
 /-! ## Supporting lemmas for downstream refinement proofs -/
@@ -595,7 +595,7 @@ theorem decodeDone_out_scalar (s : State) :
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
 theorem decoded_scalar (bufs : List ByteArray) :
-    ∀ c ∈ (run_decoder RefDecoder bufs).toList, is_unicode_scalar c.val = true :=
+    ∀ c ∈ (run_decoder decoder bufs).toList, is_unicode_scalar c.val = true :=
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
 end Utf8Pure

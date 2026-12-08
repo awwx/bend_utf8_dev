@@ -1,5 +1,5 @@
 import LeanIO.Backend.LeanIn
-import derived.Utf8Ref
+import derived.Utf8Decoder
 
 open LeanIO.Backend.LeanIn
 
@@ -14,12 +14,12 @@ private def prefixRequest : Handler := fun request response => do
     headers := #[("Content-Type", "text/plain; charset=utf-8")]
   }
 
-  let decoder := Utf8Pure.RefDecoder
+  let decoder := Utf8Pure.decoder
   let mut decoderState := decoder.start_state
   let mut atLineStart := true
   repeat
     let some chunk ← request.body.recv (64 * 1024) | break
-    let (nextDecoderState, text) := decoder.decode_buffer decoderState chunk
+    let (text, nextDecoderState) := decoder.decode_buffer decoderState chunk
     let (nextAtLineStart, output) := prefixChunk atLineStart text
     if !output.isEmpty then response.write output.toUTF8
     decoderState := nextDecoderState

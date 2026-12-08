@@ -1,5 +1,5 @@
 /-
-Utf8Table.lean -- the byte table (`isVS`/`isVSP`/`cpOf` of Utf8Ref) against
+Utf8Table.lean -- the byte table (`isVS`/`isVSP`/`cpOf` of Utf8Decoder) against
 the spec's `encodes`, and finite facts about valid sequences.
 
 EXPORTS
@@ -21,7 +21,7 @@ METHOD
   Kernel-checked; no `bv_decide`.
 -/
 import derived.Utf8Bits
-import derived.Utf8Ref
+import derived.Utf8Decoder
 namespace Utf8Pure
 
 /-! ## Shift/mask values as arithmetic -/

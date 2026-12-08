@@ -1,17 +1,20 @@
 name = "utf8"
 version = "0.1.0"
-defaultTargets = ["Utf8Spec", "Utf8"]
+defaultTargets = ["Utf8Spec", "Utf8", "Utf8ImplChallenge"]
 
 [[lean_lib]]
 name = "Utf8Spec"
 srcDir = "spec"
-roots = ["Utf8Laws", "Utf8Challenge", "at_most_one", "derived.Utf8Check"]
+roots = ["Utf8Laws", "at_most_one", "derived.Utf8Check"]
 allowNonModules = true
 
 [[lean_lib]]
 name = "Utf8"
-roots = ["derived.Utf8Solution", "derived.Utf8Bits", "derived.Utf8Ref", "derived.Utf8Table", "derived.Utf8Proofs",
+roots = ["derived.Utf8Solution", "derived.Utf8Bits", "derived.Utf8Decoder", "derived.Utf8Table", "derived.Utf8Proofs",
   "derived.Utf8Tests"]
+
+[[lean_lib]]
+name = "Utf8ImplChallenge"
 
 [[require]]
 name = "mathlib"

@@ -14,7 +14,7 @@ roots = ["Utf8Laws", "at_most_one"]
 [[lean_lib]]
 name = "Utf8Decoder"
 srcDir = "../lean/impl"
-roots = ["derived.Utf8Ref"]
+roots = ["derived.Utf8Decoder"]
 
 [[lean_exe]]
 name = "line_prefix"

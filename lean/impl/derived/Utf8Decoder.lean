@@ -1,5 +1,5 @@
 /-
-The reference streaming decoder `RefDecoder` (definitions only; the
+The streaming decoder `decoder` (definitions only; the
 proofs are in `Utf8Proofs.lean`).  These definitions are meant to stay
 stable: downstream refinement proofs target them.
 
@@ -97,7 +97,7 @@ def decodeByteArray (buf : ByteArray) (i : Nat) (state : State) (text : String) 
     (state, text)
 termination_by buf.size - i
 
-def RefDecoder : UTF8_Streaming_Decoder where
+def decoder : UTF8_Streaming_Decoder where
   State := State
   start_state := []
   decode_buffer s buf := (decodeByteArray buf 0 s "").swap
