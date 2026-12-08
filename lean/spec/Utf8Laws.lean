@@ -720,38 +720,47 @@ def utf8_decodes (D : UTF8_Streaming_Decoder) : Prop :=
     input.toList = (buffers.map ByteArray.toList).flatten →
     decodes_utf8 input.toList (run_decoder D buffers)
 
-
--- `pre` is a prefix of `text`.
+/-- {name}`pre` is a prefix of {name}`text`. -/
 
 def is_text_prefix (pre : String) (text : String) : Prop :=
   ∃ more : String, pre ++ more = text
 
--- After each buffer, the decoder has returned the longest text that
--- every continuation of the input agrees on.  This has two halves.
-
--- Safe: whatever bytes follow, the whole input decodes to text that
--- begins with the text returned so far.  Later bytes cannot change
--- anything already returned.
+/-- Whatever text is returned by calls to {lit}`decode_buffer` will be
+the prefix of decoding the complete input, regardless of whatever
+bytes might follow the buffers processed so far.  That is, later bytes
+cannot change any text already returned. -/
 
 def utf8_decode_buffer_safe (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (rest : List UInt8) (full : String),
     decodes_utf8 ((buffers.map ByteArray.toList).flatten ++ rest) full →
     is_text_prefix (decoded_so_far D buffers) full
 
--- ## Strictly prompt
+/-!
+# Promptness
 
--- We start with a strict definition of promptness: the decoder always
--- immediately returns a character as soon as it's settled, both for
--- valid input sequences and for generating replacement chars for
--- invalid sequences.
+So far we haven't said anything about how _promptly_ a decoder returns
+resolved text.  A conforming and safe decoder would still be free, for
+example, to return nothing from calls to {lit}`decode_buffer` and then
+return the entire decoded text from {lit}`decode_done`.
 
--- For the bytes `bytes` followed by `rest`, every complete decoding
--- agrees that `c` comes immediately after the text returned so far.
---
--- (For UTF-8, every complete input has exactly one decoding, as we
--- stated by `exactly_one_decoding` above. Our
--- definition of "promptness" doesn't depend on this, so our
--- promptness law will quantify over all possible decodings.)
+Different implementations can have different degrees of promptness.
+
+## Strictly prompt
+
+We start with a strict definition of promptness: the decoder always
+immediately returns a character as soon as it's settled, both for
+valid input sequences and for generating replacement chars for
+invalid sequences.
+-/
+
+/-- For the bytes {name}`bytes` followed by {name}`rest`, every
+complete decoding agrees that {name}`c` comes immediately after the
+text returned so far.
+
+(For UTF-8, every complete input has exactly one decoding, as we
+stated by {name}`exactly_one_decoding` above. Our definition of
+promptness doesn't depend on this, so our promptness law will
+quantify over all possible decodings.) -/
 
 def next_char_to_be_decoded_is (bytes rest : List UInt8)
     (returned : String) (c : Char) : Prop :=
