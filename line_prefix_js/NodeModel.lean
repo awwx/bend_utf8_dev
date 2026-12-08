@@ -193,7 +193,7 @@ def submissions (trace : List Event) : List OutputOperation :=
 def emissions (D : Decoder) (state : D.State) : List ByteArray → List String
   | [] => [D.decode_done state]
   | buffer :: more =>
-    let (next, text) := D.decode_buffer state buffer
+    let (text, next) := D.decode_buffer state buffer
     text :: emissions D next more
 
 /-- Encode a sequence of complete scalars per the UTF-8 writer contract. -/

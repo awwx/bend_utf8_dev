@@ -100,7 +100,7 @@ termination_by buf.size - i
 def RefDecoder : Decoder where
   State := State
   start_state := []
-  decode_buffer s buf := decodeByteArray buf 0 s ""
+  decode_buffer s buf := (decodeByteArray buf 0 s "").swap
   decode_done s := String.ofList (decodeDone s)
 
 end Utf8Pure

@@ -5,6 +5,23 @@ import Utf8Laws
 
 namespace Utf8SpecCheck
 
+/-- Running `feed` on a nonempty list decodes its first buffer before the rest. -/
+theorem feed_cons (D : Decoder) (buffer : ByteArray) (rest : List ByteArray) (s : D.State) :
+    (feed D (buffer :: rest)).run s =
+      let (text, next) := D.decode_buffer s buffer
+      let (more, finalState) := (feed D rest).run next
+      (text ++ more, finalState) := by
+  have run_buffer : (D.feed_buffer buffer).run s = D.decode_buffer s buffer := rfl
+  simp only [feed, List.mapM_cons, StateT.run_bind, StateT.run_pure, run_buffer]
+  cases h : D.decode_buffer s buffer with
+  | mk text next =>
+    simp only [h]
+    change (let (texts, finalState) := (rest.mapM D.feed_buffer).run next
+      (String.join (text :: texts), finalState)) = _
+    simp only [String.join_cons]
+    cases (rest.mapM D.feed_buffer).run next
+    rfl
+
 /-! # Arithmetic facts about the specified byte shapes -/
 
 /-- The value of eight Boolean bits, listed most significant first. -/

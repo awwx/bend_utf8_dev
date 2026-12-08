@@ -283,17 +283,21 @@ private theorem decodeByteArray_start (buf : ByteArray) (s : State) :
       ((run s buf.toList).1, String.ofList (run s buf.toList).2) := by
   simp [decodeByteArray_eq, ByteArray.toList]
 
-theorem feed_eq (bufs : List ByteArray) (s : State) :
-    feed RefDecoder bufs s =
-      let (next, chars) := run s (bufs.map ByteArray.toList).flatten
-      (next, String.ofList chars) := by
+theorem feed_eq (bufs : List ByteArray) (s : RefDecoder.State) :
+    (feed RefDecoder bufs).run s =
+      (String.ofList (run s (bufs.map ByteArray.toList).flatten).2,
+        (run s (bufs.map ByteArray.toList).flatten).1) := by
   induction bufs generalizing s with
   | nil => rfl
   | cons buf rest ih =>
-    simp only [feed, RefDecoder, decodeByteArray_start]
-    change (let (next, more) := feed RefDecoder rest (run s buf.toList).1
-      (next, String.ofList (run s buf.toList).2 ++ more)) = _
-    rw [ih, List.map_cons, List.flatten_cons, run_append, ofList_append]
+    have h : RefDecoder.decode_buffer s buf =
+        (String.ofList (run s buf.toList).2, (run s buf.toList).1) :=
+      congrArg Prod.swap (decodeByteArray_start buf s)
+    rw [Utf8SpecCheck.feed_cons RefDecoder buf rest s, h]
+    dsimp only
+    rw [ih (run s buf.toList).1, List.map_cons, List.flatten_cons,
+      run_append buf.toList s (rest.map ByteArray.toList).flatten]
+    simp only [ofList_append]
     rfl
 
 theorem step_nil (b : UInt8) : step [] b = stepFresh b := by
@@ -395,13 +399,16 @@ theorem decodes_iff (bytes : List UInt8) (t : List Char) : decodes bytes t ↔ t
 
 theorem decoded_eq (bufs : List ByteArray) :
     decoded RefDecoder bufs = String.ofList (decodeAll (bufs.map ByteArray.toList).flatten) := by
-  show decoded.text RefDecoder (feed RefDecoder bufs []) = _
-  rw [feed_eq, decodeAll, ofList_append]; rfl
+  change (let (text, state) := (feed RefDecoder bufs).run RefDecoder.start_state
+    text ++ RefDecoder.decode_done state) = _
+  rw [feed_eq bufs RefDecoder.start_state, decodeAll, ofList_append]
+  rfl
 
 theorem decoded_so_far_eq (bufs : List ByteArray) :
     decoded_so_far RefDecoder bufs = String.ofList (run [] (bufs.map ByteArray.toList).flatten).2 := by
-  show (feed RefDecoder bufs []).2 = _
-  rw [feed_eq]
+  show ((feed RefDecoder bufs).run RefDecoder.start_state).1 = _
+  rw [feed_eq bufs RefDecoder.start_state]
+  rfl
 
 theorem decodeAll_append (xs ys : List UInt8) :
     decodeAll (xs ++ ys) = (run [] xs).2 ++ ((run (run [] xs).1 ys).2 ++

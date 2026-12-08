@@ -55,15 +55,16 @@ theorem textEvents_scalar (D : Decoder) (bs : List Bytes) (s : D.State) :
 
 private theorem textEvents_flatten (D : Decoder) (bs : List Bytes) (s : D.State) :
     (textEvents D bs s).flatten =
-      (decoded.text D (feed D (bs.map List.toByteArray) s)).toList := by
+      (let (text, state) := (feed D (bs.map List.toByteArray)).run s
+       text ++ D.decode_done state).toList := by
   induction bs generalizing s with
-  | nil => simp [textEvents, decoded.text, feed]
+  | nil => simp [textEvents, show (feed D []).run s = ("", s) from rfl]
   | cons b bs ih =>
     cases h : D.decode_buffer s b.toByteArray with
-    | mk state text =>
-      simp only [textEvents, h, List.flatten_cons, ih, List.map_cons, feed]
-      cases feed D (bs.map List.toByteArray) state
-      simp [decoded.text, List.append_assoc]
+    | mk text state =>
+      simp only [textEvents, h, List.flatten_cons, ih, List.map_cons, Utf8SpecCheck.feed_cons]
+      cases (feed D (bs.map List.toByteArray)).run state
+      simp [List.append_assoc]
 
 private theorem good_deliveries (D : Decoder) (bs : List Bytes) :
     deliveries D good bs = textEvents D bs D.start_state := by
@@ -220,7 +221,8 @@ theorem good_copy {D : Decoder} (hnode : node_characterization D)
   rw [completed_output e i hd, good_deliveries, textEvents_flatten]
   apply valid_roundtrip hv
   rw [← hp.1]
-  simpa [decodes_string, decoded, List.map_map, Function.comp_def,
+  change decodes bs.flatten (decoded D (bs.map List.toByteArray)).toList
+  simpa [decodes_string, List.map_map, Function.comp_def,
     toByteArray_toList] using
     hnode.1 (bs.map List.toByteArray)
 

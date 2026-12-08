@@ -650,9 +650,9 @@ structure Decoder where
   start_state : State
 
   /-- {lit}`decode_buffer` takes the decoder's current state and the
-  next buffer to decode, and returns the new state and the text that
-  is now fully resolved. -/
-  decode_buffer : State → ByteArray → State × String
+  next buffer to decode, and returns the fully resolved text followed
+  by the new state. -/
+  decode_buffer : State → ByteArray → String × State
 
   /-- {lit}`decode_done` takes the decoder's state and returns the
   remaining text at the end of input. -/
@@ -673,42 +673,32 @@ structure Decoder where
 
 -- ## Running the decoder
 
--- We define a function `decoded`:
---
--- `decoded D (buffers : List ByteArray) : String`
---
--- It takes a list of byte arrays and returns the concatenation of the text returned by
--- the calls to `decode_buffer` and the final call to `decode_done`.
+-- StateM passes the decoder state from one action to the next.
 
--- To keep track of our state running the decoder, we use a pair of the
--- decoder state that we need to pass to the decoder functions and the
--- concatenated text returned so far.
+/-- Decode one buffer and carry the updated state to the next action. -/
+def Decoder.feed_buffer (D : Decoder) (buffer : ByteArray) : StateM D.State String :=
+  StateT.modifyGet fun state => D.decode_buffer state buffer
 
--- Give `buffers` to `D.decode_buffer` in order, starting from `state`,
--- and join the text that the calls return.
+/-- Return the remaining text at the end of input. -/
+def Decoder.finish (D : Decoder) : StateM D.State String := do
+  return D.decode_done (← get)
 
-def feed (D : Decoder) (buffers : List ByteArray) (state : D.State) :
-    D.State × String :=
-  match buffers with
-  | [] => (state, "")
-  | buffer :: rest =>
-    let (next, text) := D.decode_buffer state buffer
-    let (finalState, moreText) := feed D rest next
-    (finalState, text ++ moreText)
+/-- Decode the buffers in order and concatenate the text they return. -/
+def feed (D : Decoder) (buffers : List ByteArray) : StateM D.State String := do
+  let texts ← buffers.mapM D.feed_buffer
+  return String.join texts
 
--- The text returned for `buffers`, without calling `D.decode_done`.
-
+/-- Return the text emitted while feeding the buffers. -/
 def decoded_so_far (D : Decoder) (buffers : List ByteArray) : String :=
-  (feed D buffers D.start_state).2
+  (feed D buffers).run' D.start_state
 
--- The text returned for `buffers`, including calling `D.decode_done`.
-
-def decoded.text (D : Decoder) (fed : D.State × String) : String :=
-  match fed with
-  | (state, text) => text ++ D.decode_done state
-
+/-- Return the text emitted while feeding the buffers, followed by the final text. -/
 def decoded (D : Decoder) (buffers : List ByteArray) : String :=
-  decoded.text D (feed D buffers D.start_state)
+  let decode : StateM D.State String := do
+    let text ← feed D buffers
+    let finalText ← D.finish
+    return text ++ finalText
+  decode.run' D.start_state
 
 
 -- ## Running the decoder satisfies `decodes_string`

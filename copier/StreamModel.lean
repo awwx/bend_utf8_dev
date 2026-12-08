@@ -12,7 +12,7 @@ is decoder finalization, before input close. Entries contain whole scalars. -/
 def textEvents (D : Decoder) : List Bytes → D.State → List Text
   | [], s => [(D.decode_done s).toList]
   | b :: bs, s =>
-    let (state, text) := D.decode_buffer s b.toByteArray
+    let (text, state) := D.decode_buffer s b.toByteArray
     text.toList :: textEvents D bs state
 
 inductive ReadEncoding where | buffers | utf8 deriving DecidableEq

@@ -307,15 +307,17 @@ private theorem valid_run {chunks : List String} {script : List Step} {runtime :
 
 private theorem emissions_join (D : Decoder) (state : D.State)
     (buffers : List ByteArray) :
-    String.join (emissions D state buffers) = decoded.text D (feed D buffers state) := by
+    String.join (emissions D state buffers) =
+      let (text, next) := (feed D buffers).run state
+      text ++ D.decode_done next := by
   induction buffers generalizing state with
-  | nil => simp [emissions, decoded.text, feed]
+  | nil => simp [emissions, show (feed D []).run state = ("", state) from rfl]
   | cons buffer more ih =>
     cases h : D.decode_buffer state buffer with
-    | mk next text =>
-      simp only [emissions, h, String.join_cons, ih, feed]
-      cases feed D more next
-      simp [decoded.text, String.append_assoc]
+    | mk text next =>
+      simp only [emissions, h, String.join_cons, ih, Utf8SpecCheck.feed_cons]
+      cases (feed D more).run next
+      simp [String.append_assoc]
 
 private theorem encodes_char (c : Char) : encodes ((encoding c.val).getD []) c.val := by
   refine ⟨(Utf8Pure.is_unicode_scalar_matches_char_proved c.val).2 c.valid, ?_⟩
