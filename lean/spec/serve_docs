@@ -1,2 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 cd .lake/build/literate-html
-python3 -m http.server 9000
+exec python3 -m http.server 9000
