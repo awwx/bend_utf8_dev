@@ -780,7 +780,7 @@ def next_char_to_be_decoded_is (bytes rest : List UInt8)
   ∀ (full : { text : String // decodes_utf8 (bytes ++ rest) text }),
     is_text_prefix (returned ++ String.singleton c) full.val
 
-def utf8_decode_buffer_prompt (D : UTF8_Streaming_Decoder) : Prop :=
+def utf8_decodes_strictly_promptly (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ buffers : List ByteArray,
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
@@ -808,7 +808,7 @@ def utf8_decode_buffer_prompt_with_delay (D : UTF8_Streaming_Decoder) (delay : N
 
 def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
   ∀ D : UTF8_Streaming_Decoder,
-    utf8_decode_buffer_prompt D ↔ utf8_decode_buffer_prompt_with_delay D 0
+    utf8_decodes_strictly_promptly D ↔ utf8_decode_buffer_prompt_with_delay D 0
 
 
 -- ## Promptness for the next valid sequence
@@ -864,4 +864,4 @@ def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
 def UTF8_Streaming_Decoder.Correct (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_decodes D ∧
   utf8_decode_buffer_safe D ∧
-  utf8_decode_buffer_prompt D
+  utf8_decodes_strictly_promptly D

@@ -458,7 +458,7 @@ theorem not_prefix_longer (o : List Char) (c : Char) : ¬ ∃ more : List Char, 
   have := congrArg List.length h
   simp at this
 
-theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decode_buffer_prompt RefDecoder := by
+theorem utf8_decode_buffer_prompt_RefDecoder : utf8_decodes_strictly_promptly RefDecoder := by
   intro bufs agreed
   obtain ⟨c, agreed⟩ := agreed
   suffices ∃ rest : List UInt8,
