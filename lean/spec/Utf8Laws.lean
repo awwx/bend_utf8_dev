@@ -668,9 +668,11 @@ a state monad!  The monad will take care of passing the state along
 for us.
 -/
 
-/-- Decode one buffer, return the resolved text, and carry the updated state to the next action. -/
+/-- Decode one buffer, return the resolved text, and carry the updated
+state to the next action. -/
 
-def Decoder.feed_buffer (D : Decoder) (buffer : ByteArray) : StateM D.State String :=
+def Decoder.feed_buffer (D : Decoder) (buffer : ByteArray) :
+    StateM D.State String :=
   StateT.modifyGet fun state => D.decode_buffer state buffer
 
 /-- Return the remaining text at the end of input. -/
@@ -681,7 +683,8 @@ def Decoder.finish (D : Decoder) : StateM D.State String := do
 /-- Decode the buffers in order and concatenate the text they
 return. Note this doesn't call {lit}`decode_done`. -/
 
-def feed (D : Decoder) (buffers : List ByteArray) : StateM D.State String := do
+def feed (D : Decoder) (buffers : List ByteArray) :
+    StateM D.State String := do
   let texts ← buffers.mapM D.feed_buffer
   return String.join texts
 
