@@ -21,7 +21,7 @@ theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by sorry
 theorem correct_at_close (D : Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
-    (delivery : String.join chunks = String.join (emissions D D.start buffers))
+    (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
     (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
     (requested : .close ∈ submissions runtime.trace) :
     runtime.inputPhase = .closed ∧ runtime.remainingInput = [] ∧
@@ -37,7 +37,7 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
 theorem correct_at_exit (D : Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
-    (delivery : String.join chunks = String.join (emissions D D.start buffers))
+    (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
     (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
     (idle : runtime.hasOutstandingWork = false) :
     runtime.outputPhase = .closed ∧

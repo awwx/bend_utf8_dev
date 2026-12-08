@@ -15,7 +15,7 @@ private def prefixRequest : Handler := fun request response => do
   }
 
   let decoder := Utf8Pure.RefDecoder
-  let mut decoderState := decoder.start
+  let mut decoderState := decoder.start_state
   let mut atLineStart := true
   repeat
     let some chunk ← request.body.recv (64 * 1024) | break

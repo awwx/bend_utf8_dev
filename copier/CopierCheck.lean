@@ -66,7 +66,7 @@ private theorem textEvents_flatten (D : Decoder) (bs : List Bytes) (s : D.State)
       simp [decoded.text, List.append_assoc]
 
 private theorem good_deliveries (D : Decoder) (bs : List Bytes) :
-    deliveries D good bs = textEvents D bs D.start := by
+    deliveries D good bs = textEvents D bs D.start_state := by
   simp [deliveries, arguments, readEncoding, good, callback, List.map_map, Function.comp_def]
 
 theorem step_remaining {m n : Machine} (h : Step m n) : remaining n = remaining m := by

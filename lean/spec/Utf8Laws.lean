@@ -646,8 +646,8 @@ structure Decoder where
   /-- {lit}`State` is the internal state type chosen by the implementation. -/
   State : Type
 
-  /-- {lit}`start` is the decoder state before any input has been read. -/
-  start : State
+  /-- {lit}`start_state` is the decoder state before any input has been read. -/
+  start_state : State
 
   /-- {lit}`decode_buffer` takes the decoder's current state and the
   next buffer to decode, and returns the new state and the text that
@@ -699,7 +699,7 @@ def feed (D : Decoder) (buffers : List ByteArray) (state : D.State) :
 -- The text returned for `buffers`, without calling `D.decode_done`.
 
 def decoded_so_far (D : Decoder) (buffers : List ByteArray) : String :=
-  (feed D buffers D.start).2
+  (feed D buffers D.start_state).2
 
 -- The text returned for `buffers`, including calling `D.decode_done`.
 
@@ -708,7 +708,7 @@ def decoded.text (D : Decoder) (fed : D.State × String) : String :=
   | (state, text) => text ++ D.decode_done state
 
 def decoded (D : Decoder) (buffers : List ByteArray) : String :=
-  decoded.text D (feed D buffers D.start)
+  decoded.text D (feed D buffers D.start_state)
 
 
 -- ## Running the decoder satisfies `decodes_string`

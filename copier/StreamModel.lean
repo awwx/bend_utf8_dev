@@ -47,7 +47,7 @@ def callback (D : Decoder) (body : Body) (arg : Argument) : Text :=
 
 def arguments (D : Decoder) (p : Program) (bs : List Bytes) : List Argument :=
   match readEncoding p with
-  | .utf8 => (textEvents D bs D.start).map Argument.text
+  | .utf8 => (textEvents D bs D.start_state).map Argument.text
   | .buffers => bs.map Argument.buffer
 /-- Stream handles are bound, then the data and close listeners are registered,
 then delivery may start. This setup is atomic and has no asynchronous steps. The close listener calls output.close after these events.

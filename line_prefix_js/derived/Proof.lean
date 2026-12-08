@@ -354,19 +354,20 @@ private theorem encodeText_chunks (chunks : List String) :
 private theorem output_correct (D : Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks writes : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
-    (delivery : String.join chunks = String.join (emissions D D.start buffers))
+    (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
     (correct : prefix_lines (String.join chunks) (String.join writes)) :
     (∃ decodedText : String, decodes_string bytes decodedText) ∧
     ∀ decodedText : String, decodes_string bytes decodedText →
       prefix_lines decodedText (String.join writes) ∧
       (writes.map encodeText).flatten = encodeText (String.join writes) ∧
       encodes_text (String.join writes).toList (writes.map encodeText).flatten := by
-  have decodedByNode : decodes_string bytes (String.join (emissions D D.start buffers)) := by
+  have decodedByNode :
+      decodes_string bytes (String.join (emissions D D.start_state buffers)) := by
     rw [emissions_join, ← partition]
     exact node.1 buffers
   refine ⟨⟨_, decodedByNode⟩, ?_⟩
   intro decodedText inputDecodes
-  have sameText : String.join (emissions D D.start buffers) = decodedText :=
+  have sameText : String.join (emissions D D.start_state buffers) = decodedText :=
     String.toList_injective
       ((Utf8Pure.exactly_one_decoding_proved bytes).unique decodedByNode inputDecodes)
   rw [delivery, sameText] at correct
@@ -378,7 +379,7 @@ private theorem output_correct (D : Decoder) (node : node_characterization D)
 theorem correct_at_close (D : Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
-    (delivery : String.join chunks = String.join (emissions D D.start buffers))
+    (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
     (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
     (requested : .close ∈ submissions runtime.trace) :
     runtime.inputPhase = .closed ∧ runtime.remainingInput = [] ∧
@@ -406,7 +407,7 @@ theorem correct_at_close (D : Decoder) (node : node_characterization D)
 theorem correct_at_exit (D : Decoder) (node : node_characterization D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
-    (delivery : String.join chunks = String.join (emissions D D.start buffers))
+    (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
     (script : List Step) (runtime : Runtime Bool) (run : NodeModel.run main chunks script = .ok runtime)
     (idle : runtime.hasOutstandingWork = false) :
     runtime.outputPhase = .closed ∧
