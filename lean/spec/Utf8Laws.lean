@@ -523,6 +523,8 @@ def exactly_one_decoding : Prop :=
   ∀ bytes : List UInt8,
     ∃! text : List Char, decodes bytes text
 
+/-- *_LAW_*: The decoder gives the expected text for these examples. -/
+
 def decodes_examples : Prop :=
   -- Nothing to decode.
   decodes [] [] ∧
@@ -592,7 +594,7 @@ def encodes_text (text : List Char) (buffer : List UInt8) : Prop :=
       encodes seq c.val ∧
       encodes_text more rest
 
-/-! *_LAW_*: Lean's decoder and our specification agree on complete,
+/-- *_LAW_*: Lean's decoder and our specification agree on complete,
 valid buffers. -/
 
 def decodes_matches_lean : Prop :=
@@ -806,8 +808,8 @@ def utf8_decode_buffer_prompt_with_delay (D : UTF8_Streaming_Decoder) (delay : N
       ∀ rest : List UInt8,
         next_char_to_be_decoded_is earlier rest (decoded_so_far D buffers) c)
 
-/-- Here we check that a delay of zero gives the original strictly
-prompt law. -/
+/-- *_LAW_*: Promptness with a delay of zero is equivalent to strict
+promptness. -/
 
 def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
   ∀ D : UTF8_Streaming_Decoder,
