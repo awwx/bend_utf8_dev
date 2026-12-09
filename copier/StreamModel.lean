@@ -34,7 +34,8 @@ def readEncoding (p : Program) := p.readOption.getD .buffers
 def writeEncoding (p : Program) := p.writeOption.getD .utf8
 inductive Argument where | buffer (b : Bytes) | text (t : Text)
 /-- A fresh singleton run gives the complete-buffer decoding for `toString`
-when `D` satisfies `utf8_decodes`. This models its result. -/
+when `D` satisfies `utf8_streaming_decoder_decodes_correctly`.
+This models its result. -/
 def toString (D : UTF8_Streaming_Decoder) : Argument → Text
   | .buffer b => (run_decoder D [b.toByteArray]).toList
   | .text t => t

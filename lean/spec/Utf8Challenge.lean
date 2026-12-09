@@ -22,9 +22,9 @@ theorem decodes_first_none_iff_empty_proved :
 theorem decodes_matches_lean_proved : decodes_matches_lean := by sorry
 
 theorem decodes_examples_proved : decodes_examples := by sorry
-theorem utf8_decodes_implies_buffer_safe_proved :
-    utf8_decodes_implies_buffer_safe := by sorry
-theorem utf8_decode_buffer_prompt_with_delay_zero_proved :
-    utf8_decode_buffer_prompt_with_delay_zero := by sorry
+theorem utf8_streaming_decoder_decodes_correctly_implies_buffer_safe_proved :
+    utf8_streaming_decoder_decodes_correctly_implies_buffer_safe := by sorry
+theorem utf8_streaming_decoder_prompt_with_delay_zero_proved :
+    utf8_streaming_decoder_prompt_with_delay_zero := by sorry
 
 end Utf8Pure

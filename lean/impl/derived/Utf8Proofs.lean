@@ -416,7 +416,8 @@ theorem decodeAll_append (xs ys : List UInt8) :
       decodeDone (run (run [] xs).1 ys).1) := by
   simp [decodeAll, run_append, List.append_assoc]
 
-theorem utf8_decodes_decoder : utf8_decodes decoder := by
+theorem utf8_decodes_decoder :
+    utf8_streaming_decoder_decodes_correctly decoder := by
   intro input bufs partition
   rw [partition]
   simpa [decoded_eq, decodes_utf8, concat_buffer_bytes] using
@@ -451,7 +452,8 @@ theorem not_prefix_longer (o : List Char) (c : Char) : ¬ ∃ more : List Char, 
   have := congrArg List.length h
   simp at this
 
-theorem utf8_decode_buffer_prompt_decoder : utf8_decodes_strictly_promptly decoder := by
+theorem utf8_decode_buffer_prompt_decoder :
+    utf8_streaming_decoder_strictly_prompt decoder := by
   intro bufs agreed
   obtain ⟨c, agreed⟩ := agreed
   suffices ∃ rest : List UInt8,

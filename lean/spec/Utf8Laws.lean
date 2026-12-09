@@ -722,7 +722,8 @@ def concat_buffer_bytes (buffers : List ByteArray) : List UInt8 :=
 /-- For every input and every partition of that input into buffers,
 running the decoder on those buffers gives the decoding of the input. -/
 
-def utf8_decodes (D : UTF8_Streaming_Decoder) : Prop :=
+def utf8_streaming_decoder_decodes_correctly
+    (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (input : ByteArray) (buffers : List ByteArray),
     input.toList = concat_buffer_bytes buffers →
     decodes_utf8 input.toList (run_decoder D buffers)
@@ -737,17 +738,20 @@ the prefix of decoding the complete input, regardless of whatever
 bytes might follow the buffers processed so far.  That is, later bytes
 cannot change any text already returned. -/
 
-def utf8_decode_buffer_safe (D : UTF8_Streaming_Decoder) : Prop :=
+def utf8_streaming_decoder_buffer_safe
+    (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (rest : List UInt8) (full : String),
     decodes_utf8 (concat_buffer_bytes buffers ++ rest) full →
     is_text_prefix (decoded_so_far D buffers) full
 
-/-- *_LAW_*: Any decoder that satisfies {name}`utf8_decodes` will also
-satisfy {name}`utf8_decode_buffer_safe`. -/
+/-- *_LAW_*: Any decoder that satisfies
+{name}`utf8_streaming_decoder_decodes_correctly` will also satisfy
+{name}`utf8_streaming_decoder_buffer_safe`. -/
 
-def utf8_decodes_implies_buffer_safe : Prop :=
+def utf8_streaming_decoder_decodes_correctly_implies_buffer_safe : Prop :=
   ∀ D : UTF8_Streaming_Decoder,
-    utf8_decodes D → utf8_decode_buffer_safe D
+    utf8_streaming_decoder_decodes_correctly D →
+    utf8_streaming_decoder_buffer_safe D
 
 /-!
 # Promptness
@@ -789,7 +793,8 @@ def next_char_to_be_decoded_is (bytes rest : List UInt8)
   ∀ (full : { text : String // decodes_utf8 (bytes ++ rest) text }),
     is_text_prefix (returned ++ String.singleton c) full.val
 
-def utf8_decodes_strictly_promptly (D : UTF8_Streaming_Decoder) : Prop :=
+def utf8_streaming_decoder_strictly_prompt
+    (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ buffers : List ByteArray,
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
@@ -807,7 +812,7 @@ Note that this doesn't require that delivery be delayed!  It simply
 states that there is a _maximum_ delay.
 -/
 
-def utf8_decode_buffer_prompt_with_delay
+def utf8_streaming_decoder_prompt_with_delay
     (D : UTF8_Streaming_Decoder) (delay : Nat) : Prop :=
   ∀ buffers : List ByteArray,
     let bytes := concat_buffer_bytes buffers
@@ -820,10 +825,10 @@ def utf8_decode_buffer_prompt_with_delay
 /-- *_LAW_*: Promptness with a delay of zero is equivalent to strict
 promptness. -/
 
-def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
+def utf8_streaming_decoder_prompt_with_delay_zero : Prop :=
   ∀ D : UTF8_Streaming_Decoder,
-    utf8_decodes_strictly_promptly D ↔
-    utf8_decode_buffer_prompt_with_delay D 0
+    utf8_streaming_decoder_strictly_prompt D ↔
+    utf8_streaming_decoder_prompt_with_delay D 0
 
 /-!
 ## Promptness for the next valid sequence
@@ -847,7 +852,7 @@ replacement and 'A' together. Once it returns the replacement, it
 must also return 'A'.
 -/
 
-def utf8_decode_buffer_prompt_for_next_valid_sequence
+def utf8_streaming_decoder_prompt_for_next_valid_sequence
     (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (remaining : List UInt8),
     decodes_string_prefix (concat_buffer_bytes buffers)
@@ -872,14 +877,14 @@ actually is always this prompt.
 -/
 
 def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
-  utf8_decodes D ∧
-  utf8_decode_buffer_prompt_for_next_valid_sequence D ∧
-  utf8_decode_buffer_prompt_with_delay D 3
+  utf8_streaming_decoder_decodes_correctly D ∧
+  utf8_streaming_decoder_prompt_for_next_valid_sequence D ∧
+  utf8_streaming_decoder_prompt_with_delay D 3
 
 /-!
 ## Correct and strictly prompt
 -/
 
 def UTF8_Streaming_Decoder.Correct (D : UTF8_Streaming_Decoder) : Prop :=
-  utf8_decodes D ∧
-  utf8_decodes_strictly_promptly D
+  utf8_streaming_decoder_decodes_correctly D ∧
+  utf8_streaming_decoder_strictly_prompt D

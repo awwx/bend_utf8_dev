@@ -26,7 +26,8 @@ bundled external checkers.
 
 Both results apply to any decoder satisfying `node_characterization`
 in [`Utf8Laws.lean`](../lean/spec/Utf8Laws.lean). The only clause needed
-is `utf8_decodes`, which specifies the complete text after finalization.
+is `utf8_streaming_decoder_decodes_correctly`, which specifies the complete
+text after finalization.
 The copier imports the UTF-8 specification and its mathematical proofs
 from [`lean/spec`](../lean/spec).
 

@@ -797,8 +797,8 @@ theorem decodes_examples_proved : decodes_examples := by
   · exact ⟨[160, 128], example_surrogate, ⟨[128], example_surrogate_tail, ⟨[], example_continuation, rfl⟩⟩⟩
   · exact ⟨[144, 128, 128], example_above_unicode, ⟨[128, 128], example_above_unicode_tail, ⟨[128], example_two_continuations, ⟨[], example_continuation, rfl⟩⟩⟩⟩
 
-theorem utf8_decodes_implies_buffer_safe_proved :
-    utf8_decodes_implies_buffer_safe := by
+theorem utf8_streaming_decoder_decodes_correctly_implies_buffer_safe_proved :
+    utf8_streaming_decoder_decodes_correctly_implies_buffer_safe := by
   intro D correct buffers rest full hFull
   let bytes := concat_buffer_bytes buffers ++ rest
   let tail := [rest.toByteArray]
@@ -821,9 +821,11 @@ theorem utf8_decodes_implies_buffer_safe_proved :
     | mk more finalState =>
       exact ⟨more ++ D.decode_done finalState, String.append_assoc.symm⟩
 
-theorem utf8_decode_buffer_prompt_with_delay_zero_proved :
-    utf8_decode_buffer_prompt_with_delay_zero := by
-  simp only [utf8_decode_buffer_prompt_with_delay_zero, utf8_decodes_strictly_promptly,
-    utf8_decode_buffer_prompt_with_delay, Nat.sub_zero, List.take_length, iff_self, implies_true]
+theorem utf8_streaming_decoder_prompt_with_delay_zero_proved :
+    utf8_streaming_decoder_prompt_with_delay_zero := by
+  simp only [utf8_streaming_decoder_prompt_with_delay_zero,
+    utf8_streaming_decoder_strictly_prompt,
+    utf8_streaming_decoder_prompt_with_delay, Nat.sub_zero, List.take_length,
+    iff_self, implies_true]
 
 end Utf8Pure

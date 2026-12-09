@@ -242,7 +242,8 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
     · exact Or.inl ⟨hnone, hv, rfl⟩
   exact ⟨[], decodes_first_some_iff.mpr (Or.inr ⟨[b], [], hmax, rfl, rfl⟩), rfl⟩
 
-private theorem singleton_toString {D : UTF8_Streaming_Decoder} (h : utf8_decodes D)
+private theorem singleton_toString {D : UTF8_Streaming_Decoder}
+    (h : utf8_streaming_decoder_decodes_correctly D)
     (b : UInt8) (hb : 128 ≤ b.toNat) :
     toString D (.buffer [b]) = [replacement_char] := by
   have hdecode : decodes [b] (toString D (.buffer [b])) := by
