@@ -39,6 +39,32 @@ theorem feed_cons (D : UTF8_Streaming_Decoder) (buffer : ByteArray) (rest : List
     cases (rest.mapM D.feed_buffer).run next
     rfl
 
+/-- Feeding appended buffers resumes from the state left by the first list. -/
+theorem feed_append (D : UTF8_Streaming_Decoder)
+    (buffers rest : List ByteArray) (s : D.State) :
+    (feed D (buffers ++ rest)).run s =
+      let (text, next) := (feed D buffers).run s
+      let (more, finalState) := (feed D rest).run next
+      (text ++ more, finalState) := by
+  induction buffers generalizing s with
+  | nil =>
+    change (feed D rest).run s =
+      (let (more, finalState) := (feed D rest).run s
+       ("" ++ more, finalState))
+    cases (feed D rest).run s
+    simp only [String.empty_append]
+  | cons buffer buffers ih =>
+    rw [List.cons_append, feed_cons, feed_cons]
+    cases D.decode_buffer s buffer with
+    | mk text next =>
+      dsimp only
+      rw [ih]
+      cases (feed D buffers).run next with
+      | mk more state =>
+        dsimp only
+        cases (feed D rest).run state
+        simp only [String.append_assoc]
+
 /-! # Arithmetic facts about the specified byte shapes -/
 
 /-- The value of eight Boolean bits, listed most significant first. -/
@@ -770,6 +796,30 @@ theorem decodes_examples_proved : decodes_examples := by
   · exact ⟨[128, 128], example_overlong_three, ⟨[128], example_two_continuations, ⟨[], example_continuation, rfl⟩⟩⟩
   · exact ⟨[160, 128], example_surrogate, ⟨[128], example_surrogate_tail, ⟨[], example_continuation, rfl⟩⟩⟩
   · exact ⟨[144, 128, 128], example_above_unicode, ⟨[128, 128], example_above_unicode_tail, ⟨[128], example_two_continuations, ⟨[], example_continuation, rfl⟩⟩⟩⟩
+
+theorem utf8_decodes_implies_buffer_safe_proved :
+    utf8_decodes_implies_buffer_safe := by
+  intro D correct buffers rest full hFull
+  let bytes := concat_buffer_bytes buffers ++ rest
+  let tail := [rest.toByteArray]
+  have partition : bytes.toByteArray.toList = concat_buffer_bytes (buffers ++ tail) := by
+    rw [Utf8SpecCheck.toByteArray_toList]
+    simp [bytes, tail, concat_buffer_bytes, Utf8SpecCheck.toByteArray_toList]
+  have hRun := correct bytes.toByteArray (buffers ++ tail) partition
+  rw [Utf8SpecCheck.toByteArray_toList] at hRun
+  have output : run_decoder D (buffers ++ tail) = full :=
+    String.toList_injective ((exactly_one_decoding_proved bytes).unique hRun hFull)
+  rw [← output]
+  change ∃ more : String, ((feed D buffers).run D.start_state).1 ++ more =
+    (let (text, state) := (feed D (buffers ++ tail)).run D.start_state
+     text ++ D.decode_done state)
+  rw [Utf8SpecCheck.feed_append]
+  cases (feed D buffers).run D.start_state with
+  | mk text next =>
+    dsimp only
+    cases (feed D tail).run next with
+    | mk more finalState =>
+      exact ⟨more ++ D.decode_done finalState, String.append_assoc.symm⟩
 
 theorem utf8_decode_buffer_prompt_with_delay_zero_proved :
     utf8_decode_buffer_prompt_with_delay_zero := by

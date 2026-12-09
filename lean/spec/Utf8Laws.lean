@@ -742,6 +742,13 @@ def utf8_decode_buffer_safe (D : UTF8_Streaming_Decoder) : Prop :=
     decodes_utf8 (concat_buffer_bytes buffers ++ rest) full →
     is_text_prefix (decoded_so_far D buffers) full
 
+/-- *_LAW_*: Any decoder that satisfies {name}`utf8_decodes` will also
+satisfy {name}`utf8_decode_buffer_safe`. -/
+
+def utf8_decodes_implies_buffer_safe : Prop :=
+  ∀ D : UTF8_Streaming_Decoder,
+    utf8_decodes D → utf8_decode_buffer_safe D
+
 /-!
 # Promptness
 
@@ -866,7 +873,6 @@ actually is always this prompt.
 
 def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_decodes D ∧
-  utf8_decode_buffer_safe D ∧
   utf8_decode_buffer_prompt_for_next_valid_sequence D ∧
   utf8_decode_buffer_prompt_with_delay D 3
 
@@ -876,5 +882,4 @@ def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
 
 def UTF8_Streaming_Decoder.Correct (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_decodes D ∧
-  utf8_decode_buffer_safe D ∧
   utf8_decodes_strictly_promptly D
