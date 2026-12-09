@@ -61,7 +61,7 @@ output, including delaying every write until after close is requested.
 - **At the close request.** All input has been delivered, and the
   concatenated writes submitted so far satisfy `prefix_lines` for the
   whole decoded input. For any finite input bytes and raw buffer
-  partition, `node_characterization` connects that input to ordered
+  partition, `node_v26_utf8_streaming_decoder` connects that input to ordered
   `decode_buffer` emissions and `decode_done`. Allow deliveries to
   split or coalesce those emissions at scalar boundaries, and allow
   empty deliveries. Keep the proof that encoding the writes in order

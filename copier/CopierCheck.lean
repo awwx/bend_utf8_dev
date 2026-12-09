@@ -196,7 +196,8 @@ theorem executions_exist (D : UTF8_Streaming_Decoder) (p : Program) (bs : List B
 
 /-- Every valid partition and every successful fair execution eventually finishes
 with exactly the input bytes. The decoding guarantee at EOF suffices. -/
-theorem good_copy {D : UTF8_Streaming_Decoder} (hnode : node_characterization D)
+theorem good_copy {D : UTF8_Streaming_Decoder}
+    (hnode : node_v26_utf8_streaming_decoder D)
     {bytes : Bytes} (hv : Valid bytes) {bs : List Bytes}
     (hp : Partition bytes bs) (e : Execution (initial D good bs)) :
     ∃ i, (e.state i).done = true ∧ (e.state i).output = bytes := by
@@ -252,7 +253,8 @@ private theorem singleton_toString {D : UTF8_Streaming_Decoder}
   exact (exactly_one_decoding_proved [b]).unique hdecode (decode_non_ascii_singleton b hb)
 
 /-- The split of C2 A9 exposes two independently finalized invalid buffers. -/
-theorem bad_counterexample {D : UTF8_Streaming_Decoder} (hnode : node_characterization D) :
+theorem bad_counterexample {D : UTF8_Streaming_Decoder}
+    (hnode : node_v26_utf8_streaming_decoder D) :
     Valid witnessBytes ∧ Partition witnessBytes witnessBuffers ∧
     toString D (.buffer [0xC2]) = [replacement_char] ∧
     toString D (.buffer [0xA9]) = [replacement_char] ∧

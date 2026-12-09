@@ -24,7 +24,7 @@ bundled external checkers.
 
 ## Foundation
 
-Both results apply to any decoder satisfying `node_characterization`
+Both results apply to any decoder satisfying `node_v26_utf8_streaming_decoder`
 in [`Utf8Laws.lean`](../lean/spec/Utf8Laws.lean). The only clause needed
 is `utf8_streaming_decoder_decodes_correctly`, which specifies the complete
 text after finalization.

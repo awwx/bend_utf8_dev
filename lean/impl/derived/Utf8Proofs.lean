@@ -33,7 +33,7 @@ SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
 STREAMING
   utf8_decodes_decoder
   utf8_decode_buffer_prompt_decoder
-  decoder_correct : UTF8_Streaming_Decoder.Correct decoder
+  decoder_correct : perfect_utf8_streaming_decoder decoder
 
 SUPPORTING LEMMAS
   table:   encodes_iff (encodes seq cp <-> isVS seq ∧ cp = cpOf seq),
@@ -498,7 +498,7 @@ theorem utf8_decode_buffer_prompt_decoder :
     simp at h
     exact hc h.1
 
-theorem decoder_correct : UTF8_Streaming_Decoder.Correct decoder :=
+theorem decoder_correct : perfect_utf8_streaming_decoder decoder :=
   ⟨utf8_decodes_decoder, utf8_decode_buffer_prompt_decoder⟩
 
 

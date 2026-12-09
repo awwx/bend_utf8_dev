@@ -18,7 +18,8 @@ theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by sorry
 
 /-- Once the run has requested close, all input was delivered and the ordered
     submissions through that request are the required output. -/
-theorem correct_at_close (D : UTF8_Streaming_Decoder) (node : node_characterization D)
+theorem correct_at_close (D : UTF8_Streaming_Decoder)
+    (node : node_v26_utf8_streaming_decoder D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
@@ -34,7 +35,8 @@ theorem correct_at_close (D : UTF8_Streaming_Decoder) (node : node_characterizat
         encodes_text (String.join writes).toList (writes.map encodeText).flatten := by sorry
 
 /-- At exit the output has closed and all submitted writes have completed in order. -/
-theorem correct_at_exit (D : UTF8_Streaming_Decoder) (node : node_characterization D)
+theorem correct_at_exit (D : UTF8_Streaming_Decoder)
+    (node : node_v26_utf8_streaming_decoder D)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start_state buffers))

@@ -50,7 +50,7 @@ proofs against the challenge.
   specification determines exactly one output for every input string.
 - `correct_at_close` establishes that the ordered submissions through
   the close request encode the required output. It covers every finite
-  byte input, including malformed UTF-8, under `node_characterization`
+  byte input, including malformed UTF-8, under `node_v26_utf8_streaming_decoder`
   and the ordered delivery contract.
 - `correct_at_exit` establishes that a run with no outstanding work
   has closed the output and completed the required writes in order.

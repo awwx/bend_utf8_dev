@@ -75,7 +75,7 @@ find or write specifications for the language features and APIs used by
 the modeled programs, and assume those specifications correctly describe
 their behavior within this scenario.
 
-We assume Node's UTF-8 stream decoder satisfies `node_characterization`
+We assume Node's UTF-8 stream decoder satisfies `node_v26_utf8_streaming_decoder`
 in [Utf8Laws.lean](../lean/spec/Utf8Laws.lean), and that a buffer's
 `toString('utf8')` gives the result of decoding that buffer as a
 complete input. The copying results depend on the completed decoding

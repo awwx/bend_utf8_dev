@@ -867,7 +867,7 @@ def utf8_streaming_decoder_prompt_for_next_valid_sequence
 
 /-- A perfect decoder: correct and strictly prompt. -/
 
-def UTF8_Streaming_Decoder.Correct (D : UTF8_Streaming_Decoder) : Prop :=
+def perfect_utf8_streaming_decoder (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_streaming_decoder_decodes_correctly D ∧
   utf8_streaming_decoder_strictly_prompt D
 
@@ -888,7 +888,7 @@ that we think Node is at least this prompt, not a proof that Node
 actually is always this prompt.
 -/
 
-def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
+def node_v26_utf8_streaming_decoder (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_streaming_decoder_decodes_correctly D ∧
   utf8_streaming_decoder_prompt_for_next_valid_sequence D ∧
   utf8_streaming_decoder_prompt_with_delay D 3

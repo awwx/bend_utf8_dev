@@ -10,7 +10,8 @@ theorem valid_roundtrip {bytes : Bytes} {text : Text}
 theorem textEvents_scalar (D : UTF8_Streaming_Decoder) (bs : List Bytes) (s : D.State) :
     ∀ t ∈ textEvents D bs s, ∀ c ∈ t, is_unicode_scalar c.val = true := by sorry
 
-theorem good_copy {D : UTF8_Streaming_Decoder} (hnode : node_characterization D)
+theorem good_copy {D : UTF8_Streaming_Decoder}
+    (hnode : node_v26_utf8_streaming_decoder D)
     {bytes : Bytes} (hv : Valid bytes) {bs : List Bytes}
     (hp : Partition bytes bs) (e : Execution (initial D good bs)) :
     ∃ i, (e.state i).done = true ∧ (e.state i).output = bytes := by sorry
@@ -18,7 +19,8 @@ theorem good_copy {D : UTF8_Streaming_Decoder} (hnode : node_characterization D)
 theorem executions_exist (D : UTF8_Streaming_Decoder) (p : Program) (bs : List Bytes) :
     Nonempty (Execution (initial D p bs)) := by sorry
 
-theorem bad_counterexample {D : UTF8_Streaming_Decoder} (hnode : node_characterization D) :
+theorem bad_counterexample {D : UTF8_Streaming_Decoder}
+    (hnode : node_v26_utf8_streaming_decoder D) :
     Valid witnessBytes ∧ Partition witnessBytes witnessBuffers ∧
     toString D (.buffer [0xC2]) = [replacement_char] ∧
     toString D (.buffer [0xA9]) = [replacement_char] ∧

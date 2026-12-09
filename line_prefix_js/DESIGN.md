@@ -147,7 +147,7 @@ arbitrary finite chunks.
    partition, then append `decode_done`. Show that joining these
    emissions agrees with `run_decoder D buffers`, and use the
    `utf8_streaming_decoder_decodes_correctly` conjunct of
-   `node_characterization` to obtain `decodes_utf8 bytes text`.
+   `node_v26_utf8_streaming_decoder` to obtain `decodes_utf8 bytes text`.
    Use the uniqueness from `exactly_one_decoding_proved` to identify the
    input text with any text satisfying the independent decoding law.
    The delivery contract preserves that concatenation and complete scalar
