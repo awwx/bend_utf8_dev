@@ -860,7 +860,19 @@ def utf8_streaming_decoder_prompt_for_next_valid_sequence
     ¬ begins_with_valid_sequence remaining
 
 /-!
-## Characterizing Node's promptness
+# Characterizing UTF-8 Streaming Decoders
+
+## Perfect decoding
+-/
+
+/-- A perfect decoder: correct and strictly prompt. -/
+
+def UTF8_Streaming_Decoder.Correct (D : UTF8_Streaming_Decoder) : Prop :=
+  utf8_streaming_decoder_decodes_correctly D ∧
+  utf8_streaming_decoder_strictly_prompt D
+
+/-!
+## Node UTF-8 Streaming Decoder
 
 From inspection, it looks like Node v26.13.1 promptly emits a
 character from a valid sequence once all preceding characters have
@@ -880,11 +892,3 @@ def node_characterization (D : UTF8_Streaming_Decoder) : Prop :=
   utf8_streaming_decoder_decodes_correctly D ∧
   utf8_streaming_decoder_prompt_for_next_valid_sequence D ∧
   utf8_streaming_decoder_prompt_with_delay D 3
-
-/-!
-## Correct and strictly prompt
--/
-
-def UTF8_Streaming_Decoder.Correct (D : UTF8_Streaming_Decoder) : Prop :=
-  utf8_streaming_decoder_decodes_correctly D ∧
-  utf8_streaming_decoder_strictly_prompt D
