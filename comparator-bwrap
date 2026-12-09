@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+
+repo_dir=$(cd -- "${BASH_SOURCE[0]%/*}" && pwd -P)
+packages_dir="$repo_dir/.lean-packages/v4.35.0"
+
+if [[ ! -d "$packages_dir" ]]; then
+  printf 'Shared Lean packages are missing. Run lake build in %s first.\n' "$PWD" >&2
+  exit 1
+fi
+
+# Lake masks /home before mounting the project. Expose the shared dependencies
+# after those mounts so the comparator can use them inside its sandbox.
+options=()
+while [[ $# -gt 0 && $1 != -- ]]; do
+  options+=("$1")
+  shift
+done
+exec bwrap "${options[@]}" --ro-bind "$packages_dir" "$packages_dir" "$@"

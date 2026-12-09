@@ -11,4 +11,5 @@ if [[ $(id -u) == 0 ]]; then
 fi
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 source ./refresh-spec
+export COMPARATOR_BWRAP="${COMPARATOR_BWRAP:-$PWD/../comparator-bwrap}"
 exec elan run "$(cat lean-toolchain)" lake comparator "$@"

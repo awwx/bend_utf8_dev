@@ -1,6 +1,7 @@
 name = "copier"
 version = "0.1.0"
 defaultTargets = ["Copier"]
+packagesDir = "../.lean-packages/v4.35.0"
 
 [[lean_lib]]
 name = "Utf8Spec"

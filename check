@@ -3,6 +3,10 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
+# Build the shared Lean dependencies before the comparators mount them read-only.
+printf 'Building Lean specification and shared dependencies\n'
+./lean/spec/build
+
 status=0
 for checker in \
   ./lean/spec/check \
