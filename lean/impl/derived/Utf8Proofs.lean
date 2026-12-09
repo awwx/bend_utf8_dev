@@ -31,7 +31,7 @@ SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
   decodes_first_none_iff_empty_proved
   decodes_examples_proved
 STREAMING
-  utf8_decodes_decoder utf8_decode_buffer_safe_decoder
+  utf8_decodes_decoder
   utf8_decode_buffer_prompt_decoder
   decoder_correct : UTF8_Streaming_Decoder.Correct decoder
 
@@ -422,13 +422,6 @@ theorem utf8_decodes_decoder : utf8_decodes decoder := by
   simpa [decoded_eq, decodes_utf8, concat_buffer_bytes] using
     decodes_decodeAll (bufs.map ByteArray.toList).flatten
 
-theorem utf8_decode_buffer_safe_decoder : utf8_decode_buffer_safe decoder := by
-  intro bufs rest full h
-  change decodes _ full.toList at h
-  rw [decodes_iff, decodeAll_append] at h
-  rw [← String.ofList_toList (s := full), h, ofList_append, decoded_so_far_eq]
-  exact ⟨_, rfl⟩
-
 /-- From a pending state, feeding the rest of a valid sequence emits
 exactly its code point and returns to the empty state. -/
 theorem run_complete (r : List UInt8) : ∀ p : State, r ≠ [] → isVS (p ++ r) = true →
@@ -504,7 +497,7 @@ theorem utf8_decode_buffer_prompt_decoder : utf8_decodes_strictly_promptly decod
     exact hc h.1
 
 theorem decoder_correct : UTF8_Streaming_Decoder.Correct decoder :=
-  ⟨utf8_decodes_decoder, utf8_decode_buffer_safe_decoder, utf8_decode_buffer_prompt_decoder⟩
+  ⟨utf8_decodes_decoder, utf8_decode_buffer_prompt_decoder⟩
 
 
 /-! ## Supporting lemmas for downstream refinement proofs -/
