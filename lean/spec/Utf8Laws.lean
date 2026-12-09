@@ -800,20 +800,23 @@ Note that this doesn't require that delivery be delayed!  It simply
 states that there is a _maximum_ delay.
 -/
 
-def utf8_decode_buffer_prompt_with_delay (D : UTF8_Streaming_Decoder) (delay : Nat) : Prop :=
+def utf8_decode_buffer_prompt_with_delay
+    (D : UTF8_Streaming_Decoder) (delay : Nat) : Prop :=
   ∀ buffers : List ByteArray,
     let bytes := concat_buffer_bytes buffers
     let earlier := bytes.take (bytes.length - delay)
     ¬ (∃ c : Char,
       ∀ rest : List UInt8,
-        next_char_to_be_decoded_is earlier rest (decoded_so_far D buffers) c)
+        next_char_to_be_decoded_is
+          earlier rest (decoded_so_far D buffers) c)
 
 /-- *_LAW_*: Promptness with a delay of zero is equivalent to strict
 promptness. -/
 
 def utf8_decode_buffer_prompt_with_delay_zero : Prop :=
   ∀ D : UTF8_Streaming_Decoder,
-    utf8_decodes_strictly_promptly D ↔ utf8_decode_buffer_prompt_with_delay D 0
+    utf8_decodes_strictly_promptly D ↔
+    utf8_decode_buffer_prompt_with_delay D 0
 
 /-!
 ## Promptness for the next valid sequence
