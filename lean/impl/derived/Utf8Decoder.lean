@@ -29,7 +29,7 @@ def secondOk (b1 b2 : UInt8) : Bool :=
   else if b1 = 0xF4 then 0x80 ≤ b2 && b2 ≤ 0x8F
   else 0x80 ≤ b2 && b2 ≤ 0xBF
 
-/-- Whole valid sequence (equivalent to the spec's `valid_sequence`,
+/-- Whole valid sequence (equivalent to the spec's `is_valid_sequence`,
 see `isVS_iff`). -/
 def isVS : List UInt8 → Bool
   | [b1] => isLead1 b1

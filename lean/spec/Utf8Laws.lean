@@ -250,7 +250,7 @@ Unicode scalar.
 
 /-- True when {name}`seq` is the encoding of some valid scalar. -/
 
-def valid_sequence (seq : List UInt8) : Prop :=
+def is_valid_sequence (seq : List UInt8) : Prop :=
   ∃ scalar : UInt32, encodes seq scalar
 
 /-!
@@ -305,7 +305,7 @@ def is_incomplete_sequence (seq : List UInt8) : Prop :=
   seq ≠ [] ∧
   ∃ rest : List UInt8,
     rest ≠ [] ∧
-    valid_sequence (seq ++ rest)
+    is_valid_sequence (seq ++ rest)
 
 /-- *_LAW_*: If appending bytes to a nonempty sequence gives an
 incomplete sequence, the original sequence was already incomplete. -/
@@ -414,13 +414,13 @@ def exactly_one_maximal_subpart : Prop :=
 
 def maximal_subpart_example : Prop :=
   -- `F0 9F 98 80` is a valid sequence.
-  valid_sequence [0xF0, 0x9F, 0x98, 0x80] ∧
+  is_valid_sequence [0xF0, 0x9F, 0x98, 0x80] ∧
 
   -- Therefore `F0 9F 98` is an incomplete sequence.
   is_incomplete_sequence [0xF0, 0x9F, 0x98] ∧
 
   -- `F0 9F 98 41` is an invalid sequence.
-  ¬ valid_sequence [0xF0, 0x9F, 0x98, 0x41] ∧
+  ¬ is_valid_sequence [0xF0, 0x9F, 0x98, 0x41] ∧
 
   -- This makes `F0 9F 98` the maximal subpart.
   maximal_subpart [0xF0, 0x9F, 0x98] [0xF0, 0x9F, 0x98, 0x41]

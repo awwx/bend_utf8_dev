@@ -590,7 +590,7 @@ macro "exclude_encoding" he:ident : tactic => `(tactic| (
 
 
 theorem maximal_subpart_example_proved : maximal_subpart_example := by
-  have hvalid : valid_sequence [0xF0, 0x9F, 0x98, 0x80] :=
+  have hvalid : is_valid_sequence [0xF0, 0x9F, 0x98, 0x80] :=
     ⟨0x1F600, by decide, by decide⟩
   have hincomplete : is_incomplete_sequence [0xF0, 0x9F, 0x98] :=
     ⟨by simp, [0x80], by simp, hvalid⟩
@@ -598,7 +598,7 @@ theorem maximal_subpart_example_proved : maximal_subpart_example := by
     rintro ⟨cp, rest, seq, he, hseq⟩
     exclude_encoding he
   have hnoCompletion (rest : List UInt8) :
-      ¬ valid_sequence ([0xF0, 0x9F, 0x98, 0x41] ++ rest) := by
+      ¬ is_valid_sequence ([0xF0, 0x9F, 0x98, 0x41] ++ rest) := by
     rintro ⟨cp, he⟩
     exclude_encoding he
   refine ⟨hvalid, hincomplete, hnoCompletion [], Or.inr ?_⟩
