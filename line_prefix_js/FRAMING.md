@@ -57,7 +57,7 @@ Apply `decode_buffer` to the raw buffers in order, threading its state,
 and include the text returned by `decode_done` at end of input. Derive
 that the concatenated decoder emissions satisfy the independent
 `decodes` relation for the input bytes. The
-`utf8_streaming_decoder_decodes_correctly` clause of `node_v26_utf8_streaming_decoder`
+`UTF8_Streaming_Decoder.correct` clause of `node_v26_utf8_streaming_decoder`
 gives this property for arbitrary bytes. This characterization expresses
 our understanding of Node's decoder, including
 the replacement of each maximal subpart of an ill-formed sequence with

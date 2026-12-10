@@ -33,7 +33,7 @@ SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
 STREAMING
   utf8_decodes_decoder
   utf8_decode_buffer_prompt_decoder
-  decoder_correct : perfect_utf8_streaming_decoder decoder
+  decoder_correct : decoder.perfect
 
 SUPPORTING LEMMAS
   table:   encodes_iff (encodes seq cp <-> isVS seq ∧ cp = cpOf seq),
@@ -417,7 +417,7 @@ theorem decodeAll_append (xs ys : List UInt8) :
   simp [decodeAll, run_append, List.append_assoc]
 
 theorem utf8_decodes_decoder :
-    utf8_streaming_decoder_decodes_correctly decoder := by
+    decoder.correct := by
   intro input bufs partition
   rw [partition]
   simpa [decoded_eq, decodes_utf8, concat_buffer_bytes] using
@@ -453,7 +453,7 @@ theorem not_prefix_longer (o : List Char) (c : Char) : ¬ ∃ more : List Char, 
   simp at this
 
 theorem utf8_decode_buffer_prompt_decoder :
-    utf8_streaming_decoder_strictly_prompt decoder := by
+    decoder.strictly_prompt := by
   intro bufs agreed
   obtain ⟨c, agreed⟩ := agreed
   suffices ∃ rest : List UInt8,
@@ -498,7 +498,7 @@ theorem utf8_decode_buffer_prompt_decoder :
     simp at h
     exact hc h.1
 
-theorem decoder_correct : perfect_utf8_streaming_decoder decoder :=
+theorem decoder_correct : decoder.perfect :=
   ⟨utf8_decodes_decoder, utf8_decode_buffer_prompt_decoder⟩
 
 

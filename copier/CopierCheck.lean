@@ -233,7 +233,7 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
       change cp.toNat % 256 = b.toNat at hbyte
       omega
     all_goals simp at hbytes
-  have hmax : maximal_subpart [b] [b] := by
+  have hmax : is_maximal_subpart [b] [b] := by
     by_cases hv : is_incomplete_sequence [b]
     · refine Or.inr ⟨hnone, ⟨[], rfl⟩, hv, ?_⟩
       intro c extra
@@ -244,7 +244,7 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
   exact ⟨[], decodes_first_some_iff.mpr (Or.inr ⟨[b], [], hmax, rfl, rfl⟩), rfl⟩
 
 private theorem singleton_toString {D : UTF8_Streaming_Decoder}
-    (h : utf8_streaming_decoder_decodes_correctly D)
+    (h : D.correct)
     (b : UInt8) (hb : 128 ≤ b.toNat) :
     toString D (.buffer [b]) = [replacement_char] := by
   have hdecode : decodes [b] (toString D (.buffer [b])) := by

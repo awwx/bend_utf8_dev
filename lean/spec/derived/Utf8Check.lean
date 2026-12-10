@@ -261,20 +261,20 @@ theorem not_incomplete_sequence_extended_proved : not_incomplete_sequence_extend
   exact fun he => hrest (List.append_eq_nil_iff.mp he).2
 
 private theorem maximal_subpart_is_prefix {b1 : UInt8} {more s : List UInt8}
-    (h : maximal_subpart s (b1 :: more)) : is_prefix s (b1 :: more) := by
+    (h : is_maximal_subpart s (b1 :: more)) : is_prefix s (b1 :: more) := by
   rcases h with ⟨_, _, rfl⟩ | ⟨_, hp, _, _⟩
   · exact ⟨more, rfl⟩
   · exact hp
 
 private theorem maximal_subpart_excludes_valid_sequence
-    {b1 : UInt8} {more s : List UInt8} (h : maximal_subpart s (b1 :: more)) :
+    {b1 : UInt8} {more s : List UInt8} (h : is_maximal_subpart s (b1 :: more)) :
     ¬ begins_with_valid_sequence (b1 :: more) := by
   rcases h with h | h
   · exact h.1
   · exact h.1
 
 private theorem maximal_subpart_nonempty {b1 : UInt8} {more s : List UInt8}
-    (h : maximal_subpart s (b1 :: more)) : s ≠ [] := by
+    (h : is_maximal_subpart s (b1 :: more)) : s ≠ [] := by
   intro hs
   subst s
   rcases h with ⟨_, _, h⟩ | ⟨_, _, h, _⟩
@@ -282,8 +282,8 @@ private theorem maximal_subpart_nonempty {b1 : UInt8} {more s : List UInt8}
   · exact h.1 rfl
 
 theorem maximal_subpart_lt (b1 : UInt8) (more s : List UInt8) (x : UInt8) (e : List UInt8)
-    (h1 : maximal_subpart s (b1 :: more))
-    (h2 : maximal_subpart (s ++ x :: e) (b1 :: more)) : False := by
+    (h1 : is_maximal_subpart s (b1 :: more))
+    (h2 : is_maximal_subpart (s ++ x :: e) (b1 :: more)) : False := by
   rcases h2 with ⟨_, _, he⟩ | ⟨_, hp, hv, _⟩
   · have hlen := congrArg List.length he
     have hpos := List.length_pos_iff.mpr (maximal_subpart_nonempty h1)
@@ -294,8 +294,8 @@ theorem maximal_subpart_lt (b1 : UInt8) (more s : List UInt8) (x : UInt8) (e : L
     · exact hmax x e hp hv
 
 private theorem maximal_subparts_eq {b1 : UInt8} {more s1 s2 : List UInt8}
-    (h1 : maximal_subpart s1 (b1 :: more))
-    (h2 : maximal_subpart s2 (b1 :: more)) : s1 = s2 := by
+    (h1 : is_maximal_subpart s1 (b1 :: more))
+    (h2 : is_maximal_subpart s2 (b1 :: more)) : s1 = s2 := by
   obtain ⟨t1, ht1⟩ := maximal_subpart_is_prefix h1
   obtain ⟨t2, ht2⟩ := maximal_subpart_is_prefix h2
   rcases List.append_eq_append_iff.mp (ht1.trans ht2.symm) with ⟨a, hs, _⟩ | ⟨c, hs, _⟩
@@ -346,7 +346,7 @@ theorem exactly_one_maximal_subpart_proved :
   classical
   intro buffer ⟨h_nonempty, hn⟩
   obtain ⟨b, more, rfl⟩ := List.exists_cons_of_ne_nil h_nonempty
-  suffices ∃ s, maximal_subpart s (b :: more) by
+  suffices ∃ s, is_maximal_subpart s (b :: more) by
     obtain ⟨s, hs⟩ := this
     exact ExistsUnique.intro s hs (fun _ h => maximal_subparts_eq h hs)
   by_cases hb : is_incomplete_sequence [b]
@@ -619,7 +619,7 @@ private theorem scalar_certificate (cp : Char) (seq rest : List UInt8)
 
 private theorem replacement_certificate (b : UInt8) (more s rest : List UInt8)
     (heq : s ++ rest = b :: more)
-    (hs : (¬ begins_with_valid_sequence (b :: more)) → maximal_subpart s (b :: more))
+    (hs : (¬ begins_with_valid_sequence (b :: more)) → is_maximal_subpart s (b :: more))
     (hn : ¬ begins_with_valid_sequence (b :: more)) :
     decodes_first (b :: more) (some (replacement_char, rest)) :=
   decodes_first_some_iff.mpr (Or.inr ⟨s, rest, hs hn, heq, rfl⟩)
@@ -847,8 +847,8 @@ theorem utf8_streaming_decoder_decodes_correctly_implies_buffer_safe_proved :
 theorem utf8_streaming_decoder_prompt_with_delay_zero_proved :
     utf8_streaming_decoder_prompt_with_delay_zero := by
   simp only [utf8_streaming_decoder_prompt_with_delay_zero,
-    utf8_streaming_decoder_strictly_prompt,
-    utf8_streaming_decoder_prompt_with_delay, Nat.sub_zero, List.take_length,
+    UTF8_Streaming_Decoder.strictly_prompt,
+    UTF8_Streaming_Decoder.prompt_with_delay, Nat.sub_zero, List.take_length,
     iff_self, implies_true]
 
 end Utf8Pure

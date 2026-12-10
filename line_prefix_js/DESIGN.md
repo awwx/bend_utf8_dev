@@ -146,7 +146,7 @@ arbitrary finite chunks.
 3. **Decoded input.** Replay `decode_buffer` over an arbitrary ordered
    partition, then append `decode_done`. Show that joining these
    emissions agrees with `run_decoder D buffers`, and use the
-   `utf8_streaming_decoder_decodes_correctly` conjunct of
+   `UTF8_Streaming_Decoder.correct` conjunct of
    `node_v26_utf8_streaming_decoder` to obtain `decodes_utf8 bytes text`.
    Use the uniqueness from `exactly_one_decoding_proved` to identify the
    input text with any text satisfying the independent decoding law.

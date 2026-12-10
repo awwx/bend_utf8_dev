@@ -8,6 +8,6 @@ namespace Utf8Pure
 
 def decoder : UTF8_Streaming_Decoder := by sorry
 
-theorem decoder_correct : perfect_utf8_streaming_decoder decoder := by sorry
+theorem decoder_correct : decoder.perfect := by sorry
 
 end Utf8Pure

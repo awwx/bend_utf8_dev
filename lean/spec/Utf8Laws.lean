@@ -365,7 +365,7 @@ This means that the result of our example is {lit}`U+FFFD` followed by
 doesn't begin with a valid sequence, and its first byte cannot start
 a multi-byte sequence. The maximal subpart is the first byte alone. -/
 
-def maximal_subpart_single_byte (subpart buffer : List UInt8) : Prop :=
+def is_single_byte_maximal_subpart (subpart buffer : List UInt8) : Prop :=
   match buffer with
   | [] => False
   | b1 :: _ =>
@@ -377,7 +377,7 @@ def maximal_subpart_single_byte (subpart buffer : List UInt8) : Prop :=
 with a valid sequence. We take the longest incomplete sequence at
 the front of the buffer as the maximal subpart. -/
 
-def maximal_subpart_incomplete_sequence (subpart buffer : List UInt8) :
+def is_incomplete_sequence_maximal_subpart (subpart buffer : List UInt8) :
     Prop :=
   ¬ begins_with_valid_sequence buffer ∧
   is_prefix subpart buffer ∧
@@ -391,9 +391,9 @@ def maximal_subpart_incomplete_sequence (subpart buffer : List UInt8) :
 /-- The maximal subpart at the front of a non-empty buffer that does
 not begin with a valid sequence. -/
 
-def maximal_subpart (subpart buffer : List UInt8) : Prop :=
-  maximal_subpart_single_byte subpart buffer ∨
-  maximal_subpart_incomplete_sequence subpart buffer
+def is_maximal_subpart (subpart buffer : List UInt8) : Prop :=
+  is_single_byte_maximal_subpart subpart buffer ∨
+  is_incomplete_sequence_maximal_subpart subpart buffer
 
 /-!
 Now we'll check our definition of "maximal subpart".
@@ -408,7 +408,7 @@ sequence, there is exactly one maximal subpart. -/
 def exactly_one_maximal_subpart : Prop :=
   ∀ (buffer : List UInt8),
     (buffer ≠ [] ∧ ¬ begins_with_valid_sequence buffer) →
-    ∃! subpart : List UInt8, maximal_subpart subpart buffer
+    ∃! subpart : List UInt8, is_maximal_subpart subpart buffer
 
 /-- *_LAW_*: Example. -/
 
@@ -423,7 +423,7 @@ def maximal_subpart_example : Prop :=
   ¬ is_valid_sequence [0xF0, 0x9F, 0x98, 0x41] ∧
 
   -- This makes `F0 9F 98` the maximal subpart.
-  maximal_subpart [0xF0, 0x9F, 0x98] [0xF0, 0x9F, 0x98, 0x41]
+  is_maximal_subpart [0xF0, 0x9F, 0x98] [0xF0, 0x9F, 0x98, 0x41]
 
 /-!
 # Decoding the first character of a complete buffer
@@ -454,7 +454,7 @@ sequence. -/
 def decodes_first_replaced (buffer : List UInt8)
     (output : Char × List UInt8) : Prop :=
   ∃ subpart : List UInt8, ∃ rest : List UInt8,
-    maximal_subpart subpart buffer ∧
+    is_maximal_subpart subpart buffer ∧
     subpart ++ rest = buffer ∧
     output = (replacement_char, rest)
 
@@ -733,7 +733,7 @@ def concat_buffer_bytes (buffers : List ByteArray) : List UInt8 :=
 /-- For every input and every partition of that input into buffers,
 running the decoder on those buffers gives the decoding of the input. -/
 
-def utf8_streaming_decoder_decodes_correctly
+def UTF8_Streaming_Decoder.correct
     (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (input : ByteArray) (buffers : List ByteArray),
     input.toList = concat_buffer_bytes buffers →
@@ -749,20 +749,20 @@ the prefix of decoding the complete input, regardless of whatever
 bytes might follow the buffers processed so far.  That is, later bytes
 cannot change any text already returned. -/
 
-def utf8_streaming_decoder_buffer_safe
+def UTF8_Streaming_Decoder.buffer_safe
     (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (rest : List UInt8) (full : String),
     decodes_utf8 (concat_buffer_bytes buffers ++ rest) full →
     is_text_prefix (decoded_so_far D buffers) full
 
 /-- *_LAW_*: Any decoder that satisfies
-{name}`utf8_streaming_decoder_decodes_correctly` will also satisfy
-{name}`utf8_streaming_decoder_buffer_safe`. -/
+{name}`UTF8_Streaming_Decoder.correct` will also satisfy
+{name}`UTF8_Streaming_Decoder.buffer_safe`. -/
 
 def utf8_streaming_decoder_decodes_correctly_implies_buffer_safe : Prop :=
   ∀ D : UTF8_Streaming_Decoder,
-    utf8_streaming_decoder_decodes_correctly D →
-    utf8_streaming_decoder_buffer_safe D
+    D.correct →
+    D.buffer_safe
 
 /-!
 # Promptness
@@ -804,7 +804,7 @@ def next_char_to_be_decoded_is (bytes rest : List UInt8)
   ∀ (full : { text : String // decodes_utf8 (bytes ++ rest) text }),
     is_text_prefix (returned ++ String.singleton c) full.val
 
-def utf8_streaming_decoder_strictly_prompt
+def UTF8_Streaming_Decoder.strictly_prompt
     (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ buffers : List ByteArray,
     ¬ (∃ c : Char,
@@ -823,7 +823,7 @@ Note that this doesn't require that delivery be delayed!  It simply
 states that there is a _maximum_ delay.
 -/
 
-def utf8_streaming_decoder_prompt_with_delay
+def UTF8_Streaming_Decoder.prompt_with_delay
     (D : UTF8_Streaming_Decoder) (delay : Nat) : Prop :=
   ∀ buffers : List ByteArray,
     let bytes := concat_buffer_bytes buffers
@@ -838,8 +838,8 @@ promptness. -/
 
 def utf8_streaming_decoder_prompt_with_delay_zero : Prop :=
   ∀ D : UTF8_Streaming_Decoder,
-    utf8_streaming_decoder_strictly_prompt D ↔
-    utf8_streaming_decoder_prompt_with_delay D 0
+    D.strictly_prompt ↔
+    D.prompt_with_delay 0
 
 /-!
 ## Promptness for the next valid sequence
@@ -863,7 +863,7 @@ replacement and 'A' together. Once it returns the replacement, it
 must also return 'A'.
 -/
 
-def utf8_streaming_decoder_prompt_for_next_valid_sequence
+def UTF8_Streaming_Decoder.prompt_for_next_valid_sequence
     (D : UTF8_Streaming_Decoder) : Prop :=
   ∀ (buffers : List ByteArray) (remaining : List UInt8),
     decodes_string_prefix (concat_buffer_bytes buffers)
@@ -878,9 +878,9 @@ def utf8_streaming_decoder_prompt_for_next_valid_sequence
 
 /-- A perfect decoder: correct and strictly prompt. -/
 
-def perfect_utf8_streaming_decoder (D : UTF8_Streaming_Decoder) : Prop :=
-  utf8_streaming_decoder_decodes_correctly D ∧
-  utf8_streaming_decoder_strictly_prompt D
+def UTF8_Streaming_Decoder.perfect (D : UTF8_Streaming_Decoder) : Prop :=
+  D.correct ∧
+  D.strictly_prompt
 
 /-!
 ## Node UTF-8 Streaming Decoder
@@ -900,6 +900,6 @@ actually is always this prompt.
 -/
 
 def node_v26_utf8_streaming_decoder (D : UTF8_Streaming_Decoder) : Prop :=
-  utf8_streaming_decoder_decodes_correctly D ∧
-  utf8_streaming_decoder_prompt_for_next_valid_sequence D ∧
-  utf8_streaming_decoder_prompt_with_delay D 3
+  D.correct ∧
+  D.prompt_for_next_valid_sequence ∧
+  D.prompt_with_delay 3
