@@ -1,7 +1,7 @@
 /- Specification cross-checks. This module imports only the specification.
 Arithmetic lemmas below expose the values of the specified bit patterns;
 no decoder or executable sequence classifier is used. -/
-import Utf8Laws
+import UTF8_Spec
 
 namespace Utf8SpecCheck
 

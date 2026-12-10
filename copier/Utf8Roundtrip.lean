@@ -1,4 +1,4 @@
-import Utf8Laws
+import UTF8_Spec
 
 namespace Copier
 

@@ -8,7 +8,7 @@ empty or a valid sequence prefix that is not yet a whole valid sequence
 (so at most three bytes).  `step` consumes one byte; `decode_buffer` is
 a loop over the byte array that appends the output of each step.
 -/
-import Utf8Laws
+import UTF8_Spec
 
 namespace Utf8Pure
 

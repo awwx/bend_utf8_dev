@@ -21,7 +21,7 @@ decoder delivers complete scalars even for malformed UTF-8, where the
 specified replacement character U+FFFD is itself a scalar.
 [Lean string reference](https://lean-lang.org/doc/reference/latest/Basic-Types/Strings/),
 [ECMAScript string iteration](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype-@@iterator),
-[Lean decoder laws](../lean/spec/Utf8Laws.lean)
+[Lean decoder laws](../lean/spec/UTF8_Spec.lean)
 
 | Representation | Fit for this handler |
 | --- | --- |
@@ -154,7 +154,7 @@ arbitrary finite chunks.
    boundaries. Lean's own lossy decoder is outside this argument. The
    repository's decoder laws document a difference in its handling of
    malformed input.
-   [Decoder specification](../lean/spec/Utf8Laws.lean),
+   [Decoder specification](../lean/spec/UTF8_Spec.lean),
    [Checked decoder lemmas](../lean/spec/derived/Utf8Check.lean)
 4. **Runtime invariant.** For every successful script, track the prefix
    of deliveries consumed, the corresponding program state, and the

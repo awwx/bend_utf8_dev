@@ -7,9 +7,9 @@ git = "https://github.com/scidonia/leanio"
 rev = "leanin-native"
 
 [[lean_lib]]
-name = "Utf8Laws"
+name = "UTF8_Spec"
 srcDir = "../lean/spec"
-roots = ["Utf8Laws", "at_most_one"]
+roots = ["UTF8_Spec", "at_most_one"]
 
 [[lean_lib]]
 name = "Utf8Decoder"

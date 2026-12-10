@@ -1,8 +1,8 @@
-/- Trusted challenge: review this file together with Utf8Laws.lean and the
+/- Trusted challenge: review this file together with UTF8_Spec.lean and the
 comparator configurations. The holes are intentional: comparator requires the
 untrusted solution to fill them, preserving the statements and all spec definitions.
 This module must never import the solution or its proofs. -/
-import Utf8Laws
+import UTF8_Spec
 
 set_option warn.sorry false
 

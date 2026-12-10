@@ -1,6 +1,6 @@
 /- Trusted challenge: the solution supplies the decoder and its correctness
-proof. Review this file alongside Utf8Laws.lean and comparator.json. -/
-import Utf8Laws
+proof. Review this file alongside UTF8_Spec.lean and comparator.json. -/
+import UTF8_Spec
 
 set_option warn.sorry false
 

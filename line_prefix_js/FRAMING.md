@@ -64,7 +64,7 @@ the replacement of each maximal subpart of an ill-formed sequence with
 U+FFFD. The stream adapter delivers the decoded text in order and at
 complete-scalar boundaries, including any text from finalization. The
 streaming proof also permits splitting or coalescing emissions at scalar
-boundaries and omitting or inserting empty deliveries. [Lean decoder laws](../lean/spec/Utf8Laws.lean)
+boundaries and omitting or inserting empty deliveries. [Lean decoder laws](../lean/spec/UTF8_Spec.lean)
 
 Prove that for every finite sequence of delivered text chunks, threading
 the Lean handler through the chunks produces output whose concatenation

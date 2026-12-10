@@ -1,7 +1,7 @@
 /-
 Utf8Proofs.lean -- main file of the shared pure layer (namespace `Utf8Pure`).
 
-Specification checks: Utf8Laws -> Utf8Check.
+Specification checks: UTF8_Spec -> Utf8Check.
 Implementation proofs: Utf8Bits -> Utf8Decoder -> Utf8Table -> Utf8Proofs.
 
 EXPORTED DEFINITIONS (Utf8Decoder.lean; stable)

@@ -15,7 +15,7 @@ elan toolchain install leanprover/lean4:v4.35.0
 ./check.sh
 ```
 
-The checker refreshes its local copies of `Utf8Laws.lean`, `at_most_one.lean`, and
+The checker refreshes its local copies of `UTF8_Spec.lean`, `at_most_one.lean`, and
 `derived/Utf8Check.lean` from `lean/spec` and runs Lean's sandboxed comparator.
 The comparator checks the statements against `CopierChallenge.lean`,
 checks the proofs in Lean's kernel, and permits only `propext`,
@@ -25,7 +25,7 @@ bundled external checkers.
 ## Foundation
 
 Both results apply to any decoder satisfying `node_v26_utf8_streaming_decoder`
-in [`Utf8Laws.lean`](../lean/spec/Utf8Laws.lean). The only clause needed
+in [`UTF8_Spec.lean`](../lean/spec/UTF8_Spec.lean). The only clause needed
 is `UTF8_Streaming_Decoder.correct`, which specifies the complete
 text after finalization.
 The copier imports the UTF-8 specification and its mathematical proofs

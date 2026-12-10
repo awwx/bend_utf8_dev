@@ -1,4 +1,4 @@
-Our goal for `Utf8Laws.lean` is to write a declarative and property
+Our goal for `UTF8_Spec.lean` is to write a declarative and property
 based specification for streaming UTF-8 decoding.
 
 Thus we strive to describe the specification in terms the conditions
@@ -10,4 +10,4 @@ the outcome as constrained by our properties has exactly one outcome,
 or at most one outcome, etc.
 
 Running the `check` script in the repo root checks the projects that
-use `Utf8Laws.lean`.
+use `UTF8_Spec.lean`.

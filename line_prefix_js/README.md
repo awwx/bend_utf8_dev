@@ -39,7 +39,7 @@ package. `check` runs `lake comparator` directly in the project
 directory. Pass `--paranoid` to run the bundled external kernels as well.
 
 The reviewed Lean inputs are `PrefixLaws.lean`, `NodeModel.lean`,
-`PrefixChallenge.lean`, and `../lean/spec/Utf8Laws.lean`. Use reviewed
+`PrefixChallenge.lean`, and `../lean/spec/UTF8_Spec.lean`. Use reviewed
 copies of the checker configuration and scripts when judging a
 submission. The submitted files are `derived/Program.lean`,
 `derived/PositionDecidable.lean`, and `derived/Proof.lean`. The checker

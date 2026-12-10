@@ -76,7 +76,7 @@ the modeled programs, and assume those specifications correctly describe
 their behavior within this scenario.
 
 We assume Node's UTF-8 stream decoder satisfies `node_v26_utf8_streaming_decoder`
-in [Utf8Laws.lean](../lean/spec/Utf8Laws.lean), and that a buffer's
+in [UTF8_Spec.lean](../lean/spec/UTF8_Spec.lean), and that a buffer's
 `toString('utf8')` gives the result of decoding that buffer as a
 complete input. The copying results depend on the completed decoding
 and are independent of when intermediate text is delivered.
