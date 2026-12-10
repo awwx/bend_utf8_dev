@@ -7,7 +7,7 @@
     "Utf8Pure.begins_with_encoding_of_scalar_unique_proved",
     "Utf8Pure.not_incomplete_sequence_extended_proved",
     "Utf8Pure.exactly_one_maximal_subpart_proved",
-    "Utf8Pure.maximal_subpart_example_proved",
+    "Utf8Pure.is_maximal_subpart_example_proved",
     "Utf8Pure.exactly_one_first_decoding_proved",
     "Utf8Pure.exactly_one_decoding_proved",
     "Utf8Pure.decodes_first_none_iff_empty_proved",

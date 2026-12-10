@@ -589,7 +589,7 @@ macro "exclude_encoding" he:ident : tactic => `(tactic| (
 
 
 
-theorem maximal_subpart_example_proved : maximal_subpart_example := by
+theorem is_maximal_subpart_example_proved : is_maximal_subpart_example := by
   have hvalid : is_valid_sequence [0xF0, 0x9F, 0x98, 0x80] :=
     ⟨0x1F600, by decide, by decide⟩
   have hincomplete : is_incomplete_sequence [0xF0, 0x9F, 0x98] :=

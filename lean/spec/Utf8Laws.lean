@@ -412,7 +412,7 @@ def exactly_one_maximal_subpart : Prop :=
 
 /-- *_LAW_*: Example. -/
 
-def maximal_subpart_example : Prop :=
+def is_maximal_subpart_example : Prop :=
   -- `F0 9F 98 80` is a valid sequence.
   is_valid_sequence [0xF0, 0x9F, 0x98, 0x80] ∧
 
