@@ -3,7 +3,9 @@ Arithmetic lemmas below expose the values of the specified bit patterns;
 no decoder or executable sequence classifier is used. -/
 import UTF8_Spec
 
-namespace Utf8SpecCheck
+namespace Bereston.UTF8
+
+namespace SpecCheck
 
 theorem toByteArray_toList (bytes : List UInt8) :
     bytes.toByteArray.toList = bytes := by
@@ -238,9 +240,7 @@ theorem encoding_front (a b : UInt32) (s t r u : List UInt8)
     subst b
     exact ⟨rfl, Option.some.inj (ha.symm.trans hb)⟩
 
-end Utf8SpecCheck
-
-namespace Utf8Pure
+end SpecCheck
 
 /-! # Specification checks and uniqueness of encoding prefixes -/
 
@@ -250,7 +250,7 @@ theorem is_surrogate_code_point_examples_proved : is_surrogate_code_point_exampl
 theorem begins_with_encoding_of_scalar_unique_proved :
     begins_with_encoding_of_scalar_unique := by
   rintro buffer ⟨cp1, r1⟩ ⟨s1, e1, h1⟩ ⟨cp2, r2⟩ ⟨s2, e2, h2⟩
-  obtain ⟨rfl, rfl⟩ := Utf8SpecCheck.encoding_front cp1 cp2 s1 s2 r1 r2 e1.2 e2.2 (h1.trans h2.symm)
+  obtain ⟨rfl, rfl⟩ := SpecCheck.encoding_front cp1 cp2 s1 s2 r1 r2 e1.2 e2.2 (h1.trans h2.symm)
   have hrest : r1 = r2 := List.append_cancel_left (h1.trans h2.symm)
   rw [hrest]
 
@@ -378,7 +378,7 @@ theorem is_unicode_scalar_matches_char_proved : is_unicode_scalar_matches_char :
 
 private theorem encoding_nonempty (cp : UInt32) (s : List UInt8)
     (h : encoding cp = some s) : s ≠ [] := by
-  have := Utf8SpecCheck.encoding_cases cp s h
+  have := SpecCheck.encoding_cases cp s h
   rcases this with ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ <;> simp
 
 private theorem decodes_first_character_nil (output : Char × List UInt8) :
@@ -532,7 +532,7 @@ theorem exactly_one_decoding_proved : exactly_one_decoding := by
 private theorem encoding_eq_utf8EncodeChar (c : Char) (seq : List UInt8)
     (h : encoding c.val = some seq) : seq = String.utf8EncodeChar c := by
   obtain ⟨h, rfl⟩ | ⟨h, h₂, rfl⟩ | ⟨h, h₃, rfl⟩ | ⟨h, h₄, rfl⟩ :=
-    Utf8SpecCheck.encoding_cases c.val seq h
+    SpecCheck.encoding_cases c.val seq h
   · rw [String.utf8EncodeChar, ite_eq_left (by omega)]
   · rw [String.utf8EncodeChar, ite_eq_right (by omega), ite_eq_left (by omega),
       Nat.mod_eq_of_lt (by omega : c.val.toNat / 64 < 32), Nat.add_comm 192]
@@ -573,7 +573,7 @@ theorem decodes_matches_lean_proved : decodes_matches_lean := by
 -- Discharge a concrete impossible encoding using the four specified shapes.
 macro "exclude_encoding" he:ident : tactic => `(tactic| (
   have hscalar := ($he).1
-  have hcases := Utf8SpecCheck.encoding_cases _ _ ($he).2
+  have hcases := SpecCheck.encoding_cases _ _ ($he).2
   clear $he
   simp [is_unicode_scalar, is_surrogate_code_point, UInt32.le_iff_toNat_le,
     UInt32.toNat_ofNat] at hscalar
@@ -826,17 +826,17 @@ theorem utf8_streaming_decoder_decodes_correctly_implies_buffer_safe_proved :
   let bytes := concat_buffer_bytes buffers ++ rest
   let tail := [rest.toByteArray]
   have partition : bytes.toByteArray.toList = concat_buffer_bytes (buffers ++ tail) := by
-    rw [Utf8SpecCheck.toByteArray_toList]
-    simp [bytes, tail, concat_buffer_bytes, Utf8SpecCheck.toByteArray_toList]
+    rw [SpecCheck.toByteArray_toList]
+    simp [bytes, tail, concat_buffer_bytes, SpecCheck.toByteArray_toList]
   have hRun := correct bytes.toByteArray (buffers ++ tail) partition
-  rw [Utf8SpecCheck.toByteArray_toList] at hRun
+  rw [SpecCheck.toByteArray_toList] at hRun
   have output : run_decoder D (buffers ++ tail) = full :=
     String.toList_injective ((exactly_one_decoding_proved bytes).unique hRun hFull)
   rw [← output]
   change ∃ more : String, ((feed D buffers).run D.start_state).1 ++ more =
     (let (text, state) := (feed D (buffers ++ tail)).run D.start_state
      text ++ D.decode_done state)
-  rw [Utf8SpecCheck.feed_append]
+  rw [SpecCheck.feed_append]
   cases (feed D buffers).run D.start_state with
   | mk text next =>
     dsimp only
@@ -851,4 +851,4 @@ theorem utf8_streaming_decoder_prompt_with_delay_zero_proved :
     UTF8_Streaming_Decoder.prompt_with_delay, Nat.sub_zero, List.take_length,
     iff_self, implies_true]
 
-end Utf8Pure
+end Bereston.UTF8

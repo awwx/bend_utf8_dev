@@ -6,6 +6,8 @@ set_option warn.sorry false
 
 namespace Utf8Pure
 
+open Bereston.UTF8
+
 def decoder : UTF8_Streaming_Decoder := by sorry
 
 theorem decoder_correct : decoder.perfect := by sorry

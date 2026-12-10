@@ -6,7 +6,7 @@ import UTF8_Spec
 
 set_option warn.sorry false
 
-namespace Utf8Pure
+namespace Bereston.UTF8
 
 theorem is_surrogate_code_point_examples_proved : is_surrogate_code_point_examples := by sorry
 theorem is_unicode_scalar_matches_char_proved : is_unicode_scalar_matches_char := by sorry
@@ -28,4 +28,4 @@ theorem utf8_streaming_decoder_decodes_correctly_implies_buffer_safe_proved :
 theorem utf8_streaming_decoder_prompt_with_delay_zero_proved :
     utf8_streaming_decoder_prompt_with_delay_zero := by sorry
 
-end Utf8Pure
+end Bereston.UTF8

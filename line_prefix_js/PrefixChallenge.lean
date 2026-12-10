@@ -4,6 +4,8 @@ import PrefixLaws
 
 namespace LinePrefixJS
 
+open Bereston.UTF8
+
 open NodeModel
 
 instance decide_has_more_input (input : List Char) (pos : Position input) :

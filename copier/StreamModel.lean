@@ -2,6 +2,8 @@ import Utf8Roundtrip
 
 namespace Copier
 
+open Bereston.UTF8
+
 abbrev Bytes := List UInt8
 /-- Ordered nonempty buffers, including the unique empty partition. -/
 def Partition (bytes : Bytes) (buffers : List Bytes) : Prop :=

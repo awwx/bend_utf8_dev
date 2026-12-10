@@ -5,6 +5,8 @@ import derived.UTF8_Solution
 
 namespace LinePrefixJS
 
+open Bereston.UTF8
+
 open NodeModel
 
 private def atLineStart (previous : Option Char) : Bool :=
@@ -315,26 +317,26 @@ private theorem emissions_join (D : UTF8_Streaming_Decoder) (state : D.State)
   | cons buffer more ih =>
     cases h : D.decode_buffer state buffer with
     | mk text next =>
-      simp only [emissions, h, String.join_cons, ih, Utf8SpecCheck.feed_cons]
+      simp only [emissions, h, String.join_cons, ih, SpecCheck.feed_cons]
       cases (feed D more).run next
       simp [String.append_assoc]
 
 private theorem encodes_char (c : Char) : encodes ((encoding c.val).getD []) c.val := by
-  refine ⟨(Utf8Pure.is_unicode_scalar_matches_char_proved c.val).2 c.valid, ?_⟩
+  refine ⟨(Bereston.UTF8.is_unicode_scalar_matches_char_proved c.val).2 c.valid, ?_⟩
   have h : c.toNat < 0x200000 := by
     have valid := c.valid
     simp only [UInt32.isValidChar] at valid
     change c.val.toNat < _
     omega
   by_cases one : c.toNat < 0x80
-  · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one]
+  · simp [encoding, Option.orElse, SpecCheck.one_shape, one]
   by_cases two : c.toNat < 0x800
-  · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one, Utf8SpecCheck.two_shape, two]
+  · simp [encoding, Option.orElse, SpecCheck.one_shape, one, SpecCheck.two_shape, two]
   by_cases three : c.toNat < 0x10000
-  · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one, Utf8SpecCheck.two_shape, two,
-      Utf8SpecCheck.three_shape, three]
-  · simp [encoding, Option.orElse, Utf8SpecCheck.one_shape, one, Utf8SpecCheck.two_shape, two,
-      Utf8SpecCheck.three_shape, three, Utf8SpecCheck.four_shape, h]
+  · simp [encoding, Option.orElse, SpecCheck.one_shape, one, SpecCheck.two_shape, two,
+      SpecCheck.three_shape, three]
+  · simp [encoding, Option.orElse, SpecCheck.one_shape, one, SpecCheck.two_shape, two,
+      SpecCheck.three_shape, three, SpecCheck.four_shape, h]
 
 theorem encodeText_valid (text : String) : encodes_text text.toList (encodeText text) := by
   unfold encodeText
@@ -369,14 +371,14 @@ private theorem output_correct (D : UTF8_Streaming_Decoder)
     rw [emissions_join]
     change decodes_utf8 bytes (run_decoder D buffers)
     have inputPartition : bytes.toByteArray.toList = (buffers.map ByteArray.toList).flatten :=
-      (Utf8SpecCheck.toByteArray_toList bytes).trans partition.symm
-    simpa only [Utf8SpecCheck.toByteArray_toList] using
+      (SpecCheck.toByteArray_toList bytes).trans partition.symm
+    simpa only [SpecCheck.toByteArray_toList] using
       node.1 bytes.toByteArray buffers inputPartition
   refine ⟨⟨_, decodedByNode⟩, ?_⟩
   intro decodedText inputDecodes
   have sameText : String.join (emissions D D.start_state buffers) = decodedText :=
     String.toList_injective
-      ((Utf8Pure.exactly_one_decoding_proved bytes).unique decodedByNode inputDecodes)
+      ((Bereston.UTF8.exactly_one_decoding_proved bytes).unique decodedByNode inputDecodes)
   rw [delivery, sameText] at correct
   have outputBytes := encodeText_chunks writes
   exact ⟨correct, outputBytes, outputBytes ▸ encodeText_valid _⟩

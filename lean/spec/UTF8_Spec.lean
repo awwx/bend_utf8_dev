@@ -1,11 +1,11 @@
 import Mathlib.Basic.ExistsUnique
 import at_most_one
 
+namespace Bereston.UTF8
+
 /-!
 # A declarative specification of UTF-8 decoding
 -/
-
-open scoped AtMostOne
 
 /-!
 ## Surrogate code points
@@ -903,3 +903,5 @@ def node_v26_utf8_streaming_decoder (D : UTF8_Streaming_Decoder) : Prop :=
   D.correct ∧
   D.prompt_for_next_valid_sequence ∧
   D.prompt_with_delay 3
+
+end Bereston.UTF8

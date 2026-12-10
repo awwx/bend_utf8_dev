@@ -64,6 +64,8 @@ import derived.Utf8Table
 
 namespace Utf8Pure
 
+open Bereston.UTF8
+
 /-! ## Spec predicates ⇔ table predicates -/
 
 theorem isVS_iff (seq : List UInt8) : is_valid_sequence seq ↔ isVS seq = true :=
@@ -293,7 +295,7 @@ theorem feed_eq (bufs : List ByteArray) (s : decoder.State) :
     have h : decoder.decode_buffer s buf =
         (String.ofList (run s buf.toList).2, (run s buf.toList).1) :=
       congrArg Prod.swap (decodeByteArray_start buf s)
-    rw [Utf8SpecCheck.feed_cons decoder buf rest s, h]
+    rw [SpecCheck.feed_cons decoder buf rest s, h]
     dsimp only
     rw [ih (run s buf.toList).1, List.map_cons, List.flatten_cons,
       run_append buf.toList s (rest.map ByteArray.toList).flatten]

@@ -4,6 +4,8 @@ set_option warn.sorry false
 
 namespace Copier
 
+open Bereston.UTF8
+
 theorem valid_roundtrip {bytes : Bytes} {text : Text}
     (hv : Valid bytes) (hd : decodes bytes text) : encodeText text = bytes := by sorry
 

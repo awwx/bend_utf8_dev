@@ -2,6 +2,8 @@ import UTF8_Spec
 
 namespace Copier
 
+open Bereston.UTF8
+
 abbrev Text := List Char
 
 /-- Encoding each complete scalar separately models a UTF-8 string write. -/

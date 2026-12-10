@@ -1,6 +1,6 @@
 import Mathlib.Data.Set.Subsingleton
 
-namespace AtMostOne
+namespace Bereston.UTF8
 
 /-- {lit}`∃≤1 x : T, p` means that at most one value of type {lit}`T`
 satisfies {lit}`p`. The form {lit}`∃≤1 (x, y) : A × B, p` names the
@@ -17,4 +17,4 @@ macro_rules
   | `(∃≤1 ($x:ident, $y:ident) : $type, $p) =>
     `(Set.Subsingleton (Set.ofPred ((fun ($x, $y) => $p) : $type → Prop)))
 
-end AtMostOne
+end Bereston.UTF8

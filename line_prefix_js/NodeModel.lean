@@ -2,6 +2,8 @@ import UTF8_Spec
 
 namespace LinePrefixJS.NodeModel
 
+open Bereston.UTF8
+
 inductive ProgramEvent where
   | data (chunk : String)
   | inputClosed

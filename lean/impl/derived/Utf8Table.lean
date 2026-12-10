@@ -24,6 +24,8 @@ import derived.Utf8Bits
 import derived.Utf8Decoder
 namespace Utf8Pure
 
+open Bereston.UTF8
+
 /-! ## Shift/mask values as arithmetic -/
 
 theorem nat_or_add (x y k : Nat) (hx : x % 2 ^ k = 0) (hy : y < 2 ^ k) : x ||| y = x + y := by

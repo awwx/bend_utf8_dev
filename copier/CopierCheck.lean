@@ -2,8 +2,9 @@ import StreamModel
 import UTF8_Solution
 
 namespace Copier
-open Utf8Pure
-open Utf8SpecCheck (toByteArray_toList)
+
+open Bereston.UTF8
+open Bereston.UTF8.SpecCheck (toByteArray_toList)
 
 theorem encodeText_append (left right : Text) :
     encodeText (left ++ right) = encodeText left ++ encodeText right := by
@@ -46,7 +47,7 @@ private theorem textEvents_flatten (D : UTF8_Streaming_Decoder) (bs : List Bytes
   | cons b bs ih =>
     cases h : D.decode_buffer s b.toByteArray with
     | mk text state =>
-      simp only [textEvents, h, List.flatten_cons, ih, List.map_cons, Utf8SpecCheck.feed_cons]
+      simp only [textEvents, h, List.flatten_cons, ih, List.map_cons, SpecCheck.feed_cons]
       cases (feed D (bs.map List.toByteArray)).run state
       simp [List.append_assoc]
 
@@ -226,7 +227,7 @@ private theorem decode_non_ascii_singleton (b : UInt8) (hb : 128 ≤ b.toNat) :
     decodes [b] [replacement_char] := by
   have hnone : ¬ begins_with_valid_sequence [b] := by
     intro ⟨cp, rest, seq, he, hbytes⟩
-    rcases Utf8SpecCheck.encoding_cases _ _ he.2 with
+    rcases SpecCheck.encoding_cases _ _ he.2 with
       ⟨hsmall, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
     · simp only [List.cons_append, List.nil_append, List.cons.injEq] at hbytes
       have hbyte := congrArg UInt8.toNat hbytes.1

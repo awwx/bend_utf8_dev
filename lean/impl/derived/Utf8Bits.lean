@@ -2,6 +2,8 @@ import derived.UTF8_Solution
 
 namespace Utf8Pure
 
+open Bereston.UTF8
+
 /-- The shortest-form encoding as `Nat` arithmetic on `n = cp.toNat`
 (meaningful for `n < 0x200000`). -/
 def enc32 (cp : UInt32) : List UInt8 :=
@@ -17,8 +19,8 @@ def enc32 (cp : UInt32) : List UInt8 :=
 theorem encoding_eq (cp : UInt32) :
     encoding cp = if cp.toNat < 0x200000 then some (enc32 cp) else none := by
   unfold encoding
-  rw [Utf8SpecCheck.one_shape, Utf8SpecCheck.two_shape,
-    Utf8SpecCheck.three_shape, Utf8SpecCheck.four_shape]
+  rw [SpecCheck.one_shape, SpecCheck.two_shape,
+    SpecCheck.three_shape, SpecCheck.four_shape]
   by_cases h1 : cp.toNat < 0x80
   · have : cp.toNat < 0x200000 := by omega
     simp [h1, this, enc32, Option.orElse]

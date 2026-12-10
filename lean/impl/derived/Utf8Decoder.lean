@@ -12,6 +12,8 @@ import UTF8_Spec
 
 namespace Utf8Pure
 
+open Bereston.UTF8
+
 /-! ## The Unicode "well-formed UTF-8 byte sequences" table, as Bools -/
 
 def isCont (b : UInt8) : Bool := 0x80 ≤ b && b ≤ 0xBF
