@@ -11,6 +11,10 @@ In this shell, `cp`, `mv` and `rm` are aliased to their `-i`
 `command cp`, `command mv` and `rm -f`, so that nothing waits for
 confirmation.
 
+## Ignore "old"
+
+Unless explicitly asked, ignore files in the "old" directory.
+
 ## Installing software
 
 You may install any software that would be useful for your task, but
