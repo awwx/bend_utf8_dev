@@ -5,14 +5,14 @@ packagesDir = "../../.lean-packages/v4.35.0"
 
 [[lean_lib]]
 name = "UTF8_Spec"
-roots = ["UTF8_Spec", "Utf8Challenge", "at_most_one"]
+roots = ["UTF8_Spec", "UTF8_Challenge", "at_most_one"]
 leanOptions = { doc.verso = true }
 # Verso v4.35.0 loads imports with private artifacts when rendering literate files.
 allowNonModules = true
 
 [[lean_lib]]
 name = "Utf8Spec"
-roots = ["derived.Utf8Check"]
+roots = ["derived.UTF8_Solution"]
 
 [[require]]
 name = "verso"

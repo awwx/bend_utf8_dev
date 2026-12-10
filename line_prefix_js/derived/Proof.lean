@@ -1,7 +1,7 @@
 import Init.Data.String.Lemmas.Intercalate
 import derived.Program
 import derived.PositionDecidable
-import derived.Utf8Check
+import derived.UTF8_Solution
 
 namespace LinePrefixJS
 

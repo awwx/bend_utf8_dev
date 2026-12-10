@@ -7,7 +7,7 @@ a check failure; the script has no unsandboxed fallback.
 
 Reviewed inputs
 ---------------
-spec/UTF8_Spec.lean is the specification. spec/Utf8Challenge.lean declares
+spec/UTF8_Spec.lean is the specification. spec/UTF8_Challenge.lean declares
 the 12 specification obligations. impl/Utf8ImplChallenge.lean declares
 the decoder implementation hole and its correctness obligation. Review
 both challenge files and comparator configurations alongside the specification.
@@ -17,7 +17,7 @@ also trusted inputs.
 
 Unreviewed inputs
 -----------------
-spec/derived/Utf8Check.lean supplies the specification proofs. The modules
+spec/derived/UTF8_Solution.lean supplies the specification proofs. The modules
 in impl/derived/ supply decoder and its correctness proof.
 impl/derived/Utf8Solution.lean collects the implementation proofs, downstream
 facts, and the Utf8Tests.lean evaluation smoke test. The evaluation test
@@ -35,8 +35,8 @@ From this directory, run:
 The build scripts run incremental Lake builds and accept Lake build
 targets, such as +derived.Utf8Proofs for the implementation.
 
-The specification project in spec/ contains UTF8_Spec, Utf8Challenge, and
-derived.Utf8Check. Its comparator checks the 12 specification obligations.
+The specification project in spec/ contains UTF8_Spec, UTF8_Challenge, and
+derived.UTF8_Solution. Its comparator checks the 12 specification obligations.
 In a checkout under /home, /root, /run/user, or /tmp, comparator masks
 the containing directory and mounts the selected project back into the
 sandbox. This keeps implementation files outside the specification sandbox.

@@ -2,4 +2,4 @@
 rm -rf -- ./spec
 mkdir -p ./spec/derived
 command cp -- ../spec/UTF8_Spec.lean ../spec/at_most_one.lean ./spec/
-command cp -- ../spec/derived/Utf8Check.lean ./spec/derived/
+command cp -- ../spec/derived/UTF8_Solution.lean ./spec/derived/

@@ -1,7 +1,7 @@
 /-
 Utf8Proofs.lean -- main file of the shared pure layer (namespace `Utf8Pure`).
 
-Specification checks: UTF8_Spec -> Utf8Check.
+Specification checks: UTF8_Spec -> UTF8_Solution.
 Implementation proofs: Utf8Bits -> Utf8Decoder -> Utf8Table -> Utf8Proofs.
 
 EXPORTED DEFINITIONS (Utf8Decoder.lean; stable)
@@ -23,7 +23,7 @@ EXPORTED DEFINITIONS (Utf8Decoder.lean; stable)
  (Utf8Table.lean) completion (bytes completing a pending state)
  Each file's header lists its own exports.
 
-SPEC LAWS (imported from Utf8Check; each `<law>_proved : <law>`)
+SPEC LAWS (imported from UTF8_Solution; each `<law>_proved : <law>`)
   is_surrogate_code_point_examples_proved
   begins_with_encoding_of_scalar_unique_proved
   not_incomplete_sequence_extended_proved exactly_one_maximal_subpart_proved
@@ -53,13 +53,13 @@ SUPPORTING LEMMAS
 
 TRUST: everything is kernel-checked (decide, omega, simp); no bv_decide or
 native code.  Axioms: at most propext, Classical.choice, Quot.sound.
-Arithmetic bridges: the byte shape lemmas in Utf8Check give Nat arithmetic
+Arithmetic bridges: the byte shape lemmas in UTF8_Solution give Nat arithmetic
 on cp.toNat, Utf8Table cpOf_one/two/three/four
 (shift/mask cpOf -> Nat arithmetic), secondOk_iff, isLead*_iff, isCont_iff.
 CHECK TIME: about 6 s per Lean version for the whole layer (was 57 s); see
 IMPROVEMENT.txt for what made the first version slow.
 -/
-import derived.Utf8Check
+import derived.UTF8_Solution
 import derived.Utf8Table
 
 namespace Utf8Pure

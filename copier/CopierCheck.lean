@@ -1,5 +1,5 @@
 import StreamModel
-import Utf8Check
+import UTF8_Solution
 
 namespace Copier
 open Utf8Pure

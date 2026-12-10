@@ -6,7 +6,7 @@ packagesDir = "../.lean-packages/v4.35.0"
 [[lean_lib]]
 name = "Utf8Spec"
 srcDir = "spec"
-roots = ["UTF8_Spec", "at_most_one", "derived.Utf8Check"]
+roots = ["UTF8_Spec", "at_most_one", "derived.UTF8_Solution"]
 allowNonModules = true
 
 [[lean_lib]]

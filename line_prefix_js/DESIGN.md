@@ -155,7 +155,7 @@ arbitrary finite chunks.
    repository's decoder laws document a difference in its handling of
    malformed input.
    [Decoder specification](../lean/spec/UTF8_Spec.lean),
-   [Checked decoder lemmas](../lean/spec/derived/Utf8Check.lean)
+   [Checked decoder lemmas](../lean/spec/derived/UTF8_Solution.lean)
 4. **Runtime invariant.** For every successful script, track the prefix
    of deliveries consumed, the corresponding program state, and the
    submitted writes. In the model the completed writes and queued

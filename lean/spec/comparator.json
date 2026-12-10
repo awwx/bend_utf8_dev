@@ -1,6 +1,6 @@
 {
-  "challenge_module": "Utf8Challenge",
-  "solution_module": "derived.Utf8Check",
+  "challenge_module": "UTF8_Challenge",
+  "solution_module": "derived.UTF8_Solution",
   "theorem_names": [
     "Utf8Pure.is_surrogate_code_point_examples_proved",
     "Utf8Pure.is_unicode_scalar_matches_char_proved",
