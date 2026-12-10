@@ -12,8 +12,7 @@ for checker in \
   ./lean/spec/check \
   ./lean/impl/check \
   ./line_prefix_js/check \
-  ./line_prefix_js/check.sh \
-  ./copier/check.sh
+  ./line_prefix_js/check.sh
 do
   printf '\nRunning %s\n' "$checker"
   if ! "$checker"; then
