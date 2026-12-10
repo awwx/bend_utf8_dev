@@ -15,6 +15,7 @@ theorem begins_with_encoding_of_scalar_unique_proved :
 theorem not_incomplete_sequence_extended_proved : not_incomplete_sequence_extended := by sorry
 theorem exactly_one_maximal_subpart_proved :
     exactly_one_maximal_subpart := by sorry
+theorem maximal_subpart_example_proved : maximal_subpart_example := by sorry
 theorem exactly_one_first_decoding_proved : exactly_one_first_decoding := by sorry
 theorem exactly_one_decoding_proved : exactly_one_decoding := by sorry
 theorem decodes_first_none_iff_empty_proved :

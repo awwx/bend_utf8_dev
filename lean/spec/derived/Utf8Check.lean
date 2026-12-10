@@ -589,6 +589,29 @@ macro "exclude_encoding" he:ident : tactic => `(tactic| (
 
 
 
+theorem maximal_subpart_example_proved : maximal_subpart_example := by
+  have hvalid : valid_sequence [0xF0, 0x9F, 0x98, 0x80] :=
+    ⟨0x1F600, by decide, by decide⟩
+  have hincomplete : is_incomplete_sequence [0xF0, 0x9F, 0x98] :=
+    ⟨by simp, [0x80], by simp, hvalid⟩
+  have hnoStart : ¬ begins_with_valid_sequence [0xF0, 0x9F, 0x98, 0x41] := by
+    rintro ⟨cp, rest, seq, he, hseq⟩
+    exclude_encoding he
+  have hnoCompletion (rest : List UInt8) :
+      ¬ valid_sequence ([0xF0, 0x9F, 0x98, 0x41] ++ rest) := by
+    rintro ⟨cp, he⟩
+    exclude_encoding he
+  refine ⟨hvalid, hincomplete, hnoCompletion [], Or.inr ?_⟩
+  refine ⟨hnoStart, ⟨[0x41], rfl⟩, hincomplete, ?_⟩
+  intro b more
+  dsimp only
+  rintro ⟨rest, hprefix⟩
+  have hlast : b = 0x41 ∧ more = [] ∧ rest = [] := by
+    simpa using hprefix
+  obtain ⟨rfl, rfl, _⟩ := hlast
+  rintro ⟨_, completion, _, hcompleted⟩
+  exact hnoCompletion completion hcompleted
+
 private theorem scalar_certificate (cp : Char) (seq rest : List UInt8)
     (he : encodes seq cp.val) :
     decodes_first (seq ++ rest) (some (cp, rest)) :=

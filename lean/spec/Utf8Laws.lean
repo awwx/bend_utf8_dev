@@ -1,27 +1,25 @@
 import Mathlib.Basic.ExistsUnique
 import at_most_one
 
+/-!
+# A declarative specification of UTF-8 decoding
+-/
+
 open scoped AtMostOne
 
 /-!
-UTF-8 specification in Lean. Laws are definitions of type {lean}`Prop`.
-Bytes are {name}`UInt8` values. Byte shapes operate on {name}`UInt32` values,
-including values outside the Unicode scalar range.
--/
-
-/--
-# UTF-8 encoding specification
-
 ## Surrogate code points
-
-Surrogate code points are U+D800..U+DFFF.
 -/
+
+/-- Surrogate code points are U+D800..U+DFFF. These are invalid in
+UTF-8. -/
 
 def is_surrogate_code_point (cp : UInt32) : Bool :=
   decide (cp ≥ 0xD800) &&
   decide (cp ≤ 0xDFFF)
 
-/-- *_LAW_* -/
+/-- *_LAW_*: Some examples of code points which are and are not
+surrogates. -/
 
 def is_surrogate_code_point_examples : Prop :=
   is_surrogate_code_point 0x0000 = false ∧
@@ -38,7 +36,7 @@ def is_surrogate_code_point_examples : Prop :=
 ## {lit}`is_unicode_scalar`
 -/
 
-/-- A Unicode scalar is any code point from {lit}`U+0000` to
+/-- A Unicode scalar is a code point from {lit}`U+0000` to
 {lit}`U+10FFFF`, excluding surrogate code points. -/
 
 def is_unicode_scalar (cp : UInt32) : Bool :=
@@ -50,12 +48,13 @@ def is_unicode_scalar (cp : UInt32) : Bool :=
 /-!
 ## Lean's Char equivalence with our Unicode scalar
 
-Lean has a {name}`Char` type which encapsulates Unicode code
-points... do the values that can inhabit a Lean {name}`Char` exactly
+Lean has a {name}`Char` type which encapsulates Unicode scalars
+... do the values that can inhabit a Lean {name}`Char` exactly
 match those allowed by our own {name}`is_unicode_scalar` definition?
 -/
 
-/-- *_LAW_* -/
+/-- *_LAW_*: Lean's {lit}`isValidChar` agrees with our
+specification. -/
 
 def is_unicode_scalar_matches_char : Prop :=
   ∀ cp : UInt32, is_unicode_scalar cp = true ↔ cp.isValidChar
@@ -102,7 +101,7 @@ def codepoint_bits (cp : UInt32) : List (List Bool) :=
     List.ofFn fun bit : Fin 8 =>
       cp.toBitVec.getMsbD (8 * byte.val + bit.val)
 
-/-- *_LAW_* -/
+/-- *_LAW_*: Some examples of {name}`codepoint_bits`. -/
 
 def codepoint_bits_examples : Prop :=
   codepoint_bits 0x80000000 =
@@ -220,8 +219,7 @@ end
 The UTF-8 encoding of a code point {name}`cp` is its shortest byte
 shape: one byte when {name}`cp` has a one-byte shape, otherwise two,
 three or four.  (A longer encoding of a code point that has a shorter
-shape would be overlong.)  Code points above U+1FFFFF have no
-encoding.
+shape would be overlong.)
 -/
 
 def encoding (cp : UInt32) : Option (List UInt8) :=
@@ -279,9 +277,7 @@ def begins_with_encoding_of_scalar
     encodes seq scalar ∧
     seq ++ rest = buffer
 
-/-- *_LAW_*: A buffer begins with at most one valid sequence. Here
-{lit}`∃≤1` means that at most one pair of scalar and remaining bytes
-satisfies the predicate. -/
+/-- *_LAW_*: A buffer begins with at most one valid sequence. -/
 
 def begins_with_encoding_of_scalar_unique : Prop :=
   ∀ buffer : List UInt8,
@@ -297,10 +293,10 @@ def begins_with_valid_sequence (buffer : List UInt8) : Prop :=
 /-!
 # Incomplete sequence
 
-An incomplete sequence is one or more bytes that can be completed
-to a valid UTF-8 sequence by appending at least one byte. For example,
-{lit}`C2` is incomplete because {lit}`C2 A9` encodes {lit}`U+00A9`.
--/
+An incomplete sequence is one or more bytes that is not a valid
+sequence itself, but can be completed to a valid UTF-8 sequence by
+appending one or more bytes. For example, {lit}`C2` is incomplete
+because {lit}`C2 A9` encodes {lit}`U+00A9`.  -/
 
 /-- True when the bytes form a nonempty, proper prefix of a valid
 UTF-8 sequence. -/
@@ -323,7 +319,7 @@ def not_incomplete_sequence_extended : Prop :=
 # Maximal subpart of an ill-formed subsequence
 
 When the input to a UTF-8 decoder is not a valid UTF-8 sequence, the
-Unicode sandard recommends (but doesn't require) that implementation
+Unicode standard recommends (but doesn't require) that implementation
 use the "maximal subpart" method of converting the invalid sequence to
 the U+FFFD replacement character.
 
@@ -338,7 +334,8 @@ that is either an incomplete sequence or a single byte.
 
 So it is either:
 
-* the first byte alone, when it cannot start a multi-byte sequence
+* the first byte alone, when it cannot start a multi-byte sequence;
+  or,
 
 * when the first byte can start a multi-byte sequence, the longest
   incomplete sequence at the front of the buffer
@@ -413,6 +410,20 @@ def exactly_one_maximal_subpart : Prop :=
     (buffer ≠ [] ∧ ¬ begins_with_valid_sequence buffer) →
     ∃! subpart : List UInt8, maximal_subpart subpart buffer
 
+/-- *_LAW_*: Example. -/
+
+def maximal_subpart_example : Prop :=
+  -- `F0 9F 98 80` is a valid sequence.
+  valid_sequence [0xF0, 0x9F, 0x98, 0x80] ∧
+
+  -- Therefore `F0 9F 98` is an incomplete sequence.
+  is_incomplete_sequence [0xF0, 0x9F, 0x98] ∧
+
+  -- `F0 9F 98 41` is an invalid sequence.
+  ¬ valid_sequence [0xF0, 0x9F, 0x98, 0x41] ∧
+
+  -- This makes `F0 9F 98` the maximal subpart.
+  maximal_subpart [0xF0, 0x9F, 0x98] [0xF0, 0x9F, 0x98, 0x41]
 
 /-!
 # Decoding the first character of a complete buffer
