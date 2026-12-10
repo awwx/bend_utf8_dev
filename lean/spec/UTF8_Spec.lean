@@ -339,26 +339,6 @@ So it is either:
 
 * when the first byte can start a multi-byte sequence, the longest
   incomplete sequence at the front of the buffer
-
-Consider an example where we have input bytes {lit}`F0 9F 98 41`.
-
-First we see {lit}`F0`, an incomplete sequence. We need more bytes
-to tell whether the input begins with a valid sequence.
-
-The same holds when we see {lit}`F0 9F` and then {lit}`F0 9F 98`: each
-is an incomplete sequence ({lit}`F0 9F 98 80` would encode
-{lit}`U+1F600`).
-
-The next byte, {lit}`41`, cannot continue {lit}`F0 9F 98`, so only
-when we see {lit}`41` do we know that the input does not begin with a
-valid sequence.
-
-And yet because we don't know how the bad bytes came about, it's
-possible that {lit}`41` is valid input in its own right. The maximal
-subpart ends after {lit}`F0 9F 98`, and {lit}`41` is decoded fresh.
-
-This means that the result of our example is {lit}`U+FFFD` followed by
-{lit}`"A"` ({lit}`41`).
 -/
 
 /-- The first case for a maximal subpart: the buffer is nonempty and
@@ -410,7 +390,7 @@ def exactly_one_maximal_subpart : Prop :=
     (buffer ≠ [] ∧ ¬ begins_with_valid_sequence buffer) →
     ∃! subpart : List UInt8, is_maximal_subpart subpart buffer
 
-/-- *_LAW_*: Example. -/
+/-- *_LAW_*: Example of a maximal subpart. -/
 
 def is_maximal_subpart_example : Prop :=
   -- `F0 9F 98 80` is a valid sequence.
@@ -427,9 +407,6 @@ def is_maximal_subpart_example : Prop :=
 
 /-!
 # Decoding the first character of a complete buffer
-
-These relations are on complete buffers: an incomplete sequence at
-the end of the buffer results in a replacement character.
 -/
 
 /-- The output decodes the first character from the input
@@ -722,7 +699,7 @@ def run_decoder (D : UTF8_Streaming_Decoder) (buffers : List ByteArray) :
 
 
 /-!
-## Running a decoder satisfies {name}`decodes_utf8`
+## Running a streaming decoder satisfies {name}`decodes_utf8`
 -/
 
 /-- Concatenate the bytes of the buffers in order. -/
