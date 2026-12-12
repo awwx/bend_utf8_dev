@@ -1,3 +1,5 @@
+import Mathlib.SetTheory.Cardinal.Finite
+
 namespace Bereston.Demo.Line_Prefix.Spec
 
 /-!
@@ -23,10 +25,7 @@ structure Position (input : List Char) where
 has characters. -/
 
 def position_count_matches_input_length : Prop :=
-  ∀ input : List Char, ∃ positions : List (Position input),
-    positions.Nodup ∧
-    (∀ pos : Position input, pos ∈ positions) ∧
-    positions.length = input.length + 1
+  ∀ input : List Char, Nat.card (Position input) = input.length + 1
 
 /-- True when there's a character immediately after this position. -/
 

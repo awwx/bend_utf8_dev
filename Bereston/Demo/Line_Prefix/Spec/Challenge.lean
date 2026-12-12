@@ -4,6 +4,8 @@ set_option warn.sorry false
 
 namespace Bereston.Demo.Line_Prefix.Spec
 
+theorem position_count_matches_input_length_proved : position_count_matches_input_length := by sorry
+
 instance decide_has_more_input (input : List Char) (pos : Position input) :
     Decidable (has_more_input input pos) := by sorry
 

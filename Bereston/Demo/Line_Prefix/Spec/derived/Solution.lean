@@ -2,6 +2,15 @@ import Bereston.Demo.Line_Prefix.Spec
 
 namespace Bereston.Demo.Line_Prefix.Spec
 
+theorem position_count_matches_input_length_proved : position_count_matches_input_length := by
+  intro input
+  let positions : Position input ≃ Fin (input.length + 1) := {
+    toFun := fun pos => ⟨pos.index, Nat.lt_succ_of_le pos.valid⟩
+    invFun := fun i => ⟨i.val, Nat.le_of_lt_succ i.isLt⟩
+    left_inv := fun ⟨_, _⟩ => rfl
+    right_inv := fun ⟨_, _⟩ => rfl }
+  simpa only [Nat.card_fin] using Nat.card_congr positions
+
 instance decide_has_more_input (input : List Char) (pos : Position input) :
     Decidable (has_more_input input pos) :=
   inferInstanceAs (Decidable (pos.index < input.length))

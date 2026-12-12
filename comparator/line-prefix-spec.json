@@ -2,6 +2,7 @@
   "challenge_module": "Bereston.Demo.Line_Prefix.Spec.Challenge",
   "solution_module": "Bereston.Demo.Line_Prefix.Spec.derived.Solution",
   "theorem_names": [
+    "Bereston.Demo.Line_Prefix.Spec.position_count_matches_input_length_proved",
     "Bereston.Demo.Line_Prefix.Spec.prefixLines_exists_unique_proved"
   ],
   "definition_names": [
