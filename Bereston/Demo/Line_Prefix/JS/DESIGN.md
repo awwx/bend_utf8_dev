@@ -33,7 +33,7 @@ Use scalar iteration, concatenation, and equality of single scalars. The
 translator rejects Lean string length, positions, and UTF-8 byte access.
 For example, `"😀\n"` has two Lean characters, five UTF-8 bytes, and
 three JavaScript code units. The JavaScript iterator yields `😀` and LF.
-[Lean 4.35 string iteration lemmas](https://github.com/leanprover/lean4/blob/v4.35.0/src/Init/Data/String/Lemmas/Iterate.lean),
+[Lean 4.36 string iteration lemmas](https://github.com/leanprover/lean4/blob/v4.36.0/src/Init/Data/String/Lemmas/Iterate.lean),
 [Wasm UTF-16 model](../../../../line_prefix_wasm/Utf16.lean)
 
 ## Executable program
@@ -69,7 +69,7 @@ from resolved Lean declarations and local binders. Emit an ESM module
 exporting a function from the runtime operations to the translated
 program action.
 [Lean elaborator reference](https://lean-lang.org/doc/reference/latest/Notations-and-Macros/Elaborators/),
-[Lean 4.35 environment API](https://github.com/leanprover/lean4/blob/v4.35.0/src/Lean/MonadEnv.lean)
+[Lean 4.36 environment API](https://github.com/leanprover/lean4/blob/v4.36.0/src/Lean/MonadEnv.lean)
 
 | Accepted form | JavaScript lowering |
 | --- | --- |
@@ -88,7 +88,7 @@ program action.
 Match the fully elaborated constants and their expected arguments. In
 particular, inspect the resolved `BEq` instance before mapping equality.
 A custom character equality instance could give different results. In
-Lean 4.35 the ordinary character expression `c == '\n'` uses
+Lean 4.36 the ordinary character expression `c == '\n'` uses
 `BEq.beq` with `instBEqOfDecidableEq` and `instDecidableEqChar`. Accept
 character literal values only where the checked `Char.ofNat` form occurs.
 Its numeral stays at translation time. Reject other constants, type

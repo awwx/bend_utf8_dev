@@ -19,7 +19,8 @@ instance decide_should_insert_prefix (input : List Char) (pos : Position input) 
     Decidable (should_insert_prefix input pos) := by
   cases pos
   unfold should_insert_prefix begins_line has_more_input previous_char_newline
-  split <;> infer_instance
+  split
+  infer_instance
 
 theorem prefix_lines_inserts_only_proved : prefix_lines_inserts_only := by
   intro input output correct

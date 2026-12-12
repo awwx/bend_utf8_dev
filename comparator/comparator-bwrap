@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_dir=$(cd -- "${BASH_SOURCE[0]%/*}/.." && pwd -P)
-packages_dir="$repo_dir/.lean-packages/v4.35.0"
+packages_dir="$repo_dir/.lake/packages"
 
 if [[ ! -d "$packages_dir" ]]; then
   printf 'Shared Lean packages are missing. Run ./build in %s first.\n' "$repo_dir" >&2
@@ -17,5 +17,5 @@ while [[ $# -gt 0 && $1 != -- ]]; do
 done
 stage_dir=$(pwd -P)
 options+=(--tmpfs "$repo_dir")
-options+=(--ro-bind "$packages_dir" "$stage_dir/.lean-packages/v4.35.0")
+options+=(--ro-bind "$packages_dir" "$stage_dir/.lake/packages")
 exec bwrap "${options[@]}" "$@"

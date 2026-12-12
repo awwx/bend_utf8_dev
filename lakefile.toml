@@ -6,7 +6,6 @@ defaultTargets = [
   "Bereston.Demo.Line_Prefix.Spec",
   "Bereston.Demo.Line_Prefix.JS"
 ]
-packagesDir = ".lean-packages/v4.35.0"
 
 [[lean_lib]]
 name = "Bereston.UTF8.Spec"
@@ -16,7 +15,6 @@ roots = [
   "Bereston.UTF8.Spec.AtMostOne",
   "Bereston.UTF8.Spec.derived.Solution"
 ]
-allowNonModules = true
 
 [[lean_lib]]
 name = "Bereston.Demo.UTF8.Impl"
@@ -51,4 +49,4 @@ roots = [
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "v4.35.0"
+rev = "v4.36.0"

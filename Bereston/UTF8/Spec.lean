@@ -1,5 +1,9 @@
-import Mathlib.Basic.ExistsUnique
-import Bereston.UTF8.Spec.AtMostOne
+module
+
+public import Mathlib.Basic.ExistsUnique
+public import Bereston.UTF8.Spec.AtMostOne
+
+@[expose] public section
 
 namespace Bereston.UTF8.Spec
 

@@ -1,5 +1,9 @@
-import Mathlib.Basic.ExistsUnique
-import Mathlib.SetTheory.Cardinal.Finite
+module
+
+public import Mathlib.Basic.ExistsUnique
+public import Mathlib.SetTheory.Cardinal.Finite
+
+@[expose] public section
 
 namespace Bereston.Demo.Line_Prefix.Spec
 
