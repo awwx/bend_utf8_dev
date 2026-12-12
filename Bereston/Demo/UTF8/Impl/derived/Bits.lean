@@ -19,8 +19,8 @@ def enc32 (cp : UInt32) : List UInt8 :=
 theorem encoding_eq (cp : UInt32) :
     encoding cp = if cp.toNat < 0x200000 then some (enc32 cp) else none := by
   unfold encoding
-  rw [SpecCheck.one_shape, SpecCheck.two_shape,
-    SpecCheck.three_shape, SpecCheck.four_shape]
+  rw [one_shape, two_shape,
+    three_shape, four_shape]
   by_cases h1 : cp.toNat < 0x80
   · have : cp.toNat < 0x200000 := by omega
     simp [h1, this, enc32, Option.orElse]

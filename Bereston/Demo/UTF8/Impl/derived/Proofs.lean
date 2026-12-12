@@ -295,7 +295,7 @@ theorem feed_eq (bufs : List ByteArray) (s : decoder.State) :
     have h : decoder.decode_buffer s buf =
         (String.ofList (run s buf.toList).2, (run s buf.toList).1) :=
       congrArg Prod.swap (decodeByteArray_start buf s)
-    rw [SpecCheck.feed_cons decoder buf rest s, h]
+    rw [feed_cons decoder buf rest s, h]
     dsimp only
     rw [ih (run s buf.toList).1, List.map_cons, List.flatten_cons,
       run_append buf.toList s (rest.map ByteArray.toList).flatten]

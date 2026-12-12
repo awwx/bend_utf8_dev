@@ -268,7 +268,7 @@ private theorem emissions_join (D : UTF8_Streaming_Decoder) (state : D.State)
   | cons buffer more ih =>
     cases h : D.decode_buffer state buffer with
     | mk text next =>
-      simp only [emissions, h, String.join_cons, ih, SpecCheck.feed_cons]
+      simp only [emissions, h, String.join_cons, ih, feed_cons]
       cases (feed D more).run next
       simp [String.append_assoc]
 
@@ -280,14 +280,14 @@ private theorem encodes_char (c : Char) : encodes ((encoding c.val).getD []) c.v
     change c.val.toNat < _
     omega
   by_cases one : c.toNat < 0x80
-  · simp [encoding, Option.orElse, SpecCheck.one_shape, one]
+  · simp [encoding, Option.orElse, one_shape, one]
   by_cases two : c.toNat < 0x800
-  · simp [encoding, Option.orElse, SpecCheck.one_shape, one, SpecCheck.two_shape, two]
+  · simp [encoding, Option.orElse, one_shape, one, two_shape, two]
   by_cases three : c.toNat < 0x10000
-  · simp [encoding, Option.orElse, SpecCheck.one_shape, one, SpecCheck.two_shape, two,
-      SpecCheck.three_shape, three]
-  · simp [encoding, Option.orElse, SpecCheck.one_shape, one, SpecCheck.two_shape, two,
-      SpecCheck.three_shape, three, SpecCheck.four_shape, h]
+  · simp [encoding, Option.orElse, one_shape, one, two_shape, two,
+      three_shape, three]
+  · simp [encoding, Option.orElse, one_shape, one, two_shape, two,
+      three_shape, three, four_shape, h]
 
 theorem encodeText_valid (text : String) : encodes_text text.toList (encodeText text) := by
   unfold encodeText
@@ -322,8 +322,8 @@ private theorem output_correct (D : UTF8_Streaming_Decoder)
     rw [emissions_join]
     change decodes_utf8 bytes (run_decoder D buffers)
     have inputPartition : bytes.toByteArray.toList = (buffers.map ByteArray.toList).flatten :=
-      (SpecCheck.toByteArray_toList bytes).trans partition.symm
-    simpa only [SpecCheck.toByteArray_toList] using
+      (toByteArray_toList bytes).trans partition.symm
+    simpa only [toByteArray_toList] using
       node.1 bytes.toByteArray buffers inputPartition
   refine ⟨⟨_, decodedByNode⟩, ?_⟩
   intro decodedText inputDecodes
