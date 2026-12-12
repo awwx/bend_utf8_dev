@@ -6,7 +6,7 @@ translated to JavaScript should share one entry point. The Lean entry
 point opens the two streams, registers the event handler, writes the
 transformed text, and requests output close. The generated program reads
 `in.txt` and writes `out.txt` through Node's UTF-8 streams.
-`../demo/line_prefix/Spec.lean` specifies the text transformation.
+`../Spec.lean` specifies the text transformation.
 The hand-written `line_prefix.mjs` serves as an example implementation.
 
 ## Module layout and review boundary
@@ -18,7 +18,7 @@ The hand-written `line_prefix.mjs` serves as an example implementation.
   as its program state. Its transition consumes the current state and
   an event and returns an `Action State State`. The runtime saves that
   returned state before delivering another event.
-- `../demo/line_prefix/Spec.lean` is the independent whole-text specification.
+- `../Spec.lean` is the independent whole-text specification.
   `PrefixChallenge.lean` declares the program entry point and theorem
   statements. The comparator checks `derived/Proof.lean` against those
   statements using the submitted program and the demo's decidability

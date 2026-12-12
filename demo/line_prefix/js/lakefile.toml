@@ -1,7 +1,7 @@
 name = "line_prefix_js"
 version = "0.1.0"
 defaultTargets = ["LinePrefixJS"]
-packagesDir = "../.lean-packages/v4.35.0"
+packagesDir = "../../../.lean-packages/v4.35.0"
 
 [[lean_lib]]
 name = "Utf8Spec"

@@ -2,7 +2,7 @@
 
 The demo prefixes each line with `> ` and copies every decoded scalar,
 including LF. It reads UTF-8 from `in.txt` and writes UTF-8 to `out.txt`
-in the working directory. `../demo/line_prefix/Spec.lean` specifies the
+in the working directory. `../Spec.lean` specifies the
 transformation.
 `line_prefix.mjs` is a handwritten example.
 
@@ -12,13 +12,13 @@ From the repository root, build the Lean proof and emitter and generate
 JavaScript from the program entry point.
 
 ```sh
-cd line_prefix_js
+cd demo/line_prefix/js
 ./build && lake env lean Generate.lean
 node run.mjs
 ```
 
 To use a different working directory for `in.txt` and `out.txt`, run
-`node` there with the path to `line_prefix_js/run.mjs`.
+`node` there with the path to `demo/line_prefix/js/run.mjs`.
 
 `Generate.lean` translates `main` from `derived/Program.lean` into
 `generated.mjs`. The generated program opens both streams, registers the
@@ -28,14 +28,14 @@ actions and explicit handler state to Node's stream APIs.
 
 ## Verify
 
-From `line_prefix_js`, run the Lean comparator on the current submission.
+From `demo/line_prefix/js`, run the Lean comparator on the current submission.
 
 ```sh
 ./check
 ```
 
 Both `build` and `check` refresh the ignored `spec/` directory from
-`../lean/spec` and `../demo/line_prefix` so Lake and the comparator can
+`../../../lean/spec` and the parent demo so Lake and the comparator can
 use those sources inside the project. Pass `--paranoid` to run the bundled
 external kernels as well.
 

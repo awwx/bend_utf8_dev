@@ -5,4 +5,5 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 lean/spec/build
 lean/impl/build
-line_prefix_js/build
+demo/line_prefix/build
+demo/line_prefix/js/build

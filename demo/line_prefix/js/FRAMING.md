@@ -10,7 +10,7 @@ different algorithm and write different chunk sizes.
 The hand-written `line_prefix.mjs` is an example implementation.
 
 The action model and the end-to-end proof are framed in
-`line_prefix_js/ACTION_FRAMING.md`.
+[ACTION_FRAMING.md](ACTION_FRAMING.md).
 
 ## Required text transformation
 
@@ -21,7 +21,7 @@ predecessor is U+000A (LF). Emit the scalar itself unchanged. These rules
 determine all output. The relation specifies one piece per input scalar,
 in order, independently of streaming state, JavaScript string
 representation, and chunk boundaries.
-[Original transformation specification](../line_prefix_wasm/FRAMING.md#required-text-transformation)
+[Original transformation specification](../../../line_prefix_wasm/FRAMING.md#required-text-transformation)
 
 Empty input produces empty output. An LF at the start of input or
 immediately after another LF receives a prefix. A trailing LF produces
@@ -64,7 +64,7 @@ the replacement of each maximal subpart of an ill-formed sequence with
 U+FFFD. The stream adapter delivers the decoded text in order and at
 complete-scalar boundaries, including any text from finalization. The
 streaming proof also permits splitting or coalescing emissions at scalar
-boundaries and omitting or inserting empty deliveries. [Lean decoder laws](../lean/spec/UTF8_Spec.lean)
+boundaries and omitting or inserting empty deliveries. [Lean decoder laws](../../../lean/spec/UTF8_Spec.lean)
 
 Prove that for every finite sequence of delivered text chunks, threading
 the Lean handler through the chunks produces output whose concatenation

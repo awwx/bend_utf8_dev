@@ -4,7 +4,7 @@ The submitted Lean program uses `NodeModel.Action` to open the streams,
 register its event transition, and submit writes and closure. The same
 `main` is checked against the reviewed model and translated from its
 elaborated Lean definitions. A handwritten JavaScript runtime bridges
-the translated actions to Node streams. `../demo/line_prefix/Spec.lean`
+the translated actions to Node streams. `../Spec.lean`
 gives the independent text specification.
 
 ## Text representation
@@ -21,7 +21,7 @@ decoder delivers complete scalars even for malformed UTF-8, where the
 specified replacement character U+FFFD is itself a scalar.
 [Lean string reference](https://lean-lang.org/doc/reference/latest/Basic-Types/Strings/),
 [ECMAScript string iteration](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype-@@iterator),
-[Lean decoder laws](../lean/spec/UTF8_Spec.lean)
+[Lean decoder laws](../../../lean/spec/UTF8_Spec.lean)
 
 | Representation | Fit for this handler |
 | --- | --- |
@@ -34,7 +34,7 @@ translator rejects Lean string length, positions, and UTF-8 byte access.
 For example, `"😀\n"` has two Lean characters, five UTF-8 bytes, and
 three JavaScript code units. The JavaScript iterator yields `😀` and LF.
 [Lean 4.35 string iteration lemmas](https://github.com/leanprover/lean4/blob/v4.35.0/src/Init/Data/String/Lemmas/Iterate.lean),
-[Wasm UTF-16 model](../line_prefix_wasm/Utf16.lean)
+[Wasm UTF-16 model](../../../line_prefix_wasm/Utf16.lean)
 
 ## Executable program
 
@@ -133,7 +133,7 @@ arbitrary finite chunks.
    scalar. The output consists of one piece per input scalar, in order.
    Each piece contains its scalar and exactly the required prefix.
    Prove that these rules determine a unique output.
-   [Text specification](../demo/line_prefix/Spec.lean)
+   [Text specification](../Spec.lean)
 2. **Chunks.** Rewrite the handler's string fold with
    `String.foldl_eq_foldl_toList`. Prove the fold invariant by list
    induction using `String.toList_append` and `String.toList_push`.
@@ -154,8 +154,8 @@ arbitrary finite chunks.
    boundaries. Lean's own lossy decoder is outside this argument. The
    repository's decoder laws document a difference in its handling of
    malformed input.
-   [Decoder specification](../lean/spec/UTF8_Spec.lean),
-   [Checked decoder lemmas](../lean/spec/derived/UTF8_Solution.lean)
+   [Decoder specification](../../../lean/spec/UTF8_Spec.lean),
+   [Checked decoder lemmas](../../../lean/spec/derived/UTF8_Solution.lean)
 4. **Runtime invariant.** For every successful script, track the prefix
    of deliveries consumed, the corresponding program state, and the
    submitted writes. In the model the completed writes and queued

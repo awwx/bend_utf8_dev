@@ -1,7 +1,0 @@
-# Sourced from the line_prefix_js project root.
-rm -rf -- ./spec
-mkdir -p -- ./spec/derived
-command cp -- ../lean/spec/UTF8_Spec.lean ../lean/spec/at_most_one.lean ./spec/
-command cp -- ../lean/spec/derived/UTF8_Solution.lean ./spec/derived/
-command cp -- ../demo/line_prefix/Spec.lean ./spec/
-command cp -- ../demo/line_prefix/derived/Solution.lean ./spec/derived/

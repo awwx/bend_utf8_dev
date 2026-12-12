@@ -11,8 +11,9 @@ status=0
 for checker in \
   ./lean/spec/check \
   ./lean/impl/check \
-  ./line_prefix_js/check \
-  ./line_prefix_js/check.sh
+  ./demo/line_prefix/check \
+  ./demo/line_prefix/js/check \
+  ./demo/line_prefix/js/check.sh
 do
   printf '\nRunning %s\n' "$checker"
   if ! "$checker"; then
