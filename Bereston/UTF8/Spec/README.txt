@@ -7,7 +7,5 @@ The challenges are in Bereston/UTF8/Spec/ and Bereston/Demo/UTF8/Impl/.
 Their check configurations are comparator/utf8-spec.json and
 comparator/utf8-impl.json.
 
-Run ./Bereston/UTF8/Spec/gen_doc_fragments to render the spec and helper.
-The printed directory contains content.html and at_most_one/content.html.
-Supply styles in the wrapping pages and serve the helper at at_most_one/
-relative to the spec page.
+The bereston website repository builds the documentation. See its
+site/README.md under UTF-8 specification.

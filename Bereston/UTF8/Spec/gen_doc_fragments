@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
-lake -q build verso/VersoLiterateCode
-module_json=$(lake -q query +Bereston.UTF8.Spec:literate +Bereston.UTF8.Spec.AtMostOne:literate)
-mapfile -t module_jsons <<< "$module_json"
-exec lake env lean --run Bereston/UTF8/Spec/DocFragments.lean "${module_jsons[@]}"

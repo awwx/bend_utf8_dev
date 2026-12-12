@@ -16,8 +16,6 @@ roots = [
   "Bereston.UTF8.Spec.AtMostOne",
   "Bereston.UTF8.Spec.derived.Solution"
 ]
-leanOptions = { doc.verso = true }
-# Verso v4.35.0 loads imports with private artifacts when rendering literate files.
 allowNonModules = true
 
 [[lean_lib]]
@@ -49,11 +47,6 @@ roots = [
   "Bereston.Demo.Line_Prefix.JS.derived.Program",
   "Bereston.Demo.Line_Prefix.JS.derived.Solution"
 ]
-
-[[require]]
-name = "verso"
-git = "https://github.com/leanprover/verso.git"
-rev = "v4.35.0"
 
 [[require]]
 name = "mathlib"
