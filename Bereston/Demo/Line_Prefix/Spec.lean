@@ -35,7 +35,8 @@ def has_more_input (input : List Char) (pos : Position input) : Prop :=
 /-- True when the character immediately before this position exists
 and is LF. -/
 
-def previous_char_newline (input : List Char) (pos : Position input) : Prop :=
+def previous_char_newline
+    (input : List Char) (pos : Position input) : Prop :=
   let ⟨index, valid⟩ := pos
   if not_at_beginning : index > 0 then
     input[index - 1] = '\n'
@@ -48,17 +49,17 @@ the start of input or immediately after LF. -/
 def begins_line (input : List Char) (pos : Position input) : Prop :=
   pos.index = 0 ∨ previous_char_newline input pos
 
-def prefix_needed (input : List Char) (pos : Position input) : Prop :=
+def should_insert_prefix (input : List Char) (pos : Position input) : Prop :=
   begins_line input pos ∧ has_more_input input pos
 
 variable
   [∀ (input : List Char) (pos : Position input), Decidable (has_more_input input pos)]
-  [∀ (input : List Char) (pos : Position input), Decidable (prefix_needed input pos)]
+  [∀ (input : List Char) (pos : Position input), Decidable (should_insert_prefix input pos)]
 
 def transform_at_position (input : List Char) (pos : Position input) : List Char :=
   if more : has_more_input input pos then
     let c := input[pos.index]
-    if prefix_needed input pos then ['>', ' ', c] else [c]
+    if should_insert_prefix input pos then ['>', ' ', c] else [c]
   else
     []
 

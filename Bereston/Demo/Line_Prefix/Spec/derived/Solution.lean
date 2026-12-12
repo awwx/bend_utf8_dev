@@ -15,10 +15,10 @@ instance decide_has_more_input (input : List Char) (pos : Position input) :
     Decidable (has_more_input input pos) :=
   inferInstanceAs (Decidable (pos.index < input.length))
 
-instance decide_prefix_needed (input : List Char) (pos : Position input) :
-    Decidable (prefix_needed input pos) := by
+instance decide_should_insert_prefix (input : List Char) (pos : Position input) :
+    Decidable (should_insert_prefix input pos) := by
   cases pos
-  unfold prefix_needed begins_line has_more_input previous_char_newline
+  unfold should_insert_prefix begins_line has_more_input previous_char_newline
   split <;> infer_instance
 
 def prefixPieces (previous : Option Char) (input : List Char) : List (List Char) :=
@@ -39,11 +39,11 @@ theorem prefixAfter_spec (input : String) :
   change pos < input.toList.length at more
   cases pos with
   | zero =>
-    simp [prefixPieces, transform_at_position, prefix_needed, begins_line, has_more_input, more]
+    simp [prefixPieces, transform_at_position, should_insert_prefix, begins_line, has_more_input, more]
     rfl
   | succ pos =>
     by_cases lf : input.toList[pos] = '\n' <;>
-      simp [prefixPieces, transform_at_position, prefix_needed, begins_line,
+      simp [prefixPieces, transform_at_position, should_insert_prefix, begins_line,
         previous_char_newline, has_more_input, more, lf] <;> rfl
 
 /-- The per-position rules determine the entire output. -/

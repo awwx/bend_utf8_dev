@@ -7,7 +7,7 @@
   ],
   "definition_names": [
     "Bereston.Demo.Line_Prefix.Spec.decide_has_more_input",
-    "Bereston.Demo.Line_Prefix.Spec.decide_prefix_needed"
+    "Bereston.Demo.Line_Prefix.Spec.decide_should_insert_prefix"
   ],
   "permitted_axioms": [
     "propext",
