@@ -49,23 +49,36 @@ the start of input or immediately after LF. -/
 def begins_line (input : List Char) (pos : Position input) : Prop :=
   pos.index = 0 ∨ previous_char_newline input pos
 
-def should_insert_prefix (input : List Char) (pos : Position input) : Prop :=
+/-- True when a prefix needs to be inserted at this position. -/
+
+def should_insert_prefix
+    (input : List Char) (pos : Position input) : Prop :=
   begins_line input pos ∧ has_more_input input pos
 
-variable
-  [∀ (input : List Char) (pos : Position input), Decidable (has_more_input input pos)]
-  [∀ (input : List Char) (pos : Position input), Decidable (should_insert_prefix input pos)]
+/-! Lean needs a little help. -/
 
-def transform_at_position (input : List Char) (pos : Position input) : List Char :=
+variable
+  [∀ (input : List Char) (pos : Position input),
+     Decidable (has_more_input input pos)]
+  [∀ (input : List Char) (pos : Position input),
+     Decidable (should_insert_prefix input pos)]
+
+/-- Each input character can be transformed into one or more output
+characters: either just the character itself if we're not inserted a
+prefix at this position, or with the prefix inserted. -/
+
+def transform_at_position
+    (input : List Char) (pos : Position input) : List Char :=
   if more : has_more_input input pos then
     let c := input[pos.index]
     if should_insert_prefix input pos then ['>', ' ', c] else [c]
   else
     []
 
-/-- The output consists of one piece per input character, in input order.
-    Each piece contains its character and exactly the prefix required at
-    that position. -/
+/-- The output consists of one piece per input character, in input
+order.  Each piece contains its character and exactly the prefix
+required at that position. -/
+
 def prefix_lines_chars (input output : List Char) : Prop :=
   ∃ pieces : List (List Char),
     pieces.length = input.length ∧
@@ -73,7 +86,8 @@ def prefix_lines_chars (input output : List Char) : Prop :=
     ∀ pos : Position input, has_more_input input pos →
       pieces[pos.index]? = some (transform_at_position input pos)
 
-/-- Apply the positional rules to the Unicode scalars of the input and output. -/
+/-- True when the output is a correct transform of the input. -/
+
 def prefix_lines (input output : String) : Prop :=
   prefix_lines_chars input.toList output.toList
 
