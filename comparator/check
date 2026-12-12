@@ -44,7 +44,7 @@ esac
 
 # Prepare only the external dependencies. The comparator builds the checked
 # repository sources from scratch inside its staging directory.
-lake build +Mathlib.Basic.ExistsUnique +Mathlib.Data.Set.Subsingleton
+./build +Mathlib.Basic.ExistsUnique +Mathlib.Data.Set.Subsingleton
 
 config="comparator/$component.json"
 stage=$(mktemp -d /tmp/bereston-check.XXXXXXXX)

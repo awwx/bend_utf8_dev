@@ -3,4 +3,6 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
+# Lake initializes Git checkouts for the SHA-1 revisions in the manifest.
+export GIT_DEFAULT_HASH=sha1
 exec lake build "$@"

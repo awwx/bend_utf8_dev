@@ -4,7 +4,7 @@ js_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 cd -- "$js_dir/../../../.."
 repo_dir=$PWD
 
-lake build Bereston.Demo.Line_Prefix.JS
+./build Bereston.Demo.Line_Prefix.JS
 lake env lean Bereston/Demo/Line_Prefix/JS/Generate.lean
 
 scratch=$(mktemp -d)
