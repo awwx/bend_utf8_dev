@@ -3,8 +3,9 @@ From the repository root, build the UTF-8 components with
 ./check utf8-impl as a non-root Linux user with elan and bubblewrap.
 Each check stages its sources in a fresh workspace and accepts --paranoid.
 
-The challenges and comparator configurations are in Bereston/UTF8/Spec/
-and Bereston/UTF8/Impl/.
+The challenges are in Bereston/UTF8/Spec/ and Bereston/UTF8/Impl/.
+Their check configurations are comparator/utf8-spec.json and
+comparator/utf8-impl.json.
 
 Run ./Bereston/UTF8/Spec/gen_doc_fragments to render the spec and helper.
 The printed directory contains content.html and at_most_one/content.html.

@@ -37,6 +37,8 @@ From the repository root, run the Lean comparator on the current submission.
 The comparator stages the JS challenge, program, and proofs together with
 their line-prefix and UTF-8 specification imports. Pass `--paranoid` to run
 the bundled external kernels as well.
+The configurations are `comparator/line-prefix-js.json` and
+`comparator/line-prefix-spec.json`.
 
 Review `NodeModel.lean`, `Challenge.lean`, the shared Lean sources,
 and the checker configuration and scripts when judging a submission.

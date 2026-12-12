@@ -1,5 +1,5 @@
 /- Trusted challenge: the solution supplies the decoder and its correctness
-proof. Review this file alongside ../Spec.lean and comparator.json. -/
+proof. Review this file alongside ../Spec.lean and comparator/utf8-impl.json. -/
 import Bereston.UTF8.Spec
 
 set_option warn.sorry false

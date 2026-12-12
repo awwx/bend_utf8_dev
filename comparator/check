@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+cd -- "$repo_dir"
+
+usage() {
+  printf 'Usage: %s {utf8-spec|utf8-impl|line-prefix-spec|line-prefix-js} [--paranoid]\n' "$0" >&2
+  exit 2
+}
+
+if (( $# == 0 || $# > 2 )) || { (( $# == 2 )) && [[ $2 != --paranoid ]]; }; then
+  usage
+fi
+component=$1
+shift
+utf8_spec=Bereston/UTF8/Spec
+line_prefix_spec=Bereston/Demo/Line_Prefix/Spec
+utf8_sources=("$utf8_spec.lean" "$utf8_spec/AtMostOne.lean" "$utf8_spec/derived/Solution.lean")
+line_prefix_sources=("$line_prefix_spec.lean" "$line_prefix_spec/derived/Solution.lean")
+
+case "$component" in
+  utf8-spec)
+    directory=$utf8_spec
+    sources=("${utf8_sources[@]}")
+    ;;
+  utf8-impl)
+    directory=Bereston/UTF8/Impl
+    sources=("${utf8_sources[@]}" "$directory"/derived/{Solution,Bits,Decoder,Proofs,Table,Tests}.lean)
+    ;;
+  line-prefix-spec)
+    directory=$line_prefix_spec
+    sources=("${line_prefix_sources[@]}")
+    ;;
+  line-prefix-js)
+    directory=Bereston/Demo/Line_Prefix/JS
+    sources=("${utf8_sources[@]}" "${line_prefix_sources[@]}"
+      "$directory"/NodeModel.lean "$directory"/derived/{Program,Solution}.lean)
+    ;;
+  *)
+    usage
+    ;;
+esac
+
+# Prepare only the external dependencies. The comparator builds the checked
+# repository sources from scratch inside its staging directory.
+lake build +Mathlib.Basic.ExistsUnique +Mathlib.Data.Set.Subsingleton
+
+config="comparator/$component.json"
+stage=$(mktemp -d /tmp/bereston-check.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+mkdir -p -- "$stage/.lean-packages/v4.35.0"
+command cp --parents -- lakefile.toml lake-manifest.json lean-toolchain \
+  "$config" "$directory/Challenge.lean" "${sources[@]}" "$stage/"
+
+cd -- "$stage"
+export COMPARATOR_BWRAP="${COMPARATOR_BWRAP:-$repo_dir/comparator/comparator-bwrap}"
+lake comparator --config "$config" "$@"

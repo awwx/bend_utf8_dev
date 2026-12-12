@@ -1,5 +1,5 @@
-/- Trusted challenge: review this file together with ../Spec.lean and the
-comparator configurations. The holes are intentional: comparator requires the
+/- Trusted challenge: review this file together with ../Spec.lean and
+comparator/utf8-spec.json. The holes are intentional: comparator requires the
 untrusted solution to fill them, preserving the statements and all spec definitions.
 This module must never import the solution or its proofs. -/
 import Bereston.UTF8.Spec
