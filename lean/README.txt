@@ -59,3 +59,13 @@ requested obligations and their dependencies. It may skip unrelated,
 unused declarations.
 
 No generated proof is committed or made trusted by passing these checks.
+
+Documentation fragments
+-----------------------
+Run ./spec/gen_doc_fragments to render the spec's prose and Lean code for
+inclusion in another site's page template. The script prints the output
+directory. It contains content.html for UTF8_Spec and
+at_most_one/content.html for the helper module. Serve the wrapped helper
+page one URL level below the wrapped spec page, at at_most_one/, so links
+between the fragments resolve. Insert each fragment as HTML and supply its
+styles in the wrapping page.

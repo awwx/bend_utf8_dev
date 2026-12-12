@@ -9,5 +9,5 @@ We check our specification by showing for example as applicable that
 the outcome as constrained by our properties has exactly one outcome,
 or at most one outcome, etc.
 
-Running the `check` script in the repo root checks the projects that
-use `UTF8_Spec.lean`.
+Running the `build` script in the repo root builds this project and
+the downstream projects that `UTF8_Spec.lean`.
