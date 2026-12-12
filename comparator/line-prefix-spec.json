@@ -3,7 +3,7 @@
   "solution_module": "Bereston.Demo.Line_Prefix.Spec.derived.Solution",
   "theorem_names": [
     "Bereston.Demo.Line_Prefix.Spec.position_count_matches_input_length_proved",
-    "Bereston.Demo.Line_Prefix.Spec.prefix_lines_chars_inserts_only_proved",
+    "Bereston.Demo.Line_Prefix.Spec.prefix_lines_inserts_only_proved",
     "Bereston.Demo.Line_Prefix.Spec.exactly_one_prefix_lines_proved"
   ],
   "definition_names": [

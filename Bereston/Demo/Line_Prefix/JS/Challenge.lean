@@ -22,7 +22,7 @@ theorem correct_at_close (D : UTF8_Streaming_Decoder)
       submissions runtime.trace = writes.map OutputOperation.write ++ [.close] ∧
       (∃ decodedText : String, decodes_utf8 bytes decodedText) ∧
       ∀ decodedText : String, decodes_utf8 bytes decodedText →
-        prefix_lines decodedText (String.join writes) ∧
+        prefix_lines_strings decodedText (String.join writes) ∧
         (writes.map encodeText).flatten = encodeText (String.join writes) ∧
         encodes_text (String.join writes).toList (writes.map encodeText).flatten := by sorry
 
@@ -38,7 +38,7 @@ theorem correct_at_exit (D : UTF8_Streaming_Decoder)
     submissions runtime.trace = runtime.completedWrites.map OutputOperation.write ++ [.close] ∧
     (∃ decodedText : String, decodes_utf8 bytes decodedText) ∧
     ∀ decodedText : String, decodes_utf8 bytes decodedText →
-      prefix_lines decodedText runtime.output ∧
+      prefix_lines_strings decodedText runtime.output ∧
       (runtime.completedWrites.map encodeText).flatten = encodeText runtime.output ∧
       encodes_text runtime.output.toList (runtime.completedWrites.map encodeText).flatten := by sorry
 

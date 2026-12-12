@@ -80,27 +80,30 @@ def transform_at_position
 order.  Each piece contains its character and exactly the prefix
 required at that position. -/
 
-def prefix_lines_chars (input output : List Char) : Prop :=
+def prefix_lines (input output : List Char) : Prop :=
   ∃ pieces : List (List Char),
     pieces.length = input.length ∧
     output = pieces.flatten ∧
     ∀ pos : Position input, has_more_input input pos →
       pieces[pos.index]? = some (transform_at_position input pos)
 
+/-- Every input has exactly one output satisfying the line prefix
+rules. -/
+
+def exactly_one_prefix_lines : Prop :=
+  ∀ input : List Char, ∃! output : List Char, prefix_lines input output
+
 /-- Every output satisfying the line prefix rules preserves the input
 characters in order. -/
 
-def prefix_lines_chars_inserts_only : Prop :=
+def prefix_lines_inserts_only : Prop :=
   ∀ input output : List Char,
-    prefix_lines_chars input output → List.Sublist input output
+    prefix_lines input output → List.Sublist input output
 
-/-- True when the output is a correct transform of the input. -/
+/-- True when the output is a correct prefix lines of input as
+strings. -/
 
-def prefix_lines (input output : String) : Prop :=
-  prefix_lines_chars input.toList output.toList
-
-/-- Every input has exactly one output satisfying the line prefix rules. -/
-def exactly_one_prefix_lines : Prop :=
-  ∀ input : String, ∃! output : String, prefix_lines input output
+def prefix_lines_strings (input output : String) : Prop :=
+  prefix_lines input.toList output.toList
 
 end Bereston.Demo.Line_Prefix.Spec

@@ -127,8 +127,8 @@ arbitrary finite chunks.
 
 ## Proof design
 
-1. **Whole text.** Define `prefix_lines input output` on `String` and
-   apply the positional rules to the underlying lists of Unicode scalars.
+1. **Whole text.** Define `prefix_lines` on lists of Unicode scalars, and
+   use `prefix_lines_strings` to apply it to strings.
    A position needs a prefix if it begins a line and has a following
    scalar. The output consists of one piece per input scalar, in order.
    Each piece contains its scalar and exactly the required prefix.
@@ -142,7 +142,7 @@ arbitrary finite chunks.
    of the next scalar. Derive the result for an arbitrary sequence of
    delivered chunks from the initial state, including empty chunks.
    Pairing each scalar with its predecessor constructs the pieces
-   that witness `prefix_lines`.
+   that witness `prefix_lines_strings`.
 3. **Decoded input.** Replay `decode_buffer` over an arbitrary ordered
    partition, then append `decode_done`. Show that joining these
    emissions agrees with `run_decoder D buffers`, and use the

@@ -12,7 +12,7 @@ instance decide_has_more_input (input : List Char) (pos : Position input) :
 instance decide_should_insert_prefix (input : List Char) (pos : Position input) :
     Decidable (should_insert_prefix input pos) := by sorry
 
-theorem prefix_lines_chars_inserts_only_proved : prefix_lines_chars_inserts_only := by sorry
+theorem prefix_lines_inserts_only_proved : prefix_lines_inserts_only := by sorry
 
 theorem exactly_one_prefix_lines_proved : exactly_one_prefix_lines := by sorry
 

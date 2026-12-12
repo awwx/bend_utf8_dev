@@ -86,7 +86,7 @@ private theorem consume_correct (p : Option Char) (chunks : List String) :
     rw [state, text, ih]
 
 private theorem chunks_correct (chunks : List String) :
-    prefix_lines (String.join chunks) (String.join (consume true chunks).2) := by
+    prefix_lines_strings (String.join chunks) (String.join (consume true chunks).2) := by
   have equal : String.join (consume true chunks).2 =
       String.ofList (prefixAfter none (String.join chunks).toList) := by
     apply String.toList_injective
@@ -311,10 +311,10 @@ private theorem output_correct (D : UTF8_Streaming_Decoder)
     (bytes : List UInt8) (buffers : List ByteArray) (chunks writes : List String)
     (partition : (buffers.map ByteArray.toList).flatten = bytes)
     (delivery : String.join chunks = String.join (emissions D D.start_state buffers))
-    (correct : prefix_lines (String.join chunks) (String.join writes)) :
+    (correct : prefix_lines_strings (String.join chunks) (String.join writes)) :
     (∃ decodedText : String, decodes_utf8 bytes decodedText) ∧
     ∀ decodedText : String, decodes_utf8 bytes decodedText →
-      prefix_lines decodedText (String.join writes) ∧
+      prefix_lines_strings decodedText (String.join writes) ∧
       (writes.map encodeText).flatten = encodeText (String.join writes) ∧
       encodes_text (String.join writes).toList (writes.map encodeText).flatten := by
   have decodedByNode :
@@ -348,7 +348,7 @@ theorem correct_at_close (D : UTF8_Streaming_Decoder)
       submissions runtime.trace = writes.map OutputOperation.write ++ [.close] ∧
       (∃ decodedText : String, decodes_utf8 bytes decodedText) ∧
       ∀ decodedText : String, decodes_utf8 bytes decodedText →
-        prefix_lines decodedText (String.join writes) ∧
+        prefix_lines_strings decodedText (String.join writes) ∧
         (writes.map encodeText).flatten = encodeText (String.join writes) ∧
         encodes_text (String.join writes).toList (writes.map encodeText).flatten := by
   have correct := output_correct D node bytes buffers chunks (consume true chunks).2
@@ -376,7 +376,7 @@ theorem correct_at_exit (D : UTF8_Streaming_Decoder)
     submissions runtime.trace = runtime.completedWrites.map OutputOperation.write ++ [.close] ∧
     (∃ decodedText : String, decodes_utf8 bytes decodedText) ∧
     ∀ decodedText : String, decodes_utf8 bytes decodedText →
-      prefix_lines decodedText runtime.output ∧
+      prefix_lines_strings decodedText runtime.output ∧
       (runtime.completedWrites.map encodeText).flatten = encodeText runtime.output ∧
       encodes_text runtime.output.toList (runtime.completedWrites.map encodeText).flatten := by
   cases valid_run run with

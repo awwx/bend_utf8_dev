@@ -52,13 +52,14 @@ this scope.
 
 ## Correctness and completion
 
-The standalone demo proves existence and uniqueness for `prefix_lines`.
+The standalone demo proves existence and uniqueness for `prefix_lines` on
+character lists.
 State the streaming guarantees about executions of the submitted `main` in
 `NodeModel`. Quantify over the environment's choices of when to complete
 output, including delaying every write until after close is requested.
 
 - **At the close request.** All input has been delivered, and the
-  concatenated writes submitted so far satisfy `prefix_lines` for the
+  concatenated writes submitted so far satisfy `prefix_lines_strings` for the
   whole decoded input. For any finite input bytes and raw buffer
   partition, `node_v26_utf8_streaming_decoder` connects that input to ordered
   `decode_buffer` emissions and `decode_done`. Allow deliveries to

@@ -21,7 +21,7 @@ instance decide_should_insert_prefix (input : List Char) (pos : Position input) 
   unfold should_insert_prefix begins_line has_more_input previous_char_newline
   split <;> infer_instance
 
-theorem prefix_lines_chars_inserts_only_proved : prefix_lines_chars_inserts_only := by
+theorem prefix_lines_inserts_only_proved : prefix_lines_inserts_only := by
   intro input output correct
   obtain ⟨pieces, _, rfl, pieceAt⟩ := correct
   apply List.sublist_flatten_iff.mpr
@@ -43,44 +43,52 @@ def prefixPieces (previous : Option Char) (input : List Char) : List (List Char)
 def prefixAfter (previous : Option Char) (input : List Char) : List Char :=
   (prefixPieces previous input).flatten
 
-theorem prefixAfter_spec (input : String) :
-    prefix_lines input (String.ofList (prefixAfter none input.toList)) := by
-  unfold prefix_lines
-  rw [String.toList_ofList]
-  refine ⟨prefixPieces none input.toList, ?_, rfl, ?_⟩
+private theorem prefixAfter_list_spec (input : List Char) :
+    prefix_lines input (prefixAfter none input) := by
+  refine ⟨prefixPieces none input, ?_, rfl, ?_⟩
   · simp [prefixPieces]
   intro position more
   obtain ⟨pos, valid⟩ := position
-  change pos < input.toList.length at more
+  change pos < input.length at more
   cases pos with
   | zero =>
     simp [prefixPieces, transform_at_position, should_insert_prefix, begins_line, has_more_input, more]
     rfl
   | succ pos =>
-    by_cases lf : input.toList[pos] = '\n' <;>
+    by_cases lf : input[pos] = '\n' <;>
       simp [prefixPieces, transform_at_position, should_insert_prefix, begins_line,
         previous_char_newline, has_more_input, more, lf] <;> rfl
 
-/-- The per-position rules determine the entire output. -/
-theorem prefixLines_unique {input left right : String}
+theorem prefixAfter_spec (input : String) :
+    prefix_lines_strings input (String.ofList (prefixAfter none input.toList)) := by
+  unfold prefix_lines_strings
+  rw [String.toList_ofList]
+  exact prefixAfter_list_spec input.toList
+
+private theorem prefix_lines_unique {input left right : List Char}
     (hLeft : prefix_lines input left) (hRight : prefix_lines input right) : left = right := by
-  apply String.toList_injective
   obtain ⟨leftPieces, leftLength, leftOutput, leftAt⟩ := hLeft
   obtain ⟨rightPieces, rightLength, rightOutput, rightAt⟩ := hRight
   have same : leftPieces = rightPieces := by
     apply List.ext_getElem?
     intro pos
-    by_cases inBounds : pos < input.toList.length
-    · let position : Position input.toList := ⟨pos, Nat.le_of_lt inBounds⟩
+    by_cases inBounds : pos < input.length
+    · let position : Position input := ⟨pos, Nat.le_of_lt inBounds⟩
       exact (leftAt position inBounds).trans (rightAt position inBounds).symm
     · have leftOutside : leftPieces.length ≤ pos := leftLength ▸ Nat.le_of_not_gt inBounds
       have rightOutside : rightPieces.length ≤ pos := rightLength ▸ Nat.le_of_not_gt inBounds
       rw [List.getElem?_eq_none leftOutside, List.getElem?_eq_none rightOutside]
   rw [leftOutput, rightOutput, same]
 
+/-- The per-position rules determine the entire output. -/
+theorem prefixLines_unique {input left right : String}
+    (hLeft : prefix_lines_strings input left) (hRight : prefix_lines_strings input right) :
+    left = right :=
+  String.toList_injective (prefix_lines_unique hLeft hRight)
+
 theorem exactly_one_prefix_lines_proved : exactly_one_prefix_lines := by
   intro input
-  have correct := prefixAfter_spec input
-  exact ⟨String.ofList (prefixAfter none input.toList), correct, fun _ otherCorrect => prefixLines_unique otherCorrect correct⟩
+  have correct := prefixAfter_list_spec input
+  exact ⟨prefixAfter none input, correct, fun _ otherCorrect => prefix_lines_unique otherCorrect correct⟩
 
 end Bereston.Demo.Line_Prefix.Spec
