@@ -5,8 +5,7 @@ open Lean LinePrefixJS LinePrefixJS.NodeModel
 
 run_cmd do
   let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
-  for theoremName in [``prefixLines_exists_unique_proved, ``correct_at_close,
-      ``correct_at_exit, ``can_finish] do
+  for theoremName in [``correct_at_close, ``correct_at_exit, ``can_finish] do
     for axiomName in ← collectAxioms theoremName do
       unless allowed.contains axiomName do
         throwError "`{theoremName}` depends on unexpected axiom `{axiomName}`"

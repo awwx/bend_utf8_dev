@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "derived.Solution",
+  "theorem_names": [
+    "Bereston.Demo.Line_Prefix.prefixLines_exists_unique_proved"
+  ],
+  "definition_names": [
+    "Bereston.Demo.Line_Prefix.decide_has_more_input",
+    "Bereston.Demo.Line_Prefix.decide_prefix_needed"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

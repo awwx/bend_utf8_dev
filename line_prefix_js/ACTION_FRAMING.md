@@ -6,8 +6,8 @@ translated to JavaScript should share one entry point. The Lean entry
 point opens the two streams, registers the event handler, writes the
 transformed text, and requests output close. The generated program reads
 `in.txt` and writes `out.txt` through Node's UTF-8 streams.
-`PrefixLaws.lean` specifies the text transformation. The hand-written
-`line_prefix.mjs` serves as an example implementation.
+`../demo/line_prefix/Spec.lean` specifies the text transformation.
+The hand-written `line_prefix.mjs` serves as an example implementation.
 
 ## Module layout and review boundary
 
@@ -18,12 +18,11 @@ transformed text, and requests output close. The generated program reads
   as its program state. Its transition consumes the current state and
   an event and returns an `Action State State`. The runtime saves that
   returned state before delivering another event.
-- `PrefixLaws.lean` is the independent whole-text specification.
+- `../demo/line_prefix/Spec.lean` is the independent whole-text specification.
   `PrefixChallenge.lean` declares the program entry point and theorem
   statements. The comparator checks `derived/Proof.lean` against those
-  statements using the submitted program. The decidability instances
-  are part of the submission. `Generate.lean` translates the same
-  `main` the comparator checks.
+  statements using the submitted program and the demo's decidability
+  instances. `Generate.lean` translates the same `main` the comparator checks.
 
 ## Pure execution model
 
@@ -53,8 +52,8 @@ this scope.
 
 ## Correctness and completion
 
-Keep the existence and uniqueness theorem for `prefix_lines`. State the
-streaming guarantees about executions of the submitted `main` in
+The standalone demo proves existence and uniqueness for `prefix_lines`.
+State the streaming guarantees about executions of the submitted `main` in
 `NodeModel`. Quantify over the environment's choices of when to complete
 output, including delaying every write until after close is requested.
 

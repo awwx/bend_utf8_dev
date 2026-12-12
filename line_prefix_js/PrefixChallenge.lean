@@ -1,22 +1,14 @@
 /- Reviewed statements and definition types. The submission supplies the holes. -/
 import NodeModel
-import PrefixLaws
+import derived.Solution
 
 namespace LinePrefixJS
 
-open Bereston.UTF8
+open Bereston.Demo.Line_Prefix Bereston.UTF8
 
 open NodeModel
 
-instance decide_has_more_input (input : List Char) (pos : Position input) :
-    Decidable (has_more_input input pos) := by sorry
-
-instance decide_prefix_needed (input : List Char) (pos : Position input) :
-    Decidable (prefix_needed input pos) := by sorry
-
 def main : Action Bool Unit := by sorry
-
-theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by sorry
 
 /-- Once the run has requested close, all input was delivered and the ordered
     submissions through that request are the required output. -/

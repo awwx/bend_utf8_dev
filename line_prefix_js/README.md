@@ -2,7 +2,8 @@
 
 The demo prefixes each line with `> ` and copies every decoded scalar,
 including LF. It reads UTF-8 from `in.txt` and writes UTF-8 to `out.txt`
-in the working directory. `PrefixLaws.lean` specifies the transformation.
+in the working directory. `../demo/line_prefix/Spec.lean` specifies the
+transformation.
 `line_prefix.mjs` is a handwritten example.
 
 ## Build and run
@@ -34,20 +35,17 @@ From `line_prefix_js`, run the Lean comparator on the current submission.
 ```
 
 Both `build` and `check` refresh the ignored `spec/` directory from
-`../lean/spec`. Lake builds those copies as a library in the same
-package. `check` runs `lake comparator` directly in the project
-directory. Pass `--paranoid` to run the bundled external kernels as well.
+`../lean/spec` and `../demo/line_prefix` so Lake and the comparator can
+use those sources inside the project. Pass `--paranoid` to run the bundled
+external kernels as well.
 
-The reviewed Lean inputs are `PrefixLaws.lean`, `NodeModel.lean`,
-`PrefixChallenge.lean`, and `../lean/spec/UTF8_Spec.lean`. Use reviewed
-copies of the checker configuration and scripts when judging a
-submission. The submitted files are `derived/Program.lean`,
-`derived/PositionDecidable.lean`, and `derived/Proof.lean`. The checker
-compares the program entry point, the two decision procedures, and the
-proofs against the challenge.
+Review `NodeModel.lean`, `PrefixChallenge.lean`, the shared Lean sources,
+and the checker configuration and scripts when judging a submission.
+The submitted files are `derived/Program.lean` and `derived/Proof.lean`.
+The line-prefix demo's own `check` verifies the decidability instances
+and the whole-text existence and uniqueness theorem. The JS checker
+verifies the program entry point and the three streaming guarantees below.
 
-- `prefixLines_exists_unique_proved` establishes that the whole-text
-  specification determines exactly one output for every input string.
 - `correct_at_close` establishes that the ordered submissions through
   the close request encode the required output. It covers every finite
   byte input, including malformed UTF-8, under `node_v26_utf8_streaming_decoder`

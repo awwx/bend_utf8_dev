@@ -1,4 +1,4 @@
-namespace LinePrefixJS
+namespace Bereston.Demo.Line_Prefix
 
 /-- A gap after `index` characters, including the gap at the end of input. -/
 structure Position (input : List Char) where
@@ -55,4 +55,4 @@ def prefixLines_exists_unique : Prop :=
     prefix_lines input output ∧
     ∀ other : String, prefix_lines input other → other = output
 
-end LinePrefixJS
+end Bereston.Demo.Line_Prefix

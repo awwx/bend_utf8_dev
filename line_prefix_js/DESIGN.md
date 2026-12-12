@@ -4,8 +4,8 @@ The submitted Lean program uses `NodeModel.Action` to open the streams,
 register its event transition, and submit writes and closure. The same
 `main` is checked against the reviewed model and translated from its
 elaborated Lean definitions. A handwritten JavaScript runtime bridges
-the translated actions to Node streams. `PrefixLaws.lean` gives the
-independent text specification.
+the translated actions to Node streams. `../demo/line_prefix/Spec.lean`
+gives the independent text specification.
 
 ## Text representation
 
@@ -133,7 +133,7 @@ arbitrary finite chunks.
    scalar. The output consists of one piece per input scalar, in order.
    Each piece contains its scalar and exactly the required prefix.
    Prove that these rules determine a unique output.
-   [Text specification](PrefixLaws.lean)
+   [Text specification](../demo/line_prefix/Spec.lean)
 2. **Chunks.** Rewrite the handler's string fold with
    `String.foldl_eq_foldl_toList`. Prove the fold invariant by list
    induction using `String.toList_append` and `String.toList_push`.
