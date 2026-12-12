@@ -19,11 +19,23 @@ structure Position (input : List Char) where
   index : Nat
   valid : index ≤ input.length
 
-/-- There is a character immediately after this position. -/
+/-- *_LAW_*: Every input has exactly one more valid position than it
+has characters. -/
+
+def position_count_matches_input_length : Prop :=
+  ∀ input : List Char, ∃ positions : List (Position input),
+    positions.Nodup ∧
+    (∀ pos : Position input, pos ∈ positions) ∧
+    positions.length = input.length + 1
+
+/-- True when there's a character immediately after this position. -/
+
 def has_more_input (input : List Char) (pos : Position input) : Prop :=
   pos.index < input.length
 
-/-- The character immediately before this position exists and is LF. -/
+/-- True when the character immediately before this position exists
+and is LF. -/
+
 def previous_char_newline (input : List Char) (pos : Position input) : Prop :=
   let ⟨index, valid⟩ := pos
   if not_at_beginning : index > 0 then
@@ -31,7 +43,9 @@ def previous_char_newline (input : List Char) (pos : Position input) : Prop :=
   else
     False
 
-/-- A line begins at the start of input or immediately after LF. -/
+/-- True when the position is at the beginning of a line: either at
+the start of input or immediately after LF. -/
+
 def begins_line (input : List Char) (pos : Position input) : Prop :=
   pos.index = 0 ∨ previous_char_newline input pos
 
