@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Bereston.Demo.Line_Prefix.JS.Challenge",
+  "solution_module": "Bereston.Demo.Line_Prefix.JS.derived.Solution",
+  "theorem_names": [
+    "Bereston.Demo.Line_Prefix.JS.correct_at_close",
+    "Bereston.Demo.Line_Prefix.JS.correct_at_exit",
+    "Bereston.Demo.Line_Prefix.JS.can_finish"
+  ],
+  "definition_names": [
+    "Bereston.Demo.Line_Prefix.JS.main"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

@@ -1,8 +1,0 @@
-landing_page = "UTF8_Spec"
-docstrings_as_text = true
-
-[[targets]]
-module = "UTF8_Spec"
-
-[[targets]]
-module = "at_most_one"

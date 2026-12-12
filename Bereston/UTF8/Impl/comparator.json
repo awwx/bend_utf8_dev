@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Bereston.UTF8.Impl.Challenge",
+  "solution_module": "Bereston.UTF8.Impl.derived.Solution",
+  "theorem_names": [
+    "Bereston.UTF8.Impl.decoder_correct"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "definition_names": [
+    "Bereston.UTF8.Impl.decoder"
+  ]
+}

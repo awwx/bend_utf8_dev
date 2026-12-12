@@ -1,5 +1,0 @@
-# Sourced from the JS project root.
-rm -rf -- ./spec
-mkdir -p -- ./spec/derived
-command cp -- ../../../lean/spec/UTF8_Spec.lean ../../../lean/spec/at_most_one.lean ../Spec.lean ./spec/
-command cp -- ../../../lean/spec/derived/UTF8_Solution.lean ../derived/Solution.lean ./spec/derived/

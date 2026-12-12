@@ -1,0 +1,61 @@
+name = "Bereston"
+version = "0.1.0"
+defaultTargets = [
+  "Bereston.UTF8.Spec",
+  "Bereston.UTF8.Impl",
+  "Bereston.Demo.Line_Prefix.Spec",
+  "Bereston.Demo.Line_Prefix.JS"
+]
+packagesDir = ".lean-packages/v4.35.0"
+
+[[lean_lib]]
+name = "Bereston.UTF8.Spec"
+roots = [
+  "Bereston.UTF8.Spec",
+  "Bereston.UTF8.Spec.Challenge",
+  "Bereston.UTF8.Spec.AtMostOne",
+  "Bereston.UTF8.Spec.derived.Solution"
+]
+leanOptions = { doc.verso = true }
+# Verso v4.35.0 loads imports with private artifacts when rendering literate files.
+allowNonModules = true
+
+[[lean_lib]]
+name = "Bereston.UTF8.Impl"
+roots = [
+  "Bereston.UTF8.Impl.Challenge",
+  "Bereston.UTF8.Impl.derived.Solution",
+  "Bereston.UTF8.Impl.derived.Bits",
+  "Bereston.UTF8.Impl.derived.Decoder",
+  "Bereston.UTF8.Impl.derived.Proofs",
+  "Bereston.UTF8.Impl.derived.Table",
+  "Bereston.UTF8.Impl.derived.Tests"
+]
+
+[[lean_lib]]
+name = "Bereston.Demo.Line_Prefix.Spec"
+roots = [
+  "Bereston.Demo.Line_Prefix.Spec",
+  "Bereston.Demo.Line_Prefix.Spec.Challenge",
+  "Bereston.Demo.Line_Prefix.Spec.derived.Solution"
+]
+
+[[lean_lib]]
+name = "Bereston.Demo.Line_Prefix.JS"
+roots = [
+  "Bereston.Demo.Line_Prefix.JS.Challenge",
+  "Bereston.Demo.Line_Prefix.JS.Emitter",
+  "Bereston.Demo.Line_Prefix.JS.NodeModel",
+  "Bereston.Demo.Line_Prefix.JS.derived.Program",
+  "Bereston.Demo.Line_Prefix.JS.derived.Solution"
+]
+
+[[require]]
+name = "verso"
+git = "https://github.com/leanprover/verso.git"
+rev = "v4.35.0"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.35.0"

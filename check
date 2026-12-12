@@ -1,25 +1,75 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+cd -- "$repo_dir"
 
-# Build the shared Lean dependencies before the comparators mount them read-only.
-printf 'Building Lean specification and shared dependencies\n'
-./lean/spec/build
+check_component() (
+  component=$1
+  shift
+  if (( $# > 1 )) || { (( $# == 1 )) && [[ $1 != --paranoid ]]; }; then
+    printf 'Usage: %s COMPONENT [--paranoid]\n' "$0" >&2
+    exit 2
+  fi
+  utf8_spec=Bereston/UTF8/Spec
+  line_prefix_spec=Bereston/Demo/Line_Prefix/Spec
+  utf8_sources=("$utf8_spec.lean" "$utf8_spec/AtMostOne.lean" "$utf8_spec/derived/Solution.lean")
+  line_prefix_sources=("$line_prefix_spec.lean" "$line_prefix_spec/derived/Solution.lean")
+
+  case "$component" in
+    utf8-spec)
+      directory=$utf8_spec
+      sources=("${utf8_sources[@]}")
+      ;;
+    utf8-impl)
+      directory=Bereston/UTF8/Impl
+      sources=("${utf8_sources[@]}" "$directory"/derived/{Solution,Bits,Decoder,Proofs,Table,Tests}.lean)
+      ;;
+    line-prefix-spec)
+      directory=$line_prefix_spec
+      sources=("${line_prefix_sources[@]}")
+      ;;
+    line-prefix-js)
+      directory=Bereston/Demo/Line_Prefix/JS
+      sources=("${utf8_sources[@]}" "${line_prefix_sources[@]}"
+        "$directory"/NodeModel.lean "$directory"/derived/{Program,Solution}.lean)
+      ;;
+    *)
+      printf 'Usage: %s [utf8-spec|utf8-impl|line-prefix-spec|line-prefix-js [--paranoid]]\n' "$0" >&2
+      exit 2
+      ;;
+  esac
+
+  # Prepare only the external dependencies. The comparator builds the checked
+  # repository sources from scratch inside its staging directory.
+  lake build +Mathlib.Basic.ExistsUnique +Mathlib.Data.Set.Subsingleton || exit
+
+  stage=$(mktemp -d /tmp/bereston-check.XXXXXXXX) || exit
+  trap 'rm -rf -- "$stage"' EXIT
+  mkdir -p -- "$stage/.lean-packages/v4.35.0" || exit
+  command cp --parents -- lakefile.toml lake-manifest.json lean-toolchain \
+    "$directory"/{Challenge.lean,comparator.json} "${sources[@]}" "$stage/" || exit
+
+  cd -- "$stage" || exit
+  export COMPARATOR_BWRAP="${COMPARATOR_BWRAP:-$repo_dir/comparator-bwrap}"
+  lake comparator --config "$directory/comparator.json" "$@"
+)
+
+if (( $# > 0 )); then
+  check_component "$@"
+  exit
+fi
 
 status=0
-for checker in \
-  ./lean/spec/check \
-  ./lean/impl/check \
-  ./demo/line_prefix/check \
-  ./demo/line_prefix/js/check \
-  ./demo/line_prefix/js/check.sh
-do
-  printf '\nRunning %s\n' "$checker"
-  if ! "$checker"; then
-    printf '%s failed\n' "$checker" >&2
+for component in utf8-spec utf8-impl line-prefix-spec line-prefix-js; do
+  printf '\nChecking %s\n' "$component"
+  if ! check_component "$component"; then
+    printf '%s failed\n' "$component" >&2
     status=1
   fi
 done
 
+if ! ./Bereston/Demo/Line_Prefix/JS/check.sh; then
+  status=1
+fi
 exit "$status"

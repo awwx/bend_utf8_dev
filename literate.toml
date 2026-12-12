@@ -1,0 +1,11 @@
+landing_page = "Bereston.UTF8.Spec"
+docstrings_as_text = true
+
+[[targets]]
+module = "Bereston.UTF8.Spec"
+
+[[targets]]
+module = "Bereston.UTF8.Spec.AtMostOne"
+
+[modules."Bereston.UTF8.Spec.AtMostOne"]
+url = "at_most_one"
