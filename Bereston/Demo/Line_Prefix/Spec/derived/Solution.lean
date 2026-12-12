@@ -63,7 +63,7 @@ theorem prefixLines_unique {input left right : String}
       rw [List.getElem?_eq_none leftOutside, List.getElem?_eq_none rightOutside]
   rw [leftOutput, rightOutput, same]
 
-theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by
+theorem exactly_one_prefix_lines_proved : exactly_one_prefix_lines := by
   intro input
   have correct := prefixAfter_spec input
   exact ⟨String.ofList (prefixAfter none input.toList), correct, fun _ otherCorrect => prefixLines_unique otherCorrect correct⟩

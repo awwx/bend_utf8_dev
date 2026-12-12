@@ -12,6 +12,6 @@ instance decide_has_more_input (input : List Char) (pos : Position input) :
 instance decide_should_insert_prefix (input : List Char) (pos : Position input) :
     Decidable (should_insert_prefix input pos) := by sorry
 
-theorem prefixLines_exists_unique_proved : prefixLines_exists_unique := by sorry
+theorem exactly_one_prefix_lines_proved : exactly_one_prefix_lines := by sorry
 
 end Bereston.Demo.Line_Prefix.Spec

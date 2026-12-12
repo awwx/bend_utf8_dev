@@ -1,3 +1,4 @@
+import Mathlib.Basic.ExistsUnique
 import Mathlib.SetTheory.Cardinal.Finite
 
 namespace Bereston.Demo.Line_Prefix.Spec
@@ -92,9 +93,7 @@ def prefix_lines (input output : String) : Prop :=
   prefix_lines_chars input.toList output.toList
 
 /-- Every input has exactly one output satisfying the line prefix rules. -/
-def prefixLines_exists_unique : Prop :=
-  ∀ input : String, ∃ output : String,
-    prefix_lines input output ∧
-    ∀ other : String, prefix_lines input other → other = output
+def exactly_one_prefix_lines : Prop :=
+  ∀ input : String, ∃! output : String, prefix_lines input output
 
 end Bereston.Demo.Line_Prefix.Spec
