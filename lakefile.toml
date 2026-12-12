@@ -2,7 +2,7 @@ name = "Bereston"
 version = "0.1.0"
 defaultTargets = [
   "Bereston.UTF8.Spec",
-  "Bereston.UTF8.Impl",
+  "Bereston.Demo.UTF8.Impl",
   "Bereston.Demo.Line_Prefix.Spec",
   "Bereston.Demo.Line_Prefix.JS"
 ]
@@ -21,15 +21,15 @@ leanOptions = { doc.verso = true }
 allowNonModules = true
 
 [[lean_lib]]
-name = "Bereston.UTF8.Impl"
+name = "Bereston.Demo.UTF8.Impl"
 roots = [
-  "Bereston.UTF8.Impl.Challenge",
-  "Bereston.UTF8.Impl.derived.Solution",
-  "Bereston.UTF8.Impl.derived.Bits",
-  "Bereston.UTF8.Impl.derived.Decoder",
-  "Bereston.UTF8.Impl.derived.Proofs",
-  "Bereston.UTF8.Impl.derived.Table",
-  "Bereston.UTF8.Impl.derived.Tests"
+  "Bereston.Demo.UTF8.Impl.Challenge",
+  "Bereston.Demo.UTF8.Impl.derived.Solution",
+  "Bereston.Demo.UTF8.Impl.derived.Bits",
+  "Bereston.Demo.UTF8.Impl.derived.Decoder",
+  "Bereston.Demo.UTF8.Impl.derived.Proofs",
+  "Bereston.Demo.UTF8.Impl.derived.Table",
+  "Bereston.Demo.UTF8.Impl.derived.Tests"
 ]
 
 [[lean_lib]]

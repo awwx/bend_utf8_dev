@@ -1,8 +1,8 @@
 {
-  "challenge_module": "Bereston.UTF8.Impl.Challenge",
-  "solution_module": "Bereston.UTF8.Impl.derived.Solution",
+  "challenge_module": "Bereston.Demo.UTF8.Impl.Challenge",
+  "solution_module": "Bereston.Demo.UTF8.Impl.derived.Solution",
   "theorem_names": [
-    "Bereston.UTF8.Impl.decoder_correct"
+    "Bereston.Demo.UTF8.Impl.decoder_correct"
   ],
   "permitted_axioms": [
     "propext",
@@ -10,6 +10,6 @@
     "Quot.sound"
   ],
   "definition_names": [
-    "Bereston.UTF8.Impl.decoder"
+    "Bereston.Demo.UTF8.Impl.decoder"
   ]
 }

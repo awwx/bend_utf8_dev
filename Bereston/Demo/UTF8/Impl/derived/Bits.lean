@@ -1,6 +1,6 @@
 import Bereston.UTF8.Spec.derived.Solution
 
-namespace Bereston.UTF8.Impl
+namespace Bereston.Demo.UTF8.Impl
 
 open Bereston.UTF8.Spec
 
@@ -34,4 +34,4 @@ theorem encoding_eq (cp : UInt32) :
   · simp [h1, h2, h3, h4, enc32, Option.orElse]
   · simp [h1, h2, h3, h4, Option.orElse]
 
-end Bereston.UTF8.Impl
+end Bereston.Demo.UTF8.Impl

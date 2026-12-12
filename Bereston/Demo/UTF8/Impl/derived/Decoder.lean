@@ -10,7 +10,7 @@ a loop over the byte array that appends the output of each step.
 -/
 import Bereston.UTF8.Spec
 
-namespace Bereston.UTF8.Impl
+namespace Bereston.Demo.UTF8.Impl
 
 open Bereston.UTF8.Spec
 
@@ -105,4 +105,4 @@ def decoder : UTF8_Streaming_Decoder where
   decode_buffer s buf := (decodeByteArray buf 0 s "").swap
   decode_done s := String.ofList (decodeDone s)
 
-end Bereston.UTF8.Impl
+end Bereston.Demo.UTF8.Impl

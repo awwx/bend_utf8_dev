@@ -9,7 +9,7 @@ Run these commands from the repository root with Elan installed.
 | Build target | Check component |
 | --- | --- |
 | `Bereston.UTF8.Spec` | `utf8-spec` |
-| `Bereston.UTF8.Impl` | `utf8-impl` |
+| `Bereston.Demo.UTF8.Impl` | `utf8-impl` |
 | `Bereston.Demo.Line_Prefix.Spec` | `line-prefix-spec` |
 | `Bereston.Demo.Line_Prefix.JS` | `line-prefix-js` |
 

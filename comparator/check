@@ -25,7 +25,7 @@ case "$component" in
     sources=("${utf8_sources[@]}")
     ;;
   utf8-impl)
-    directory=Bereston/UTF8/Impl
+    directory=Bereston/Demo/UTF8/Impl
     sources=("${utf8_sources[@]}" "$directory"/derived/{Solution,Bits,Decoder,Proofs,Table,Tests}.lean)
     ;;
   line-prefix-spec)

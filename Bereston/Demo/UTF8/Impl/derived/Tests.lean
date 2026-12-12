@@ -1,7 +1,7 @@
 -- Sanity test by evaluation: decoder on the decodes_examples cases (and one more),
 -- each under several buffer splits. A mismatch is a build error.
-import Bereston.UTF8.Impl.derived.Decoder
-open Bereston.UTF8.Impl Bereston.UTF8.Spec
+import Bereston.Demo.UTF8.Impl.derived.Decoder
+open Bereston.Demo.UTF8.Impl Bereston.UTF8.Spec
 def runSplit (bufs : List (List UInt8)) : List Char :=
   (run_decoder decoder (bufs.map List.toByteArray)).toList
 def splits (l : List UInt8) : List (List (List UInt8)) :=

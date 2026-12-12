@@ -1,7 +1,7 @@
 /-
-Proofs.lean -- main file of the shared pure layer (namespace `Bereston.UTF8.Impl`).
+Proofs.lean -- main file of the shared pure layer (namespace `Bereston.Demo.UTF8.Impl`).
 
-Specification checks: ../../Spec.lean -> derived/Solution.lean.
+Specification checks: Bereston/UTF8/Spec.lean -> derived/Solution.lean.
 Implementation proofs: Utf8Bits -> Utf8Decoder -> Utf8Table -> Utf8Proofs.
 
 EXPORTED DEFINITIONS (Utf8Decoder.lean; stable)
@@ -60,9 +60,9 @@ CHECK TIME: about 6 s per Lean version for the whole layer (was 57 s); see
 IMPROVEMENT.txt for what made the first version slow.
 -/
 import Bereston.UTF8.Spec.derived.Solution
-import Bereston.UTF8.Impl.derived.Table
+import Bereston.Demo.UTF8.Impl.derived.Table
 
-namespace Bereston.UTF8.Impl
+namespace Bereston.Demo.UTF8.Impl
 
 open Bereston.UTF8.Spec
 
@@ -595,4 +595,4 @@ theorem decoded_scalar (bufs : List ByteArray) :
     ∀ c ∈ (run_decoder decoder bufs).toList, is_unicode_scalar c.val = true :=
   fun c _ => (is_unicode_scalar_matches_char_proved _).mpr c.valid
 
-end Bereston.UTF8.Impl
+end Bereston.Demo.UTF8.Impl

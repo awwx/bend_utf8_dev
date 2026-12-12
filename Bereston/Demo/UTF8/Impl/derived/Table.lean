@@ -20,9 +20,9 @@ METHOD
   Structural facts are Bool reasoning (`simp_all`) plus class disjointness.
   Kernel-checked; no `bv_decide`.
 -/
-import Bereston.UTF8.Impl.derived.Bits
-import Bereston.UTF8.Impl.derived.Decoder
-namespace Bereston.UTF8.Impl
+import Bereston.Demo.UTF8.Impl.derived.Bits
+import Bereston.Demo.UTF8.Impl.derived.Decoder
+namespace Bereston.Demo.UTF8.Impl
 
 open Bereston.UTF8.Spec
 
@@ -294,4 +294,4 @@ theorem isVSP_extends (l : List UInt8) (h : isVSP l = true) : ∃ r, isVS (l ++ 
   · exact ⟨_, (completion_spec l h hv).1⟩
   · exact ⟨[], by simpa using hv⟩
 
-end Bereston.UTF8.Impl
+end Bereston.Demo.UTF8.Impl
