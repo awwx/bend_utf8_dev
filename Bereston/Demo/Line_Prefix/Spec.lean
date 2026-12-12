@@ -1,6 +1,20 @@
 namespace Bereston.Demo.Line_Prefix.Spec
 
-/-- A gap after `index` characters, including the gap at the end of input. -/
+/-!
+# Character position
+
+A position is a location where new characters can be inserted.  For
+example, for {lit}`"ABC"`, there are four positions: before the "A",
+between the "A" and "B", between the "B" and "C", and after the "C":
+
+```
+ A B C
+0 1 2 3
+```
+-/
+
+/-- A valid position for an input. -/
+
 structure Position (input : List Char) where
   index : Nat
   valid : index ≤ input.length
