@@ -21,6 +21,21 @@ instance decide_should_insert_prefix (input : List Char) (pos : Position input) 
   unfold should_insert_prefix begins_line has_more_input previous_char_newline
   split <;> infer_instance
 
+theorem prefix_lines_chars_inserts_only_proved : prefix_lines_chars_inserts_only := by
+  intro input output correct
+  obtain ⟨pieces, _, rfl, pieceAt⟩ := correct
+  apply List.sublist_flatten_iff.mpr
+  refine ⟨input.map (fun c => [c]), (List.flatMap_singleton' input).symm, ?_⟩
+  intro i hi
+  have inBounds : i < input.length := by simpa using hi
+  let pos : Position input := ⟨i, Nat.le_of_lt inBounds⟩
+  have more : has_more_input input pos := inBounds
+  have piece : pieces[i]? = some (transform_at_position input pos) := pieceAt pos more
+  rw [List.getElem_map, piece, Option.getD_some, transform_at_position, dite_eq_left more]
+  split
+  · exact ((List.Sublist.refl [input[i]]).cons ' ').cons '>'
+  · exact List.Sublist.refl _
+
 def prefixPieces (previous : Option Char) (input : List Char) : List (List Char) :=
   ((previous :: input.map some).zip input).map fun (p, c) =>
     (if p = none ∨ p = some '\n' then ['>', ' '] else []) ++ [c]

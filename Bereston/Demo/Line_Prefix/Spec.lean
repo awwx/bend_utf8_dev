@@ -87,6 +87,13 @@ def prefix_lines_chars (input output : List Char) : Prop :=
     ∀ pos : Position input, has_more_input input pos →
       pieces[pos.index]? = some (transform_at_position input pos)
 
+/-- Every output satisfying the line prefix rules preserves the input
+characters in order. -/
+
+def prefix_lines_chars_inserts_only : Prop :=
+  ∀ input output : List Char,
+    prefix_lines_chars input output → List.Sublist input output
+
 /-- True when the output is a correct transform of the input. -/
 
 def prefix_lines (input output : String) : Prop :=
